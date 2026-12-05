@@ -1,3 +1,4 @@
+import {relics} from './loot.mjs';
 import {dragons,skills} from './content.mjs';
 import {dungeons,mastery} from './dungeons.mjs';
 export const KEY='dragonbound.atlas.v1';
@@ -24,7 +25,8 @@ export function claim(s){
  const n=s.history.length,quality=r.quality??{clean:0,errors:0,hints:0,hard:0},rarity=rarities[Math.max(0,Math.min(5,1+Math.floor(quality.clean/3)+Math.floor(quality.hard/3)-Math.floor((quality.errors+quality.hints)/3)))];
  s.history.push({id:r.id,dungeon:r.dungeon,date:new Date().toISOString(),rarity,mastery:mastery(quality)});const reward={xp:Math.max(40,80+quality.clean*8+quality.hard*5-quality.hints*8-quality.errors*3),coins:Math.max(5,20+quality.clean*2-quality.hints*3-quality.errors),crystals:Math.max(1,rarities.indexOf(rarity))};Object.assign(s.history.at(-1),{reward});s.xp+=reward.xp;s.coins+=reward.coins;s.crystals+=reward.crystals;
  if(!s.eggs.includes('Minute Wyrm'))s.eggs.push('Minute Wyrm');
- const item=['Bellkeeper’s Lantern','Chronoglass Lens','Silver Scale','Tower Crown'][Math.min(n,3)];
+ const item=rarity+' · '+relics[r.dungeon][0];
+ s.history.at(-1).item=item; s.history.at(-1).ability=relics[r.dungeon][1];
  if(!s.inventory.includes(item))s.inventory.push(item);
  s.run=null;return true;
 }

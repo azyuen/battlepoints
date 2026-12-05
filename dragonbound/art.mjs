@@ -1,3 +1,4 @@
+import {relicFor} from './loot.mjs';
 // Original low-resolution atlas, scenery and creatures. All coordinates are world pixels.
 import {dragons} from './content.mjs';
 const palettes=[
@@ -132,7 +133,8 @@ export function scene(canvas,kind='gate',name='Ember',elapsed=0,progress=0,previ
  let px=preview?78:66+progress*110;player(c,px,76-(kind==='bridge'?Math.abs(Math.sin(progress*16))*5:0),t*3,progress>0);dragon(c,px+14,64,name,t,1,stage);
  if(equipped){box(c,px+9,81,3,4,'#ad894c');box(c,px+10,82,1,2,'#ffe39a')}
  if(progress>0){
-   const color=dragons[name][1];
+   const relic=relicFor(equipped),color=relic?.[2]||dragons[name][1];
+   if(relic){const ability=relic[1];for(let k=0;k<24;k++){let u=k/24,angle=u*Math.PI*2+t;let x=190+Math.cos(angle)*progress*34,y=65+Math.sin(angle)*progress*22;if(ability==='Chain Lightning')line(c,px+20+k*3,65+Math.sin(k*3+t)*9,px+23+k*3,65+Math.sin((k+1)*3+t)*9,color);else if(ability==='Tidal Surge'||ability==='Tsunami')box(c,120+k*5,76+Math.sin(k*.5-t*3)*8,4,3,color);else if(ability==='Inferno Blast')box(c,px+25+u*100,70-Math.sin(u*Math.PI)*20+Math.sin(k+t)*5,3,3,color);else box(c,x,y,2,2,color);}}
    for(let j=0;j<14+Math.max(0,difficulty-1)*6;j++){let u=(progress*2+j/(14+Math.max(0,difficulty-1)*6))%1;box(c,px+32+(173-px-32)*u,69-Math.sin(u*Math.PI)*12+Math.sin(t+j)*3,2,1,color)}
    if(kind==='treasure'){
      for(let j=0;j<16;j++){let a=j*2.4;box(c,185+Math.cos(a)*progress*32,74+Math.sin(a)*progress*20-progress*19,2,2,j%2?'#ebc978':'#95ded5')}
