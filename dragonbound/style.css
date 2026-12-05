@@ -41,7 +41,7 @@ body:not(.playing)>header{padding-top:env(safe-area-inset-top,0px)}
 body:not(.playing)>footer{padding-bottom:max(18px,env(safe-area-inset-bottom,0px))}
 .playing .game{padding-top:env(safe-area-inset-top,0px)}
 @media(display-mode:standalone){
-body:not(.playing)>header,.playing .game{padding-top:max(48px,env(safe-area-inset-top,0px))}
+body:not(.playing)>header,.playing .game{padding-top:max(8px,env(safe-area-inset-top,0px))}
 }
 .playing .game>.panel{grid-template-rows:34% minmax(0,1fr)}
 .playing .game.animating>.panel{grid-template-rows:62% minmax(0,1fr)}
@@ -70,3 +70,11 @@ body:not(.playing)>header,.playing .game{padding-top:max(48px,env(safe-area-inse
 .playing .game.victory>.panel{grid-template-rows:minmax(0,1fr);grid-template-columns:75% minmax(0,1fr)}
 }
 @media(display-mode:standalone) and (orientation:landscape){body:not(.playing)>header,.playing .game{padding-top:max(8px,env(safe-area-inset-top,0px))}}
+
+/* Fit the idle scene to its native aspect ratio, without letterbox gaps. */
+@media(orientation:portrait){
+.playing .game:not(.animating)>.panel{grid-template-rows:min(34%,calc(100vw * 112 / 320 + 34px)) minmax(0,1fr)}
+.playing .game:not(.animating) .hero{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.playing .game:not(.animating) .hud,.playing .game:not(.animating) .rail{position:static;background:#182529}
+.playing .game:not(.animating) .hero .scenery{object-fit:contain;min-height:0;height:100%;width:100%}
+}
