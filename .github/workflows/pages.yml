@@ -25,6 +25,23 @@ jobs:
           node --check journey.js
           node --check service-worker.js
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
+      - name: Version Dragonbound assets for each deployment
+        env:
+          BUILD_VERSION: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re
+          version = os.environ['BUILD_VERSION']
+          root = pathlib.Path('dragonbound')
+          for path in root.glob('*.mjs'):
+              source = path.read_text()
+              source = re.sub(r"""(['"])(\./[^'"?]+\.mjs)\1""", lambda m: m[1]+m[2]+'?v='+version+m[1], source)
+              path.write_text(source)
+          path = root / 'index.html'
+          source = path.read_text()
+          source = re.sub(r'((?:src|href)="\./[^"?]+\.(?:mjs|css))"', lambda m: m[1]+'?v='+version+'"', source)
+          path.write_text(source)
+          PY
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload website
