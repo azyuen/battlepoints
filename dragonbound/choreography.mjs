@@ -2,11 +2,11 @@ import {rect,poly,stroke,oval,gear,gem,sparkle,ease} from './pixel.mjs';
 import {ledge,island} from './scenery.mjs';
 export const titles={
  tower:['Unseal the clockwork gate','Forge the ice crossing','Slip past the pendulum','Ride the bell lift','Kindle the reservoir','Race the bells','Release the hatchling'],
- observatory:['Align the moon lens','Cross the spillway','Deflect the lunar surge','Explore the flooded dome','Light the star chart','Catch the night current','Recover the moonstone'],
- foundry:['Fire the crucible','Ride the conveyor','Evade the drop hammer','Unseal the casting mould','Engage the pistons','Temper the crossing','Recover the forge core'],
- citadel:['Wake the gate inscription','Raise the causeway','Pass the waking idol','Dive into the archive','Restore the mosaic','Raise the fallen columns','Open the drowned vault'],
- skybridge:['Catch the updraft','Leap between isles','Evade the storm lances','Dive for the wind pearl','Charge the storm spires','Glide the air lanes','Land at the eyrie'],
- palace:['Wind the broken hour','Cross yesterday’s stair','Dodge a temporal echo','Open the mirror gate','Rebuild the astral engine','Reverse the falling bridge','Free the crystal from stasis']
+ observatory:['Lift the lunar sluice','Cross the spillway','Deflect the lunar surge','Explore the flooded dome','Light the star chart','Catch the night current','Recover the moonstone'],
+ foundry:['Unseal the furnace','Ride the conveyor','Evade the drop hammer','Unseal the casting mould','Engage the pistons','Temper the crossing','Recover the forge core'],
+ citadel:['Raise the inscribed seal','Raise the causeway','Pass the waking idol','Dive into the archive','Restore the mosaic','Raise the fallen columns','Open the drowned vault'],
+ skybridge:['Wake the wind bridge','Leap between isles','Evade the storm lances','Dive for the wind pearl','Charge the storm spires','Glide the air lanes','Land at the eyrie'],
+ palace:['Part the time mirror','Cross yesterday’s stair','Dodge a temporal echo','Open the mirror gate','Rebuild the astral engine','Reverse the falling bridge','Free the crystal from stasis']
 };
 export const setbacks={tower:'The escapement catches.',observatory:'The sluice turns the current back.',foundry:'The press jams.',citadel:'The stones sink beneath the surface.',skybridge:'A crosswind drives you back.',palace:'Time pulls you back to the threshold.'};
 const arc=u=>Math.sin(Math.PI*u);
@@ -22,6 +22,88 @@ function entry(c,s){
  const {id,p,step}=s,split=[1,3,5].includes(step)||id==='skybridge';
  ledge(c,-45,119,split?144:346,p,id);if(split)ledge(c,165,119,135,p,id);
 }
+// Spell choreography uses world coordinates so the muzzle and target stay in frame.
+function spellPuffs(c,u,p,targetX,targetY){
+ for(let i=0;i<5;i++){
+  const f=(u-.055-i*.043)/.32;
+  if(f<0||f>1)continue;
+  const x=102+(targetX-102)*f;
+  const y=90+(targetY-90)*f-8*Math.sin(Math.PI*f)+Math.sin(f*6+i)*2;
+  oval(c,x-2,y+1,4,3,p[3]);oval(c,x,y-1,3,3,p[4]);rect(c,x,y-2,2,2,'#fff8d8');
+  rect(c,x-6,y+2,2,1,p[5]);
+ }
+}
+function tideSluice(c,{p,t},open){
+ water(c,109+6*open,p,t);
+ ledge(c,-12,119,110,p,"observatory");
+ for(const x of [143,192]){
+  rect(c,x,62,8,54,p[1]);rect(c,x+1,63,3,53,p[3]);rect(c,x-2,60,12,4,p[5]);
+ }
+ const y=70-45*open;
+ for(let i=0;i<5;i++){rect(c,151,y+i*8,41,8,p[1]);rect(c,151,y+i*8,41,2,p[3])}
+ oval(c,171,y+14,8,8,p[4]);oval(c,168,y+11,6,6,p[1]);
+ for(let i=0;i<5;i++)rect(c,151+i*8,113+Math.sin(t*3+i)*open*3,6*open,1,p[4]);
+}
+function furnaceShutters(c,{p},open){
+ rect(c,141,65,60,54,p[0]);rect(c,139,60,64,7,p[3]);
+ for(let i=0;i<6;i++){const h=8+i%3*5;poly(c,p[5],[[147+i*8,114],[150+i*8,114-h*open],[155+i*8,114]])}
+ for(const side of [-1,1]){
+  const x=side===-1?142-open*21:171+open*21;
+  rect(c,x,68,29,49,p[1]);rect(c,x+2,70,25,44,p[2]);
+  for(let j=0;j<4;j++)rect(c,x+4,76+j*9,20,2,p[1]);
+  gear(c,x+14,83,7,side*open*2,p[5],p[0]);
+ }
+}
+function citadelSeal(c,{p},open){
+ rect(c,141,56,60,63,p[1]);rect(c,149,64,44,55,p[0]);
+ for(const x of [141,194]){rect(c,x,61,6,56,p[3]);for(let j=0;j<4;j++)rect(c,x,68+j*13,6,2,p[1])}
+ for(let i=0;i<6;i++){
+  const y=66+i*9-open*53;if(y<64)continue;
+  rect(c,149,y,44,8,p[2]);rect(c,150,y,41,1,p[3]);gem(c,171,y+4,3,p[4],p[1]);
+ }
+ rect(c,137,55,67,6,p[3]);gem(c,171,58,5,p[4],p[2]);
+}
+function cloudCrossing(c,{p},open){
+ for(let i=0;i<6;i++){
+  const rise=ease(open,i*.065,.63+i*.065);
+  const x=99+i*11,y=145-28*rise;
+  rect(c,x,y,11,5,p[2]);rect(c,x,y,11,2,p[4]);
+  if(rise>0&&rise<1)stroke(c,x+3,y+7,x+5,y+11,p[3]);
+ }
+ rect(c,168,73,5,45,p[2]);gear(c,170,75,11,open*4,p[5],p[1]);
+ for(let i=0;i<3;i++){const a=i*Math.PI*2/3+open*4;stroke(c,170,75,170+Math.cos(a)*18,75+Math.sin(a)*18,p[4],3)}
+}
+function mirrorPassage(c,{p},open){
+ oval(c,171,86,26,32,p[2]);oval(c,171,86,22,29,p[5]);oval(c,171,86,20,27,p[1]);
+ for(let i=0;i<7;i++)rect(c,166+(i*7)%13,65+i*6,2,1,p[4]);
+ for(const side of [-1,1]){
+  const x=171+side*open*22;
+  poly(c,p[3],[[x,60],[x+side*16,68],[x+side*19,87],[x+side*14,105],[x,113]]);
+  stroke(c,x,63,x,110,p[4]);stroke(c,x+side*3,84,x+side*13,74,p[4]);
+ }
+}
+const entrances={
+ observatory:{draw:tideSluice,target:[171,84],pose:'fly'},
+ foundry:{draw:furnaceShutters,target:[157,83],pose:'walk'},
+ citadel:{draw:citadelSeal,target:[171,58],pose:'walk'},
+ skybridge:{draw:cloudCrossing,target:[170,75],pose:'glide'},
+ palace:{draw:mirrorPassage,target:[171,86],pose:'walk'}
+};
+function castAtEntrance(c,s,h){
+ const {draw,target,pose}=entrances[s.id],u=s.u;
+ draw(c,s,s.failed?0:ease(u,.47,.80));
+ spellPuffs(c,u,s.p,...target);
+ if(!s.failed&&u>.38&&u<.6){
+  const radius=(u-.38)*42;
+  for(let i=0;i<5;i++)sparkle(c,target[0]+Math.cos(i*1.26)*radius,target[1]+Math.sin(i*1.26)*radius,s.p[5]);
+ }
+ const cross=s.failed?0:ease(u,.78,1);
+ h.x+=92*cross;h.y-=pose==='glide'||pose==='fly'?16*arc(cross):0;
+ h.pose=cross>0?pose:u>.04&&u<.49?'attack':'idle';
+}
+// Later mechanisms reuse their own room's response after the spell hits.
+const mechanisms={observatory:[4,160,59],foundry:[3,151,61],citadel:[4,159,67],skybridge:[5,166,115],palace:[3,119,87]};
+
 function clockworkGate(c,s,h){
  const {p,u,failed}=s, open=failed?0:ease(u,.49,.84);
  // Recessed stone arch with sliding timber leaves and brass binding.
@@ -43,13 +125,7 @@ function clockworkGate(c,s,h){
  const walk=ease(u,.84,1);
  h.x+=failed?0:57*walk;h.pose=walk>0?'walk':u>.04&&u<.49?'attack':'idle';
  // Each puff leaves the muzzle, curls towards the lock, then breaks into sparks.
- for(let i=0;i<5;i++){
-  const f=(u-.055-i*.043)/.32;
-  if(f<0||f>1)continue;
-  const x=102+65*f,y=90-8*Math.sin(Math.PI*f)+Math.sin(f*6+i)*2;
-  oval(c,x-2,y+1,4,3,p[3]);oval(c,x,y-1,3,3,p[4]);rect(c,x,y-2,2,2,'#fff8d8');
-  rect(c,x-6,y+2,2,1,p[5]);
- }
+ spellPuffs(c,u,p,167,90);
  if(!failed&&u>.38&&u<.63){const r=(u-.38)*50;for(let i=0;i<6;i++)sparkle(c,170+Math.cos(i)*r,91+Math.sin(i)*r,p[5])}
 }
 function tower(c,s,h){
@@ -129,7 +205,15 @@ function palace(c,s,h){
 }
 const directors={tower,observatory,foundry,citadel,skybridge,palace};
 export function encounter(c,s){
- entry(c,s);const h={x:68,y:118,pose:'idle'};directors[s.id](c,s,h);
+ entry(c,s);const h={x:68,y:118,pose:'idle'};const mechanism=mechanisms[s.id];
+ if(entrances[s.id]&&s.step===0)castAtEntrance(c,s,h);
+ else if(mechanism&&s.step===mechanism[0]){
+  const [,x,y]=mechanism;
+  directors[s.id](c,{...s,u:s.failed?0:ease(s.u,.43,1)},h);
+  if(s.u>.04&&s.u<.43){h.x=68;h.y=118;h.pose='attack'}
+  gem(c,x,y,4,s.u>.38&&!s.failed?s.p[4]:s.p[3],s.p[1]);
+  spellPuffs(c,s.u,s.p,x,y);
+ }else directors[s.id](c,s,h);
  if(s.failed){const lift={tower:3,observatory:8,foundry:5,citadel:-5,skybridge:20,palace:0}[s.id];
  h.x=72-24*s.back;h.y=117-lift*arc(s.back);h.pose=s.id==='skybridge'?'glide':'land'}
  if(s.idle)h.pose=s.id==='skybridge'&&s.step===2?'glide':'idle';

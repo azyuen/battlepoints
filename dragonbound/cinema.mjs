@@ -30,7 +30,7 @@ function draw(canvas,s,mode,u,t){
  companion(c,h.x,h.y,s.name,h.pose,t,s.stage,s.item);
  if(s.id==='citadel'&&h.pose==='swim'){c.globalAlpha=.48;rect(c,h.x-37,111,74,22,p[2]);c.globalAlpha=1}
  if(wide&&s.visual&&s.step!==7&&s.visual.kind!=='clock'&&u>.38){
- c.save();c.globalAlpha=ease(u,.38,.47);rect(c,153,46,61,50,p[0]);rect(c,154,47,59,48,p[1]);rect(c,155,48,57,1,p[3]);
+ c.save();if(s.step===0&&s.id!=='tower')c.translate(-141,-32);c.globalAlpha=ease(u,.38,.47);rect(c,153,46,61,50,p[0]);rect(c,154,47,59,48,p[1]);rect(c,155,48,57,1,p[3]);
  instrument(c,s.visual,ease(u,.44,.88),p);c.restore();
  }
  motes(c,s.id,t,s.level);
