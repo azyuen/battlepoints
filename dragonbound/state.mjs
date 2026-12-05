@@ -1,4 +1,5 @@
 import {dragons,skills} from './content.mjs';
+import {dungeons,mastery} from './dungeons.mjs';
 export const KEY='dragonbound.atlas.v1';
 export const fresh=()=>({version:1,name:'Explorer',dragon:'Ember',xp:0,coins:0,crystals:0,inventory:[],eggs:[],equipped:'',history:[],skills:{},priority:[],seconds:0,run:null});
 export const record=()=>({attempted:0,first:0,independent:0,incorrect:0,hints:0,errors:{},contexts:[],last:'',difficulty:1});
@@ -21,7 +22,7 @@ export const rarities=['Common','Uncommon','Rare','Epic','Legendary','Mythical']
 export function claim(s){
  const r=s.run;if(!r||!r.cleared||r.step!==7||s.history.some(h=>h.id===r.id))return false;
  const n=s.history.length,quality=r.quality??{clean:0,errors:0,hints:0,hard:0},rarity=rarities[Math.max(0,Math.min(5,1+Math.floor(quality.clean/3)+Math.floor(quality.hard/3)-Math.floor((quality.errors+quality.hints)/3)))];
- s.history.push({id:r.id,dungeon:r.dungeon,date:new Date().toISOString(),rarity});const reward={xp:Math.max(40,80+quality.clean*8+quality.hard*5-quality.hints*8-quality.errors*3),coins:Math.max(5,20+quality.clean*2-quality.hints*3-quality.errors),crystals:Math.max(1,rarities.indexOf(rarity))};Object.assign(s.history.at(-1),{reward});s.xp+=reward.xp;s.coins+=reward.coins;s.crystals+=reward.crystals;
+ s.history.push({id:r.id,dungeon:r.dungeon,date:new Date().toISOString(),rarity,mastery:mastery(quality)});const reward={xp:Math.max(40,80+quality.clean*8+quality.hard*5-quality.hints*8-quality.errors*3),coins:Math.max(5,20+quality.clean*2-quality.hints*3-quality.errors),crystals:Math.max(1,rarities.indexOf(rarity))};Object.assign(s.history.at(-1),{reward});s.xp+=reward.xp;s.coins+=reward.coins;s.crystals+=reward.crystals;
  if(!s.eggs.includes('Minute Wyrm'))s.eggs.push('Minute Wyrm');
  const item=['Bellkeeper’s Lantern','Chronoglass Lens','Silver Scale','Tower Crown'][Math.min(n,3)];
  if(!s.inventory.includes(item))s.inventory.push(item);
@@ -36,7 +37,7 @@ export function validate(s){
  ![s.xp,s.coins,s.crystals,s.seconds].every(ints)||!arr(s.inventory,str)||!arr(s.eggs,str)||
  !arr(s.priority,i=>ints(i)&&i<skills.length)||!arr(s.history,h=>obj(h)&&[h.id,h.date,h.dungeon,h.rarity].every(str))||
  !obj(s.skills)||!Object.entries(s.skills).every(([k,v])=>skills[k]&&obj(v)&&[v.attempted,v.first,v.independent,v.incorrect,v.hints,v.difficulty].every(ints)&&str(v.last)&&arr(v.contexts,str)&&obj(v.errors)&&Object.values(v.errors).every(ints)))throw Error('This file does not contain a supported Dragonbound save.');
- const r=s.run;if(r!==null&&(!obj(r)||!str(r.id)||!['tower','observatory'].includes(r.dungeon)||!ints(r.step)||r.step>7||!ints(r.gate)||r.gate>=1440||!ints(r.hints)||!ints(r.tries)||typeof r.cleared!=='boolean'||typeof r.assist!=='boolean'||!str(r.started)||!arr(r.clues,str)||!obj(r.draft)))throw Error('The saved expedition is incomplete.');
+ const r=s.run;if(r!==null&&(!obj(r)||!str(r.id)||!Object.hasOwn(dungeons,r.dungeon)||!ints(r.step)||r.step>7||!ints(r.gate)||r.gate>=1440||!ints(r.hints)||!ints(r.tries)||typeof r.cleared!=='boolean'||typeof r.assist!=='boolean'||!str(r.started)||!arr(r.clues,str)||!obj(r.draft)))throw Error('The saved expedition is incomplete.');
  if(r){
    if(r.reviewId!==undefined&&(!ints(r.reviewId)||r.reviewId>=skills.length))throw Error('Unknown commission in save.');
    if(r.variant!==undefined&&!ints(r.variant))throw Error('Invalid practice variation.');

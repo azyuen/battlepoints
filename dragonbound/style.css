@@ -78,3 +78,5 @@ body:not(.playing)>header,.playing .game{padding-top:max(8px,env(safe-area-inset
 .playing .game:not(.animating) .hud,.playing .game:not(.animating) .rail{position:static;background:#182529}
 .playing .game:not(.animating) .hero .scenery{object-fit:contain;min-height:0;height:100%;width:100%}
 }
+
+.branchtrail{display:grid;gap:10px}.realmstop .meta{margin-top:6px}.realmstop .pad{min-width:0}

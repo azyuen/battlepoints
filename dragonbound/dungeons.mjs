@@ -1,0 +1,13 @@
+import {adaptive,challenge} from './adaptive.mjs';
+export const dungeons={
+ tower:{title:'Frozen Clock Tower',focus:'Time fundamentals',skills:[0,16,2,3,4,19,1],art:'gate',requires:[]},
+ observatory:{title:'Tide Observatory',focus:'Calendars, midnight and scheduling',skills:[8,17,5,18,19,3,14],art:'charge',requires:['tower']},
+ foundry:{title:'Brass Foundry',focus:'Metric conversion, scales and precision',skills:[6,7,15,20,6,7,20],art:'lift',requires:['tower']},
+ citadel:{title:'Sunken Citadel',focus:'Perimeter, area and volume',skills:[9,10,11,9,10,11,15],art:'bridge',requires:['tower']},
+ skybridge:{title:'Skybridge Sanctum',focus:'Rates and optimisation',skills:[12,15,13,12,14,13,12],art:'routes',requires:['observatory','foundry','citadel']},
+ palace:{title:'Palace of the Timekeeper',focus:'Realm boss · mixed reasoning',skills:[0,5,6,10,11,12,14],art:'cage',requires:['tower','observatory','foundry','citadel','skybridge']}
+};
+export const unlocked=(s,k)=>!!dungeons[k]&&dungeons[k].requires.every(id=>s.history.some(h=>h.dungeon===id));
+export const ranks=['Bronze','Silver','Gold','Platinum','Legendary'];
+export function mastery(q){if(!q)return 'Bronze';const clean=q.clean||0,hard=q.hard||0,errors=q.errors||0,hints=q.hints||0;return ranks[clean>=8&&hard>=7&&!errors&&!hints?4:clean>=7&&hard>=5&&!hints?3:clean>=6&&hard>=3&&hints<=1?2:clean>=5&&hints<=2?1:0]}
+export function expedition(r){const d=dungeons[r.dungeon],seed=r.seed??0;return [...d.skills.map((id,i)=>{const L=r.adaptiveLevels?.[id]||1,p=adaptive(id,(seed+i*7919)>>>0,L);return {...p,name:['Entrance mechanism','First passage','Ancient guardian','Hidden chamber','Crystal engine','Trial of the bridge','Vault sentinel'][i],skill:[id],scene:[d.art,'bridge','guardian','lift','charge','routes','cage'][i],clue:'Passage '+(i+1)+' restored.',difficulty:L}}),{...challenge(r.dungeon,seed,r.adaptiveLevels?.[14]||1),difficulty:r.adaptiveLevels?.[14]||1}];}

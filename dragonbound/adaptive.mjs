@@ -1,5 +1,5 @@
 import {num,stamp,dial,pick} from './content.mjs';
-import {time,mod} from './math.mjs';
+import {time,mod,readTime} from './math.mjs';
 export function adaptive(id,seed,level=1){
  const L=Math.max(1,Math.min(5,level)), random=(salt,min,max)=>{let x=(seed+salt*2654435761)>>>0;x=Math.imul(x^(x>>>16),0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return min+((x^(x>>>16))>>>0)%(max-min+1)};
  const n=(a,b,s=1)=>random(s,a,b), make=(story,fields,guide,extra={})=>({story,fields:Array.isArray(fields)?fields:[fields],hint:guide,guide,...extra});
@@ -22,10 +22,11 @@ export function adaptive(id,seed,level=1){
  default:return make('Find '+a+' × '+b+'.',num('Answer',a*b),'Multiply the two quantities.')
  }
 }
+const matchesArrival=(v,t)=>readTime(v,mod(t,1440)>=720?'pm':'am')===mod(t,1440);
 export function challenge(dungeon,seed,level=1){
  const L=Math.max(1,Math.min(5,level)), a=3+seed%7,b=4+Math.floor(seed/7)%8,delay=2+Math.floor(seed/56)%5, start=dungeon==='observatory'?1430+seed%9:900+seed%40;
  const routes=[a+b+delay,a+2*b,b+2*a+1], best=Math.min(...routes),names=['Reed','Deep','Spire'], choices=names.filter((_,i)=>routes[i]===best);
  const cost=2+L, capacity=best*cost, story='The rescue starts at '+time(start)+'. Three passages take '+(a+b)+', '+(a+2*b)+', and '+(b+2*a+1)+' minutes. Reed has an additional '+delay+' minute wait. '+(L>=3?'Your dragon uses '+cost+' energy per minute including waits. ':'')+'Choose the earliest route and arrival time'+(L>=3?', then calculate energy needed.':'.');
  const fields=[pick('Passage',names,choices[0]),stamp('Arrival',mod(start+best,1440)),...(L>=3?[num('Energy',capacity)]:[])];
- return {name:'The final rescue',skill:[13,14],story,fields,hint:'Include the waiting time before comparing routes.',guide:'Compare the three total durations, then add the shortest to the departure time.',clue:'The rescue succeeds. The treasure vault opens.',scene:'escape',validate:null};
+ return {name:'The final rescue',skill:[13,14],story,fields,hint:'Include the waiting time before comparing routes.',guide:'Compare the three total durations, then add the shortest to the departure time.',clue:'The rescue succeeds. The treasure vault opens.',scene:'escape',validate:(v)=>choices.includes(v[0])&&String(v[1]).trim()!==''&&matchesArrival(v[1],start+best)&&(L<3||Number(v[2])===capacity)};
 }
