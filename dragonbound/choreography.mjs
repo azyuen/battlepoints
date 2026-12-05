@@ -8,7 +8,7 @@ export const titles={
  skybridge:['Wake the wind bridge','Leap between isles','Evade the storm lances','Dive for the wind pearl','Charge the storm spires','Glide the air lanes','Land at the eyrie'],
  palace:['Part the time mirror','Cross yesterday’s stair','Dodge a temporal echo','Open the mirror gate','Rebuild the astral engine','Reverse the falling bridge','Free the crystal from stasis']
 };
-export const setbacks={grotto:'The prism seam stays sealed.',glacier:'The floe drifts out of reach.',tower:'The escapement catches.',observatory:'The sluice turns the current back.',foundry:'The press jams.',citadel:'The stones sink beneath the surface.',skybridge:'A crosswind drives you back.',palace:'Time pulls you back to the threshold.'};
+export const setbacks={lake:'The floe drifts away.',orchard:'The frozen branches hold.',mirror:'The beam misses its lens.',crown:'The beacon stays dark.',grotto:'The prism seam stays sealed.',glacier:'The floe drifts out of reach.',tower:'The escapement catches.',observatory:'The sluice turns the current back.',foundry:'The press jams.',citadel:'The stones sink beneath the surface.',skybridge:'A crosswind drives you back.',palace:'Time pulls you back to the threshold.'};
 const arc=u=>Math.sin(Math.PI*u);
 function breath(c,x,y,X,Y,p,t,power){
  for(let i=0;i<17;i++){const u=i/16;oval(c,x+(X-x)*u,y+(Y-y)*u+Math.sin(t*8+i)*u*2,1+u*(2+power*.35),1+u*2,i%3?p[5]:p[4])}

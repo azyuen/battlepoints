@@ -20,3 +20,16 @@ test('Frostveil seeds, five levels, harder setbacks and saved rewards',()=>{
   r.step=7;r.cleared=true;s.run=r;assert.ok(claim(s));assert.ok(validate(JSON.parse(JSON.stringify(s))));assert.ok(unlocked(s,'glacier'));
  }
 });
+test('two earlier Frostveil clears count toward branch unlocks',()=>{
+ const s=fresh();s.history=[{dungeon:'grotto'},{dungeon:'glacier'}];
+ assert.ok(unlocked(s,'lake')&&unlocked(s,'orchard'));assert.equal(unlocked(s,'mirror'),false);
+ s.history.push({dungeon:'orchard'});assert.equal(unlocked(s,'mirror'),false);
+ s.history.push({dungeon:'lake'});assert.ok(unlocked(s,'mirror'));assert.equal(unlocked(s,'crown'),false);
+ s.history.push({dungeon:'mirror'});assert.ok(unlocked(s,'crown'));
+ for(let seed=0;seed<32;seed++){
+  const rooms=frostRooms({dungeon:'crown',seed});
+  assert.equal(new Set(rooms.slice(0,7).map(q=>q.clue)).size,7);
+  const {visual,fields}=rooms[7];assert.equal(fields[1].value,visual.shields);
+  assert.equal(visual.shields,visual.stored-1);assert.equal(fields[2].value,visual.shields-1);
+ }
+});

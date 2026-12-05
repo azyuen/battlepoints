@@ -2,7 +2,7 @@ import {rect,poly,oval,gear,gem,stroke,sparkle,ease} from './pixel.mjs';
 import {ledge} from './scenery.mjs';
 import {dial} from './solution-art.mjs';
 import {breath} from './choreography.mjs';
-export const guardians={
+export const guardians={lake:['Moonfin Ray', 'The seal stirs', 'Cast the spell', 'The vault opens'],orchard:['The Rime Owl', 'The seal stirs', 'Cast the spell', 'The vault opens'],mirror:['The Glass Moth', 'The seal stirs', 'Cast the spell', 'The vault opens'],crown:['The Eclipse Wyrm', 'The seal stirs', 'Cast the spell', 'The vault opens'],
  grotto:['The Faceted Lynx','The crystal shield rises','Light the missing facets','The Prism Fang awakens'],glacier:['The Aurora Stag','The frozen spring stirs','Restore the spring','The Aurora Antler awakens'],
  tower:['The Bellkeeper','Orbiting shields','Strike the escapement','The frost seal breaks'],
  observatory:['The Midnight Leviathan','The moon draws the tide','Turn the lunar current','The moon pearl rises'],
