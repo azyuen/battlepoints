@@ -1,0 +1,15 @@
+import {num,stamp} from './content.mjs';
+import {time,mod} from './math.mjs';
+export function boss(kind,seed,L=1){
+ const a=3+seed%7,b=4+Math.floor(seed/7)%8,k=2+Math.floor(seed/56)%5, start=kind==='observatory'?1430+seed%9:900+seed%40;
+ let name,story,fields,skill,guide;
+ switch(kind){
+ case 'tower':{const wait=(15-start%15)%15,travel=a+b;name='The Bellkeeper';story='It is '+time(start)+'. The lift departs on the next quarter-hour bell (or now if already on a bell). The ride takes '+a+' minutes and the rescue takes '+b+' minutes.';fields=[stamp('Departure',mod(start+wait,1440)),stamp('Rescue complete',mod(start+wait+travel,1440))];skill=[3,19];guide='Find the next multiple of fifteen minutes, then add both durations.';break}
+ case 'observatory':{const first=start+a,second=first+b;name='The Midnight Leviathan';story='On Sunday at '+time(start)+', a beacon starts. The first boat leaves '+a+' minutes later; the second leaves '+b+' minutes after that. The second boat takes '+k+' minutes to arrive.';fields=[stamp('Second departure',mod(second,1440)),stamp('Arrival',mod(second+k,1440)),num('Days after Sunday',Math.floor((second+k)/1440))];skill=[5,8];guide='Add each interval in order and count midnight crossings.';break}
+ case 'foundry':{const cm=a*100+b*10, pieces=Math.floor(cm/(k*10));name='The Brass Colossus';story='A metal strip is '+(cm/100)+' m long. Each gear needs '+k*10+' cm. Cut as many complete gears as possible.';fields=[num('Complete gears',pieces),num('Leftover metal',cm-pieces*k*10,'cm')];skill=[6,15];guide='Convert to centimetres, divide into whole pieces, then subtract the used length.';break}
+ case 'citadel':{name='The Flooded Guardian';story='A rectangular reservoir is '+a+' m long, '+b+' m wide and '+k+' m deep. Water fills '+(L>=3?'half':'all')+' of it. A fence surrounds its rim.';fields=[num('Fence',2*(a+b),'m'),num('Water',a*b*k/(L>=3?2:1),'m³')];skill=[9,11];guide='Perimeter is twice the sum of length and width. Multiply all three dimensions for capacity.';break}
+ case 'skybridge':{const need=a*b+1;name='The Storm Drake';story='A generator produces '+a+' charges every '+k+' minutes, only in full batches. The bridge requires '+need+' charges. Crossing then takes '+b+' minutes.';fields=[num('Charging time',Math.ceil(need/a)*k,'min'),num('Total time',Math.ceil(need/a)*k+b,'min')];skill=[12,14];guide='Round the number of batches up, multiply by batch duration, then add crossing time.';break}
+ default:{name='The Timekeeper';const charge=Math.ceil((a*b+1)/a)*k, arrival=start+charge+b;story='At '+time(start)+', charge a crystal needing '+(a*b+1)+' sparks. The generator produces '+a+' sparks per '+k+' minutes in full batches. Then travel '+b+' minutes to a rectangular vault '+a+' m by '+b+' m.';fields=[stamp('Arrival',mod(arrival,1440)),num('Vault area',a*b,'m²'),num('Vault perimeter',2*(a+b),'m')];skill=[12,3,10,9];guide='Round up the batches, add travel time, then calculate area and perimeter.';}
+ }
+ return {name,story,fields,skill,hint:guide,guide,clue:name+' defeated.',scene:'escape',difficulty:L};
+}
