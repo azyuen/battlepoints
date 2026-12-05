@@ -1,12 +1,19 @@
 {
-  "name": "BattlePoints — Morning Quest",
-  "short_name": "BattlePoints",
-  "description": "Three quests, three Battle Points, one brilliant morning.",
+  "name": "Dragonbound — The Seven Realms",
+  "short_name": "Dragonbound",
+  "description": "Explore the seven realms with your dragon companion.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#101b30",
-  "theme_color": "#101b30",
-  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+  "background_color": "#151e22",
+  "theme_color": "#151e22",
+  "icons": [
+    {
+      "src": "./dragonbound/crest.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }

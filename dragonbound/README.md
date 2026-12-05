@@ -4,14 +4,13 @@ A standalone, phone-first HTML adventure inside Battle Points. Explore the Realm
 
 ## Play and deploy
 
-From a checkout of the development branch, serve the repository root:
+From a checkout of main, serve the repository root:
 
 ```sh
-git switch feature/dragonbound-chronosia
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000/dragonbound/`. No build step, account, API key, external asset, or package install is needed. For a phone on the same local network, use the computer's LAN address and port. The existing GitHub Pages workflow uploads the repository root on pushes to main. After merging this branch and a successful Pages deployment, open `https://azyuen.github.io/battlepoints/dragonbound/`. The existing checklist stays at its original URL.
+Open `http://localhost:8000/dragonbound/`. No build step, account, API key, external asset, or package install is needed. For a phone on the same local network, use the computer's LAN address and port. The existing GitHub Pages workflow uploads the repository root on pushes to main. Play at https://azyuen.github.io/battlepoints/. The site root opens Dragonbound.
 
 ## Player guide
 
@@ -50,4 +49,4 @@ Observatory invariant: the 18 L tank rules out Deep. The 23:58 Spire launch uses
 
 These are informal learning estimates. A correct answer following a hint or retry is recorded separately from independent evidence. Mastery requires at least seven independent successes, evidence in two contexts, and at least 85% first-attempt accuracy. Device testing and playtesting with a child remain important for timing and pacing.
 
-For the browser regression, serve the repository on a fresh localhost port and open `/dragonbound/tests/browser.html`. Leave the tab visible until it reports PASS. It plays both dungeons, tests a 390 px layout, drags the clock hand, restores a backup, tests guided practice and opens the original checklist. The runner refuses an existing Dragonbound save.
+For the browser regression, serve the repository on a fresh localhost port and open `/dragonbound/tests/browser.html`. Leave the tab visible until it reports PASS. It plays both dungeons, tests a 390 px layout, drags the clock hand, restores a backup, tests guided practice and opens Dragonbound through the site root. The runner refuses an existing Dragonbound save.
