@@ -63,7 +63,42 @@ export function dragon(c,x,y,name='Ember',t=0,scale=1,stage=0){
 export function portrait(canvas,name,stage=0){const c=canvas.getContext('2d');canvas.width=52;canvas.height=36;dragon(c,5,6,name,0,2,stage)}
 const hero=['....2222..','...222222.','...33343..','...3333...','..55255...','.1555513..','.155551...','..22222...','..22.22...','..11.11...'];
 function player(c,x,y,t,walk){let p=['','#242d37','#57434a','#e7b788','#2e3036','#79a7a0'];hero.forEach((row,j)=>[...row].forEach((a,i)=>{if(a!=='.')box(c,x+i+(walk&&j>7?Math.round(Math.sin(t)*1.5):0),y+j,1,1,p[a])}))}
-export function scene(canvas,kind='gate',name='Ember',elapsed=0,progress=0,preview=false,stage=0,equipped=''){
+const realms={
+tower:['#182b49','#365878','#709bb1','#c8edf3','#536f89'],
+observatory:['#101d3e','#263c70','#465e99','#b8d5ff','#394d76'],
+foundry:['#321d29','#65332e','#a65a38','#ffbd62','#68433d'],
+citadel:['#102f40','#185564','#39888a','#91ead5','#386568'],
+skybridge:['#28264e','#55578c','#929dc5','#e0e5ff','#555d85'],
+palace:['#30233f','#624566','#a17c79','#ffe1a0','#786071']};
+function environment(c,id,t){
+ const p=realms[id]||realms.tower,r=rand(71);
+ for(let y=0;y<86;y++)box(c,0,y,320,1,p[y<25?0:y<53?1:2]);
+ for(let i=0;i<48;i++)box(c,r()*320,r()*65,1,1,p[3]);
+ for(let i=0;i<9;i++){
+ let x=i*41-12,h=24+r()*40;
+ if(id==='skybridge'){box(c,x,30+i%3*17,30,5,p[3]);for(let j=0;j<12;j++)box(c,x+j,35+i%3*17+j,30-j*2,1,p[4]);}
+ else if(id==='foundry'){box(c,x,86-h,25,h,p[4]);box(c,x+4,90-h,16,12,p[0]);box(c,x+7,93-h,10,7,p[3]);box(c,x+19,65-h,5,24,p[0]);}
+ else if(id==='citadel'){box(c,x,86-h,9,h,p[4]);box(c,x-3,86-h,15,4,p[3]);for(let j=0;j<5;j++)box(c,x+13+j,82-j*3,2,4,p[2]);}
+ else {box(c,x,86-h,25,h,p[4]);box(c,x+3,86-h,4,h,p[2]);box(c,x-2,84-h,29,4,p[3]);box(c,x+10,92-h,7,13,p[0]);if(id==='tower')for(let j=0;j<5;j++)box(c,x+j*5,88-h,2,5+j%3,p[3]);}
+ }
+ if(id==='observatory'||id==='palace'||id==='tower'){let x=246,y=25;for(let j=-15;j<=15;j++){let a=Math.floor(Math.sqrt(225-j*j));box(c,x-a,y+j,a*2+1,1,p[3]);}line(c,x,y,x+7,y-9,p[0]);line(c,x,y,x-8,y,p[0]);}
+ for(let i=0;i<20;i++){let x=(i*53+t*(id==='foundry'?3:1))%320,y=(i*17+t*(id==='citadel'?-2:1)+1000)%85;box(c,x,y,2,1,p[3]);}
+}
+const monsters={
+tower:['....1111....','...122221...','..12233221..','..12244221..','...122221...','.1112222111.','122222222221','122222222221','..12222221..','..11....11..'],
+observatory:['.........11.','.......11221','..1111122441','.1222222221.','1222332221..','122221111...','.12221......','..122211....','....111221..','.......111..'],
+foundry:['...111111...','...122221...','...144441...','.1112222111.','122122221221','122123321221','111122221111','...122221...','..12211221..','..111..111..'],
+citadel:['..1......1..','..11....11..','...122221...','..12422421..','.1222222221.','122233332221','..12222221..','..121..121..','.121....121.','111......111'],
+skybridge:['1..........1','121......121','1221.11.1221','122212212221','.1222442221.','..12222221..','...123321...','....1221....','...11..11...','..11....11..'],
+palace:['..1.1..1.1..','..12111121..','...122221...','...144441...','..11222211..','.1223333221.','122233332221','..12222221..','..12222221..','.1111111111.']};
+function bossSprite(c,id,t,progress){
+ const p=realms[id]||realms.tower,rows=monsters[id]||monsters.tower,colors=['',p[0],p[2],p[3],'#fff4d0'];
+ if(progress>.86)return;
+ c.save();c.translate(Math.floor(187+progress*30),Math.floor(45+Math.sin(t)*2));c.scale(4,4);
+ rows.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=='.')box(c,x,y,1,1,colors[+v])}));c.restore();
+}
+
+export function scene(canvas,kind='gate',name='Ember',elapsed=0,progress=0,preview=false,stage=0,equipped='',dungeon='tower',difficulty=1){
  let c=canvas.getContext('2d'),w=320,h=112;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  let t=elapsed/400,r=rand(16);
  for(let y=0;y<h;y++)box(c,0,y,w,1,y<22?'#22394b':y<48?'#355565':y<78?'#557579':'#81928a');
@@ -71,6 +106,7 @@ export function scene(canvas,kind='gate',name='Ember',elapsed=0,progress=0,previ
  for(let i=0;i<27;i++)peak(c,i*15-20,77,12+r()*28,['','#496574','#3b5765']);
  for(let i=0;i<42;i++)pine(c,i*9,88,11+r()*23,['','#344f54','#263f48']);
  castle(c,preview?202:250,81,2);for(let i=0;i<16;i++)pine(c,i*22-8,91,9+r()*22,['','#314b48','#253b40']);
+ environment(c,dungeon,t);
  if(!preview&&['guardian','lift','charge','cage'].includes(kind)){
   // Stone galleries reveal slices of the landscape through the arched windows.
   for(let x=0;x<w;x+=48){
@@ -91,12 +127,13 @@ export function scene(canvas,kind='gate',name='Ember',elapsed=0,progress=0,previ
  if(kind==='guardian'){let x=162+progress*125;box(c,x,67,14,16,'#9d8464');box(c,x-2,61,18,9,'#c0a580');box(c,x+3,64,9,2,'#e77c59');box(c,x,83,4,4,'#4c4549');box(c,x+9,83,4,4,'#4c4549')}
  if(kind==='charge'){box(c,174,62,29,24,'#486575');box(c,177,65,23,18,'#243d51');box(c,177,82-progress*16,23,2+progress*16,'#8bded0')}
  if(kind==='lift'){box(c,175,31,2,55,'#697c79');box(c,199,31,2,55,'#697c79');box(c,170,80-progress*40,36,5,'#bdad85')}
- if(kind==='escape'||kind==='treasure'){box(c,176,77,19,10,'#966542');box(c,175,73-progress*5,21,6,'#d9aa5a');box(c,184,77,3,5,'#ffe09a')}
+ if(kind==='escape'&&!preview)bossSprite(c,dungeon,t,progress);
+ if(kind==='treasure'||(kind==='escape'&&progress>.86)){box(c,176,77,19,10,'#966542');box(c,175,73-progress*5,21,6,'#d9aa5a');box(c,184,77,3,5,'#ffe09a')}
  let px=preview?78:66+progress*110;player(c,px,76-(kind==='bridge'?Math.abs(Math.sin(progress*16))*5:0),t*3,progress>0);dragon(c,px+14,64,name,t,1,stage);
  if(equipped){box(c,px+9,81,3,4,'#ad894c');box(c,px+10,82,1,2,'#ffe39a')}
  if(progress>0){
    const color=dragons[name][1];
-   for(let j=0;j<14;j++){let u=(progress*2+j/14)%1;box(c,px+32+(173-px-32)*u,69-Math.sin(u*Math.PI)*12+Math.sin(t+j)*3,2,1,color)}
+   for(let j=0;j<14+Math.max(0,difficulty-1)*6;j++){let u=(progress*2+j/(14+Math.max(0,difficulty-1)*6))%1;box(c,px+32+(173-px-32)*u,69-Math.sin(u*Math.PI)*12+Math.sin(t+j)*3,2,1,color)}
    if(kind==='treasure'){
      for(let j=0;j<16;j++){let a=j*2.4;box(c,185+Math.cos(a)*progress*32,74+Math.sin(a)*progress*20-progress*19,2,2,j%2?'#ebc978':'#95ded5')}
      dragon(c,179,69-progress*30,'Frost',t,1,1);
