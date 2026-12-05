@@ -13,21 +13,15 @@ export function shotContext(state,r,q){
  result:q.fields.map(f=>f.label+' '+(['dial','time'].includes(f.type)?time(f.value):f.value)+(f.unit?' '+f.unit:'')).join(' · ')};
 }
 export const duration=s=>s.step===7?(s.id==='palace'?11000:8400):[2,6].includes(s.step)?5400:4100;
-function camera(s,u,active,reduced){
- if(!active||reduced)return {zoom:1,x:128,y:72};
- const boss=s.step===7,opening=ease(u,0,.13)*(1-ease(u,.22,.39));
- const track=ease(u,.25,.65),inspect=ease(u,.53,.72)*(1-ease(u,.83,.98));
- return {zoom:1+opening*(boss?.35:.08)+inspect*.12,x:128+opening*(boss?33:-13)+track*8+inspect*(s.variant*2+6),y:72-opening*(boss?12:4)+inspect*3};
-}
-function draw(canvas,s,mode,u,t,reduced=false){
- const wide=mode==='success',height=wide?165:140,w=256;
+function draw(canvas,s,mode,u,t){
+ const wide=mode==='success',height=140,w=256;
  if(canvas.width!==w||canvas.height!==height){canvas.width=w;canvas.height=height}
  const c=canvas.getContext('2d'),p=palettes[s.id],failed=mode==='failure',idle=mode==='idle';
- const cam=camera(s,u,wide,reduced),progress=failed?.34*Math.sin(u*Math.PI):idle?0:u;
- c.imageSmoothingEnabled=false;c.save();c.translate(w/2,height/2);c.scale(cam.zoom,cam.zoom);c.translate(-cam.x,-cam.y);
+ const progress=failed?.34*Math.sin(u*Math.PI):idle?0:u;
+ c.imageSmoothingEnabled=false;c.save();c.translate(0,-2);
  // The palace clock halts, rewinds, then restarts. Pause/reduced-motion use the same pose path.
  if(s.id==='palace'&&wide)t=u<.23?t:u<.43?1.8:u<.68?1.8-(u-.43)*5:.55+(u-.68)*8;
- rect(c,-30,-20,318,201,p[0]);landscape(c,s.id,cam.x-128,t);
+ rect(c,-30,-20,318,201,p[0]);landscape(c,s.id,0,t);
  const frame={...s,p,u:progress,t,idle,failed,back:u};
  const h=s.step===7?bossShot(c,frame):encounter(c,frame);
  if(s.id==='palace'&&wide&&[2,3,7].includes(s.step)&&u>.38&&u<.72){
@@ -35,13 +29,13 @@ function draw(canvas,s,mode,u,t,reduced=false){
  if(!['swim','fly','dive','glide','jump'].includes(h.pose))oval(c,h.x,119,19,2,p[0]);
  companion(c,h.x,h.y,s.name,h.pose,t,s.stage,s.item);
  if(s.id==='citadel'&&h.pose==='swim'){c.globalAlpha=.48;rect(c,h.x-37,111,74,22,p[2]);c.globalAlpha=1}
- if(wide&&s.visual&&s.step!==7&&u>.38){
+ if(wide&&s.visual&&s.step!==7&&s.visual.kind!=='clock'&&u>.38){
  c.save();c.globalAlpha=ease(u,.38,.47);rect(c,153,46,61,50,p[0]);rect(c,154,47,59,48,p[1]);rect(c,155,48,57,1,p[3]);
  instrument(c,s.visual,ease(u,.44,.88),p);c.restore();
  }
  motes(c,s.id,t,s.level);
  // Foreground framing with gem clusters; leaves both performers in the middle plane.
- for(const [x,y,size] of [[2,136,12],[9,139,8],[249,139,10],[256,136,15]])gem(c,x-(cam.x-128)*.12,y,size,p[2],p[0]);
+ for(const [x,y,size] of [[2,136,12],[9,139,8],[249,139,10],[256,136,15]])gem(c,x,y,size,p[2],p[0]);
  c.restore();
 }
 export function preview(canvas,id,name){draw(canvas,{id,name,step:0,level:1,variant:0},'idle',0,.5)}
@@ -59,7 +53,7 @@ export function playback(canvas,s,mode='idle',done,caption){
  const u=mode==='idle'?0:clamp(elapsed/length);
  if(elapsed-lastPaint>=(mode==='idle'?90:1000/30)||u===1){
  lastPaint=elapsed;const pos=reduced&&mode!=='idle'?1:u;
- draw(canvas,s,mode,pos,reduced?0:elapsed/1000+s.variant*.33,reduced);
+ draw(canvas,s,mode,pos,reduced?0:elapsed/1000+s.variant*.33);
  if(caption){
  const boss=s.step===7,measure=reading(s.visual,ease(pos,.44,.88));
  let line=mode==='failure'?setbacks[s.id]:boss?guardians[s.id][pos<.23?0:pos<.53?1:pos<.81?2:3]:s.title;

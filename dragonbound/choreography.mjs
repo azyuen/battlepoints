@@ -1,8 +1,7 @@
 import {rect,poly,stroke,oval,gear,gem,sparkle,ease} from './pixel.mjs';
 import {ledge,island} from './scenery.mjs';
-import {dial} from './solution-art.mjs';
 export const titles={
- tower:['Thaw the escapement','Forge the ice crossing','Slip past the pendulum','Ride the bell lift','Kindle the reservoir','Race the bells','Release the hatchling'],
+ tower:['Unseal the clockwork gate','Forge the ice crossing','Slip past the pendulum','Ride the bell lift','Kindle the reservoir','Race the bells','Release the hatchling'],
  observatory:['Align the moon lens','Cross the spillway','Deflect the lunar surge','Explore the flooded dome','Light the star chart','Catch the night current','Recover the moonstone'],
  foundry:['Fire the crucible','Ride the conveyor','Evade the drop hammer','Unseal the casting mould','Engage the pistons','Temper the crossing','Recover the forge core'],
  citadel:['Wake the gate inscription','Raise the causeway','Pass the waking idol','Dive into the archive','Restore the mosaic','Raise the fallen columns','Open the drowned vault'],
@@ -23,10 +22,41 @@ function entry(c,s){
  const {id,p,step}=s,split=[1,3,5].includes(step)||id==='skybridge';
  ledge(c,-45,119,split?144:346,p,id);if(split)ledge(c,165,119,135,p,id);
 }
+function clockworkGate(c,s,h){
+ const {p,u,failed}=s, open=failed?0:ease(u,.49,.84);
+ // Recessed stone arch with sliding timber leaves and brass binding.
+ for(let dx=-34;dx<=34;dx++){
+  const crown=Math.sqrt(1-(dx/34)**2);
+  const top=75-Math.round(crown*27);
+  rect(c,171+dx,top,1,119-top,p[2]);
+  rect(c,171+dx,top,1,2,p[4]);
+  if(Math.abs(dx)>27)continue;
+  const inside=75-Math.round(21*Math.sqrt(1-(dx/27)**2));
+  rect(c,171+dx,inside,1,119-inside,p[0]);
+  const timber=Math.abs(dx)-Math.round(open*28);
+  if(timber<0)continue;
+  rect(c,171+dx,inside,1,118-inside,timber%7===0?'#332a32':timber%7===1?'#956950':'#714c40');
+  for(const y of [82,103])rect(c,171+dx,y,1,3,p[5]);
+ }
+ for(const x of [138,199])for(let y=76;y<117;y+=9)rect(c,x,y,6,1,p[1]);
+ for(const side of [-1,1])gem(c,171+side*(4+Math.round(open*22)),92,4,p[4],p[3]);
+ const walk=ease(u,.84,1);
+ h.x+=failed?0:57*walk;h.pose=walk>0?'walk':u>.04&&u<.49?'attack':'idle';
+ // Each puff leaves the muzzle, curls towards the lock, then breaks into sparks.
+ for(let i=0;i<5;i++){
+  const f=(u-.055-i*.043)/.32;
+  if(f<0||f>1)continue;
+  const x=102+65*f,y=90-8*Math.sin(Math.PI*f)+Math.sin(f*6+i)*2;
+  oval(c,x-2,y+1,4,3,p[3]);oval(c,x,y-1,3,3,p[4]);rect(c,x,y-2,2,2,'#fff8d8');
+  rect(c,x-6,y+2,2,1,p[5]);
+ }
+ if(!failed&&u>.38&&u<.63){const r=(u-.38)*50;for(let i=0;i<6;i++)sparkle(c,170+Math.cos(i)*r,91+Math.sin(i)*r,p[5])}
+}
 function tower(c,s,h){
  const {p,t,u,step,visual,failed}=s;
+ if(step===0){clockworkGate(c,s,h);return}
  const speed=t*.35+u*2;gear(c,153,75,17,speed,p[5],p[1]);gear(c,179,59,12,-speed*1.42,p[3],p[0]);
- if(step===0||step===4){dial(c,154,45,14,visual?.start??0,p);for(let i=0;i<5;i++){
+ if(step===4){gem(c,154,45,10,p[4],p[3]);for(let i=0;i<5;i++){
  const ht=(1-u)*(12+i%3*5);poly(c,p[4],[[135+i*8,79],[141+i*8,79],[136+i*8,79+ht]])}
  h.pose=u>.08&&u<.8?'attack':'idle';if(h.pose==='attack')breath(c,h.x+32,h.y-28,145,76,p,t,s.level);
  }else if(step===2||step===5){

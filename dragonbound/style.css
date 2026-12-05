@@ -91,8 +91,10 @@ button{-webkit-tap-highlight-color:transparent;outline:none}
 .playing .game.animating .room button{min-height:44px}
 @media(orientation:portrait){
  .playing .game:not(.animating)>.panel{grid-template-rows:min(36%,calc(100vw * 140 / 256 + 34px)) minmax(0,1fr)}
- .playing .game.animating>.panel{grid-template-rows:min(65%,calc(100vw * 165 / 256 + 42px)) minmax(0,1fr)}
+ .playing .game.animating>.panel{grid-template-rows:min(36%,calc(100vw * 140 / 256 + 34px)) minmax(0,1fr)}
  .playing .game.animating .hero{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
  .playing .game.animating .hero .scenery{width:100%;height:100%;min-height:0;object-fit:contain}
  .playing .game.animating .hud,.playing .game.animating .rail{position:static;background:#182529}
 }
+
+@media(orientation:landscape){.playing .game.animating>.panel,.playing .game.victory>.panel{grid-template-columns:44% minmax(0,1fr)}}
