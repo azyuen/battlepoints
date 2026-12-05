@@ -1,9 +1,26 @@
 <!doctype html>
-<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#151e22"><title>Dragonbound · The Seven Realms</title><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="./dragonbound-icon.png"><link rel="stylesheet" href="./style.css"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#151e22"><title>Dragonbound · The Seven Realms</title><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="./dragonbound-icon.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <meta name="build-version" content="__BUILD_VERSION__">
 <script>
 (() => {
- const current=document.querySelector('meta[name="build-version"]').content;
+ let current=document.querySelector('meta[name="build-version"]').content;
+ // Branch-based Pages serves source directly. Give its entire module graph
+ // the same release key as the generated Pages artifact.
+ async function boot(){
+ if(current.startsWith('__')){
+ try{
+ const release=await fetch('./version.json',{cache:'no-store'}).then(r=>r.json());
+ if(/^[a-f0-9]{40}$/.test(release.version))current=release.version;
+ }catch{}
+ }
+ const suffix=current.startsWith('__')?'':'?v='+current;
+ const modules=['adaptive.mjs', 'app.mjs', 'art.mjs', 'bosses.mjs', 'choreography.mjs', 'cinema.mjs', 'clock.mjs', 'companion.mjs', 'content.mjs', 'dungeons.mjs', 'guardian-art.mjs', 'loot.mjs', 'math.mjs', 'observatory.mjs', 'pixel.mjs', 'practice.mjs', 'reasoning.mjs', 'scenery.mjs', 'solution-art.mjs', 'state.mjs'];
+ const imports=Object.fromEntries(modules.map(name=>['./'+name,'./'+name+suffix]));
+ const map=document.createElement('script');map.type='importmap';map.textContent=JSON.stringify({imports});document.head.append(map);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='./style.css'+suffix;document.head.append(css);
+ const entry=document.createElement('script');entry.type='module';entry.src='./app.mjs'+suffix;document.body.append(entry);
+ }
+ addEventListener('DOMContentLoaded',boot,{once:true});
  let checking=false;
  async function check(){
  if(checking||document.hidden||current.startsWith('__'))return;
@@ -26,4 +43,4 @@
  addEventListener('pageshow',check);addEventListener('focus',check);document.addEventListener('visibilitychange',check);setInterval(check,60000);
  if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.filter(r=>r.scope===new URL('../',location.href).href).map(r=>r.unregister()))).catch(()=>{});
 })();
-</script></head><body><header><div class="bar"><button class="brand" data-nav="atlas"><img src="./crest.svg" alt=""><span>Dragonbound<small>THE SEVEN REALMS</small></span></button><nav aria-label="Main navigation"></nav><button data-nav="profile" class="avatar" aria-label="Player profile">♜</button></div></header><main id="app"></main><footer><span>DRAGONBOUND</span><button data-nav="parent">Parent dashboard ↗</button></footer><dialog id="modal"><div id="sheet"></div><button id="close">Close</button></dialog><div id="notice" role="status"></div><script type="module" src="./app.mjs"></script></body></html>
+</script></head><body><header><div class="bar"><button class="brand" data-nav="atlas"><img src="./crest.svg" alt=""><span>Dragonbound<small>THE SEVEN REALMS</small></span></button><nav aria-label="Main navigation"></nav><button data-nav="profile" class="avatar" aria-label="Player profile">♜</button></div></header><main id="app"></main><footer><span>DRAGONBOUND</span><button data-nav="parent">Parent dashboard ↗</button></footer><dialog id="modal"><div id="sheet"></div><button id="close">Close</button></dialog><div id="notice" role="status"></div></body></html>
