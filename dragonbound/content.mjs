@@ -33,6 +33,13 @@ export function tower(r){
  {...room('Escape the Clock Tower',[13,14],'Bring the time dragon home as early as possible. Start at the 3:05 pm bell. Use your journal and build the rescue sequence.',[stamp('Predicted arrival',best)],'Check where you will be when a departure bell rings.','Try both charging locations. A lift cannot depart between bells.','The time dragon is free. Chronosia’s great clock turns again.','escape'),plan:true,validate:(v,order,lift,route)=>finish(order,lift,route)===best&&matches(stamp('',best),v[0])}
  ];
 }
+export function planFeedback(draft){
+ const end=finish(draft.order,draft.lift,draft.route);
+ if(end===null)return 'The cage is still locked. Check what has to happen before the rescue.';
+ if(end>945)return 'The exit closes before this plan reaches it.';
+ if(!matches(stamp('Arrival',end),draft[0]))return 'Check the arrival time against the bell schedule.';
+ return 'This plan reaches safety. Can you bring the dragon home earlier?';
+}
 export function errorTag(f,v){
  if(f.type==='time'){
  const got=readTime(v,f.value>=720?'pm':'am'), actual=f.value;

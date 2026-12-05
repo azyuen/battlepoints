@@ -1,7 +1,7 @@
 import {atlas,islands,portrait,scene} from './art.mjs';
 import {clock} from './clock.mjs';
-import {dragons,realms,skills,tower,matches,errorTag} from './content.mjs';
-import {time,mod,actions,finish,lifts,routes} from './math.mjs';
+import {dragons,realms,skills,tower,matches,errorTag,planFeedback} from './content.mjs';
+import {time,mod,actions,lifts,routes} from './math.mjs';
 import {KEY,fresh,record,validate,newRun,observe,rank,claim,priorities} from './state.mjs';
 import {observatory} from './observatory.mjs';
 import {practice} from './practice.mjs';
@@ -83,7 +83,7 @@ function answer(){let r=run();if(!r||r.cleared)return;let q=current(),d=r.draft;
  log(q,ok,tag);r.tries++;save();
  if(ok){completeRoom();return}
  feedback=r.tries===1?'The mechanism holds. Check your setting and try again.':q.hint;
- if(q.plan){let end=finish(d.order,d.lift,d.route);feedback=end===null?'The cage is still locked. Check what has to happen before the rescue.':end>945?'The exit closes before this plan reaches it.':bad>=0?'Check the arrival time against the bell schedule.':'This plan reaches safety. Can you bring the dragon home earlier?'}
+ if(q.plan)feedback=planFeedback(d);
  if(q.scene==='bridge'&&bad===0&&Number(d[0])<5){feedback='Your spans leave a gap. The dragon waits on the ledge.';game();cancelAnimationFrame(frame);scene($('.scenery'),'bridge',state.dragon,0,Math.max(0,Number(d[0])/5));return}game();
 }
 function completeRoom(){

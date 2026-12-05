@@ -41,3 +41,10 @@ test('numeric formats and imported nested drafts',()=>{
  for(const raw of ['','0x5','1,5','5/0'])assert.ok(!matches(f,raw));
  let s=fresh();s.run=newRun(s);s.run.draft.order='Lift';assert.throws(()=>validate(s));
 });
+import {planFeedback} from '../content.mjs';
+test('a slower safe plan is recognised when its predicted arrival is accurate',()=>{
+ const d={order:['Lift','Charge','Rescue','Exit'],lift:'Silver',route:'Aqueduct',0:'3:42 pm'};
+ assert.match(planFeedback(d),/reaches safety/);
+ assert.match(planFeedback({...d,0:'3:41 pm'}),/arrival time/);
+ assert.match(planFeedback({...d,order:actions}),/closes/);
+});
