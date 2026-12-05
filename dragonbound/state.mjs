@@ -12,12 +12,12 @@ export function rank(s){
 }
 export function observe(state,ids,{first,ok,hint,independent,tag,context,difficulty=1}){
  for(const id of ids){let s=state.skills[id]??=record();if(first)s.attempted++;if(hint)s.hints++;else if(ok){if(first)s.first++;if(independent){s.independent++;if(!s.contexts.includes(context))s.contexts.push(context)}}else{s.incorrect++;s.errors[tag]=(s.errors[tag]||0)+1}
- s.last=new Date().toISOString();s.introduced??=s.last;s.difficulty=Math.max(1,Math.min(5,(s.difficulty||1)+(independent&&s.independent%3===0?1:!hint&&!ok&&s.incorrect%2===0?-1:0)));}
+ s.last=new Date().toISOString();s.introduced??=s.last;s.difficulty=Math.max(1,Math.min(5,(s.difficulty||1)+(independent&&s.independent%3===0&&s.contexts.length>=2?1:!hint&&!ok&&first&&s.incorrect%2===0?-1:0)));}
 }
 export function newRun(s,dungeon='tower'){
  const n=s.history.length,ranked=rank(s.skills[0]);
  const bank=n===0?[875]:ranked==='Proficient'||ranked==='Mastered'?[948,1298,1437]:[955,875,1075]; // afternoon clock faces
- return {id:(globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2)),dungeon,engineVersion:2,seed:Math.floor(Math.random()*2147483647),adaptiveLevels:Object.fromEntries(skills.map((_,i)=>[i,s.skills[i]?.difficulty||1])),step:0,gate:n===0?875:720+Math.floor(Math.random()*12)*60+(ranked==='Proficient'||ranked==='Mastered'?Math.floor(Math.random()*60):5*Math.floor(Math.random()*12)),tries:0,hints:0,clues:[],draft:{},cleared:false,assist:false,started:new Date().toISOString()};
+ return {id:(globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2)),dungeon,engineVersion:3,seed:Math.floor(Math.random()*2147483647),adaptiveLevels:Object.fromEntries(skills.map((_,i)=>[i,s.skills[i]?.difficulty||1])),step:0,gate:n===0?875:720+Math.floor(Math.random()*12)*60+(ranked==='Proficient'||ranked==='Mastered'?Math.floor(Math.random()*60):5*Math.floor(Math.random()*12)),tries:0,hints:0,clues:[],draft:{},cleared:false,assist:false,started:new Date().toISOString()};
 }
 export const rarities=['Common','Uncommon','Rare','Epic','Legendary','Mythical'];
 export function claim(s){

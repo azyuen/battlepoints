@@ -1,3 +1,4 @@
+import {reasoning} from './reasoning.mjs';
 import {relicFor,abilities,relics} from './loot.mjs';
 import {atlas,islands,portrait,scene} from './art.mjs';
 import {clock} from './clock.mjs';
@@ -66,7 +67,7 @@ function fields(q,d){return q.fields.map((f,i)=>{if(f.type==='scale')return '<la
  return '<label class="field">'+esc(f.label)+(f.unit?' ('+f.unit+')':'')+(f.type==='select'?'<select data-field="'+i+'"><option value="">Choose…</option>'+f.options.map(v=>'<option '+(v===d[i]?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>':'<input data-field="'+i+'" autocomplete="off" inputmode="'+(f.type==='time'?'text':'decimal')+'" placeholder="'+(f.type==='time'?'h:mm':'Enter number')+'" value="'+esc(d[i])+'">')+'</label>'}).join('')}
 function planner(d){const order=d.order||[];return '<div class="chart"><b>Rescue sequence</b><div class="order">'+actions.map(a=>button((order.includes(a)?(order.indexOf(a)+1)+'. ':'')+a,'order'+a)).join('')+'</div><small>Tap actions in order. Tap a chosen action to remove it.</small><div class="fields">'+[['lift',lifts],['route',routes]].map(([key,obj])=>'<label class="field">'+key+'<select data-plan="'+key+'"><option value="">Choose…</option>'+Object.keys(obj).map(n=>'<option '+(d[key]===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>').join('')+'</div></div>'}
 function routeChart(){return '<div class="chart"><svg class="routepic" viewBox="0 0 300 65" aria-label="Three paths from cage to exit"><g fill="none" stroke-width="3"><path stroke="#85ccc4" d="M10 33L55 9H240L290 33"/><path stroke="#d9be7d" d="M10 33H290"/><path stroke="#aa97ba" d="M10 33L55 58H240L290 33"/></g>'+['Aqueduct','Causeway','Gallery'].map((n,i)=>'<g><rect x="108" y="'+(i*24+1)+'" width="84" height="15" fill="#19292b"/><text x="150" y="'+(i*24+12)+'" fill="#ebe7d1" font-size="11" text-anchor="middle">'+n+'</text></g>').join('')+'</svg>'+Object.entries(routes).map(([n,v])=>'<div>'+n+' · '+v.length+' m · '+v.speed+' m/min · stop '+v.delay+' min</div>').join('')+'</div>'}
-function current(){const r=run(),base=rooms()[r.step];return r.reviewId!==undefined?{...adaptive(r.reviewId,r.variant||0,r.reviewLevel||1),name:'The Watchmaker’s Beacon',skill:[r.reviewId],scene:'charge'}:base}
+function current(){const r=run(),base=rooms()[r.step];return r.reviewId!==undefined?{...(r.engineVersion>=3?reasoning:adaptive)(r.reviewId,r.variant||0,r.reviewLevel||1),name:'The Watchmaker’s Beacon',skill:[r.reviewId],scene:'charge'}:base}
 function game(){
  const r=run();if(!r){go('atlas');return}if(!activeSince&&!document.hidden)activeSince=Date.now();
  const q=current(),d=r.draft;
@@ -83,7 +84,7 @@ function game(){
  if(r.cleared)readyAnimation();
 }
 function msg(s){feedback=s;const node=$('#feedback');if(node)node.innerHTML='<div class="feedback">'+esc(s)+'</div>'}
-function log(q,ok,tag,hint=false){let r=run();const quality=r.quality??={clean:0,errors:0,hints:0,hard:0};if(hint)quality.hints++;else if(!ok)quality.errors++;else if(!r.tries&&!r.hints&&!r.assist){quality.clean++;if((q.difficulty||r.reviewLevel||1)>=3)quality.hard++;}observe(state,q.skill,{first:!hint&&r.tries===0,ok,hint,independent:ok&&r.tries===0&&r.hints===0&&!r.assist,tag,context:(r.reviewId!==undefined?'beacon':r.dungeon)+'/'+q.name,difficulty:q.difficulty||r.reviewLevel||1})}
+function log(q,ok,tag,hint=false){let r=run();const quality=r.quality??={clean:0,errors:0,hints:0,hard:0};if(hint)quality.hints++;else if(!ok)quality.errors++;else if(!r.tries&&!r.hints&&!r.assist){if(r.reviewId===undefined)quality.clean++;if(r.reviewId===undefined&&(q.difficulty||r.reviewLevel||1)>=3)quality.hard++;}observe(state,q.skill,{first:!hint&&r.tries===0,ok,hint,independent:ok&&r.tries===0&&r.hints===0&&!r.assist,tag,context:(r.reviewId!==undefined?'beacon':r.dungeon)+'/'+q.name,difficulty:q.difficulty||r.reviewLevel||1})}
 function answer(){let r=run();if(!r||r.cleared)return;let q=current(),d=r.draft;
  if(q.fields.some((f,i)=>d[i]===undefined||String(d[i]).trim()==='')||(q.plan&&(!d.lift||!d.route||d.order?.length!==4))){msg('Complete each setting before activating the mechanism.');return}
  const bad=q.fields.findIndex((f,i)=>!matches(f,d[i]));
@@ -100,7 +101,7 @@ function completeRoom(){
  if(r.reviewId===undefined){
  if(!r.clues.includes(base.clue))r.clues.push(base.clue);
  const extra=r.step<7&&(r.assist||r.tries>=2||([1,4].includes(r.step)&&(state.priority.length||state.history.length)));
- if(extra){let id=r.assist||r.tries>=2?base.skill[0]:priorities(state)[r.step===4?1:0];r.reviewId=id;r.variant=Math.floor(Math.random()*1000000);r.reviewLevel=state.skills[id]?.difficulty||1;resetRoom(r);feedback='A nearby beacon needs a second setting.';save();game();return}
+ if(extra){let id=r.assist||r.tries>=2?base.skill[0]:priorities(state)[r.step===4?1:0];r.reviewId=id;r.variant=Math.floor(Math.random()*1000000);r.reviewLevel=Math.max(1,(state.skills[id]?.difficulty||1)-(r.tries>=2||r.assist?1:0));resetRoom(r);feedback='A nearby beacon needs a second setting.';save();game();return}
  }
  delete r.reviewId;r.cleared=true;save();readyAnimation()
 }
