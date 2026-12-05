@@ -1,5 +1,6 @@
 import {rect,poly,oval,stroke,gem} from './pixel.mjs';
 export const palettes={
+ grotto:['#132137','#253c59','#395d76','#649bad','#b2f1e6','#ffe6ac'],glacier:['#1b2240','#343453','#58557c','#8695ba','#bbf2de','#f0cf99'],
  tower:['#142337','#28415b','#446580','#709aaa','#b7e3dc','#dcbb80'],
  observatory:['#13182e','#27294e','#404677','#637cab','#b8d6ef','#e7c583'],
  foundry:['#291c2c','#472633','#763e3c','#a4664c','#ffc07a','#ee914f'],

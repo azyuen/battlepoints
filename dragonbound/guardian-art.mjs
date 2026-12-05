@@ -3,6 +3,7 @@ import {ledge} from './scenery.mjs';
 import {dial} from './solution-art.mjs';
 import {breath} from './choreography.mjs';
 export const guardians={
+ grotto:['The Faceted Lynx','The crystal shield rises','Light the missing facets','The Prism Fang awakens'],glacier:['The Aurora Stag','The frozen spring stirs','Restore the spring','The Aurora Antler awakens'],
  tower:['The Bellkeeper','Orbiting shields','Strike the escapement','The frost seal breaks'],
  observatory:['The Midnight Leviathan','The moon draws the tide','Turn the lunar current','The moon pearl rises'],
  foundry:['The Brass Colossus','The hammer descends','Vent the molten core','The forge casts its prize'],

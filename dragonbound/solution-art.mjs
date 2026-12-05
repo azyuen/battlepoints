@@ -18,6 +18,7 @@ export function dial(c,x,y,r,minutes,p){
 export function reading(v,u){
  if(!v)return '';
  switch(v.kind){
+ case 'fraction':return Math.floor(v.n*u)+'/'+v.d;
  case 'clock':return time(Math.round(v.start+(v.end-v.start)*u));
  case 'calendar':{let d=v.day+Math.floor(v.span*u);return d<=30?d+' Apr':(d-30)+' May'}
  case 'edge':return Math.floor(2*(v.a+v.b)*u)+' m';

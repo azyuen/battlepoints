@@ -4,12 +4,14 @@ import {landscape,palettes,motes} from './scenery.mjs';
 import {encounter,titles,setbacks} from './choreography.mjs';
 import {bossShot,guardians} from './guardian-art.mjs';
 import {solution,reading,instrument} from './solution-art.mjs';
+import {frostScene} from './frost-art.mjs';
+import {frostDungeons} from './fractions.mjs';
 import {time} from './math.mjs';
 export function shotContext(state,r,q){
  const step=r.reviewId===undefined?r.step:4;
  return {id:r.dungeon,step,level:q.difficulty||r.reviewLevel||1,stage:state.xp>=360?2:state.xp>=120?1:0,
  name:state.dragon,item:state.equipped,variant:(r.seed||0)%3,visual:solution(q,r.draft),
- title:step===7?guardians[r.dungeon][0]:titles[r.dungeon][step],
+ title:frostDungeons[r.dungeon]?q.name:step===7?guardians[r.dungeon][0]:titles[r.dungeon][step],
  result:q.fields.map(f=>f.label+' '+(['dial','time'].includes(f.type)?time(f.value):f.value)+(f.unit?' '+f.unit:'')).join(' · ')};
 }
 export const duration=s=>s.step===7?(s.id==='palace'?11000:8400):[2,6].includes(s.step)?5400:4100;
@@ -23,13 +25,13 @@ function draw(canvas,s,mode,u,t){
  if(s.id==='palace'&&wide)t=u<.23?t:u<.43?1.8:u<.68?1.8-(u-.43)*5:.55+(u-.68)*8;
  rect(c,-30,-20,318,201,p[0]);landscape(c,s.id,0,t);
  const frame={...s,p,u:progress,t,idle,failed,back:u};
- const h=s.step===7?bossShot(c,frame):encounter(c,frame);
+ const h=frostDungeons[s.id]?frostScene(c,frame):s.step===7?bossShot(c,frame):encounter(c,frame);
  if(s.id==='palace'&&wide&&[2,3,7].includes(s.step)&&u>.38&&u<.72){
  c.save();c.globalAlpha=.22;companion(c,h.x-12,h.y-4,s.name,'glide',t-.6,s.stage,s.item);c.restore()}
  if(!['swim','fly','dive','glide','jump'].includes(h.pose))oval(c,h.x,119,19,2,p[0]);
  companion(c,h.x,h.y,s.name,h.pose,t,s.stage,s.item);
  if(s.id==='citadel'&&h.pose==='swim'){c.globalAlpha=.48;rect(c,h.x-37,111,74,22,p[2]);c.globalAlpha=1}
- if(wide&&s.visual&&s.step!==7&&s.visual.kind!=='clock'&&u>.38){
+ if(wide&&s.visual&&s.step!==7&&!['clock','fraction'].includes(s.visual.kind)&&u>.38){
  c.save();if(s.step===0&&s.id!=='tower')c.translate(-141,-32);c.globalAlpha=ease(u,.38,.47);rect(c,153,46,61,50,p[0]);rect(c,154,47,59,48,p[1]);rect(c,155,48,57,1,p[3]);
  instrument(c,s.visual,ease(u,.44,.88),p);c.restore();
  }
