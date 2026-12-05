@@ -1,0 +1,124 @@
+import {atlas,islands,portrait,scene} from './art.mjs';
+import {clock} from './clock.mjs';
+import {dragons,realms,skills,tower,matches,errorTag} from './content.mjs';
+import {time,mod,actions,finish,lifts,routes} from './math.mjs';
+import {KEY,fresh,record,validate,newRun,observe,rank,claim,priorities} from './state.mjs';
+import {observatory} from './observatory.mjs';
+import {practice} from './practice.mjs';
+const $=q=>document.querySelector(q), app=$('#app'), modal=$('#modal');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iconPaths={atlas:'M2 5l6-2 6 2 6-2v14l-6 2-6-2-6 2z M8 3v14m6-12v14',journal:'M3 3h13l3 3v13H3z M7 7h7M7 11h8M7 15h5',collection:'M11 2l8 5v9l-8 5-8-5V7z M3 7l8 5 8-5m-8 5v9',pack:'M5 7h12l2 12H3z M8 7V5a3 3 0 016 0v2',tower:'M4 3h3v3h3V3h3v3h3V3h3v6l-2 2v9H6v-9L4 9z'};
+const icon=n=>'<svg class="icon" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="'+iconPaths[n]+'"/></svg>';
+let state=fresh(),loadIssue='',storageOK=true;
+try{const raw=localStorage.getItem(KEY);if(raw)state=validate(JSON.parse(raw))}catch{loadIssue='Saved data could not be loaded. Import a backup from Player profile.';storageOK=false}
+let page='atlas',frame=0,timer=0,feedback='',review=null,viewClock=null,activeSince=0,noticeTimer=0;
+const run=()=>state.run;
+const book={tower,observatory};
+const rooms=()=>book[run().dungeon](run(),state);
+const level=()=>1+Math.floor(state.xp/100);
+const stage=()=>state.xp>=360?'Ancient dragon':state.xp>=120?'Drake':'Hatchling';
+function save(){if(!storageOK)return;try{localStorage.setItem(KEY,JSON.stringify(state))}catch{notify('Device storage unavailable. Export a backup from Player profile.')}}
+function notify(s){$('#notice').textContent=s;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#notice').textContent='',4000)}
+function tally(){if(activeSince){let ms=Date.now()-activeSince;state.seconds+=Math.floor(ms/1000);activeSince+=Math.floor(ms/1000)*1000;save()}}
+document.addEventListener('visibilitychange',()=>{tally();activeSince=!document.hidden&&page==='game'?Date.now():0});window.addEventListener('pagehide',tally);setInterval(tally,15000);
+function go(to){tally();activeSince=0;cancelAnimationFrame(frame);clearTimeout(timer);page=to;feedback='';review=null;render();scrollTo(0,0)}
+function button(label,act,cls=''){return '<button class="'+cls+'" data-act="'+act+'">'+label+'</button>'}
+function heading(k,title,sub='',side=''){return '<div class="heading"><div><div class="eyebrow">'+k+'</div><h1>'+title+'</h1><p class="sub">'+sub+'</p></div>'+side+'</div>'}
+function popup(html){$('#sheet').innerHTML=html;if(!modal.open)modal.showModal();drawPortraits()}
+$('#close').onclick=()=>modal.close();
+function face(name){return '<canvas class="portrait" data-face="'+name+'" aria-label="'+name+' dragon"></canvas>'}
+function drawPortraits(){document.querySelectorAll('[data-face]').forEach(e=>portrait(e,e.dataset.face,state.xp>=120&&e.dataset.face===state.dragon))}
+function anim(canvas,kind,transition=false,preview=false){cancelAnimationFrame(frame);let start=performance.now(),last=-1000;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function paint(now){if(!canvas.isConnected)return;if(now-last<75){frame=requestAnimationFrame(paint);return}last=now;scene(canvas,kind,state.dragon,reduced?0:now-start,transition?Math.min(1,(now-start)/1450):0,preview,state.xp>=360?2:state.xp>=120?1:0,state.equipped);if(!reduced||transition)frame=requestAnimationFrame(paint)}paint(start)}
+function mapPage(){
+ const r=run(),sel=state.dragon;
+ app.innerHTML=heading('World map','The Realm Atlas','Seven elemental kingdoms. One dragonbound journey.','<span class="badge">◆ &nbsp; 1 / 7 realms open</span>')+
+ '<section class="mapframe" aria-label="Seven-realm world map"><div class="mapart"><canvas id="map" aria-label="Illustrated island kingdoms"></canvas><span class="mapnote">✦ &nbsp; The seven realms</span>'+
+ realms.map(([name],i)=>'<button class="maplabel '+(!i?'active':'')+'" data-realm="'+i+'" style="left:'+islands[i][0]/460*100+'%;top:'+(islands[i][1]+(i?5:9))/195*100+'%">'+(i?'◇ ':'◆ ')+name+'</button>').join('')+
+ '</div><div class="mapfoot"><span>◆ Open realm &nbsp; ◇ Sealed realm</span><span>CHRONOSIA · I</span></div></section>'+
+ '<div class="sectiontitle">Expedition camp</div><div class="below"><article class="panel quest"><div class="thumb"><canvas class="scenery"></canvas></div><div class="pad"><div class="kicker">Chronosia · Dungeon I</div><h2>The Frozen Clock Tower</h2><p class="sm">Restart the tower and free its time dragon.</p>'+button(r?'Resume expedition →':'Enter dungeon →','enter','primary')+'</div></article>'+
+ '<article class="panel pad"><div class="kicker">Dragon companion</div><div class="companion">'+face(sel)+'<div><h3>'+sel+'</h3><span class="meta">'+stage()+' · LV '+level()+'</span></div></div><div class="xp"><i style="width:'+state.xp%100+'%"></i></div><div class="spread"><span class="meta">'+state.xp%100+' / 100 XP</span>'+button('Dragon book →','collection','link')+'</div></article></div>';
+ if(state.history.length)app.insertAdjacentHTML('beforeend','<div class="sectiontitle">Coastal passage</div><article class="panel pad spread"><div><div class="kicker">Chronosia · Dungeon II</div><h2>The Tide Observatory</h2><p>Carry a signal lens through the midnight tide.</p></div>'+button(r?'Resume expedition →':'Sail to the observatory →','coast','primary')+'</article>');
+ atlas($('#map'));anim($('.scenery'),'gate',false,true);
+}
+function collection(){app.innerHTML=heading('Field guide','Dragon Book','Choose the companion who travels at your side.')+'<div class="tilegrid">'+Object.entries(dragons).map(([n,[species]])=>'<article class="panel '+(state.dragon===n?'selected':'')+'">'+face(n)+'<div class="kicker">'+species+'</div><h2>'+n+'</h2>'+button(state.dragon===n?'◆ Travelling with you':'Choose '+n,'dragon-'+n)+'</article>').join('')+'</div><div class="sectiontitle">Dragon eggs</div><div class="panel pad">'+(state.eggs.length?'Minute Wyrm · '+(state.xp>=240?'Hatched companion in the sanctuary':'Incubating · hatches at 240 XP'):'An egg stirs somewhere inside the Frozen Clock Tower.')+'</div>'}
+function journal(){const r=run();return '<h2>Adventure Journal</h2><p>Field notes · '+(r?'Current expedition':'Camp')+'</p>'+(r?.clues.length?'<ol>'+r.clues.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ol>':'<p class="empty">Discovered clues appear here.</p>')}
+function pack(){app.innerHTML=heading('Expedition gear','Inventory','Equipment, currency and recovered relics.')+'<div class="tilegrid"><article class="panel"><div class="kicker">Purse</div><h2>'+state.coins+' coins</h2><p>'+state.crystals+' crystals</p></article><article class="panel"><div class="kicker">Equipment</div>'+ (state.inventory.map((i,n)=>button((state.equipped===i?'Equipped · ':'Equip · ')+esc(i),'equip-'+n)).join(' ')||'<p>Your first chest contains a Bellkeeper’s Lantern.</p>')+'</article><article class="panel"><div class="kicker">Achievements & abilities</div><p>'+(state.history.length?'Tower Rescuer · Time echo (replay a clock’s motion)':'Bridgeweaving · conjure stone platforms')+'</p></article></div>'}
+function profile(){app.innerHTML=heading('Expedition camp','Player Profile','Progress is saved on this browser.')+'<section class="panel pad layers"><label class="field">Explorer name<input id="name" maxlength="32" value="'+esc(state.name)+'"></label><p>Level '+level()+' · '+state.xp+' XP · '+stage()+'</p><div class="actions">'+button('Save name','name','primary')+button('Export save','export')+'<label class="field">Import save<input type="file" id="import" accept=".json,application/json"></label></div></section>';
+ $('#import').onchange=async e=>{try{let file=e.target.files[0];if(!file)return;let candidate=validate(JSON.parse(await file.text()));popup('<h2>Restore this profile?</h2><p>'+esc(candidate.name)+' · '+candidate.xp+' XP. This replaces the profile on this browser.</p>'+button('Restore profile','restore','primary'));$('#sheet [data-act=restore]').onclick=e=>{e.stopPropagation();state=candidate;storageOK=true;loadIssue='';save();modal.close();go('profile');notify('Profile restored')}}catch(err){notify(err.message)}}}
+function download(name,obj){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function parent(){const list=priorities(state),seen=Object.entries(state.skills),strong=seen.filter(([,v])=>['Proficient','Mastered'].includes(rank(v))),recent=seen.sort((a,b)=>(b[1].introduced||b[1].last).localeCompare(a[1].introduced||a[1].last)).slice(0,3);
+ app.innerHTML=heading('Parent dashboard','Learning Record','In-game estimates of independent performance. These observations are informal.')+'<div class="layers"><div class="tilegrid"><div class="panel"><div class="kicker">Learning priorities</div><p>'+list.slice(0,3).map(i=>skills[i]).join(' · ')+'</p></div><div class="panel"><div class="kicker">Strengths</div><p>'+(strong.map(([k])=>skills[k]).join(', ')||'Gathering independent evidence')+'</p></div><div class="panel"><div class="kicker">Expedition time</div><h3>'+Math.floor(state.seconds/60)+' min</h3><p>'+state.history.length+' dungeons completed</p></div></div><section class="panel pad"><h3>Parent priorities</h3><p>Selected skills appear in watchmaker commissions during the next expedition.</p>'+skills.map((s,i)=>'<label class="check"><input type="checkbox" data-priority="'+i+'" '+(state.priority.includes(i)?'checked':'')+'>'+s+'</label>').join('')+'</section><section class="panel pad"><h3>Skill observations</h3><p>Recently introduced · '+(recent.map(([k])=>skills[k]).join(', ')||'None yet')+'</p><div class="tablewrap"><table><thead><tr><th>Skill</th><th>Estimate</th><th>First try</th><th>Independent</th><th>Hints</th><th>Revision notes</th></tr></thead><tbody>'+skills.map((s,i)=>{let v=state.skills[i]||record();return '<tr><td>'+s+'</td><td>'+rank(v)+'</td><td>'+v.first+' / '+v.attempted+'</td><td>'+v.independent+'</td><td>'+v.hints+'</td><td>'+Object.entries(v.errors).map(([k,n])=>esc(k)+' ×'+n).join(', ')+'</td></tr>'}).join('')+'</tbody></table></div></section><div class="panel pad"><h3>Expedition history</h3>'+state.history.map(h=>'<p>'+esc(h.date.slice(0,10))+' · '+esc(h.dungeon)+' · '+esc(h.rarity)+' chest</p>').join('')+button('Export learning record','records')+'</div></div>';
+ document.querySelectorAll('[data-priority]').forEach(e=>e.onchange=()=>{state.priority=e.checked?[...state.priority,+e.dataset.priority]:state.priority.filter(i=>i!==+e.dataset.priority);save();parent()})}
+function render(){document.querySelector('nav').innerHTML=[['atlas','Realm atlas'],['journal','Journal'],['collection','Dragons'],['pack','Inventory']].map(([id,label])=>'<button class="'+(page===id?'on':'')+'" data-nav="'+id+'">'+icon(id)+label+'</button>').join('');
+ if(page==='atlas')mapPage();else if(page==='game')game();else if(page==='parent')parent();else if(page==='profile')profile();else if(page==='collection')collection();else if(page==='pack')pack();else app.innerHTML=heading('Field notes','Journal')+'<div class="panel pad">'+journal()+'</div>';drawPortraits();if(loadIssue)notify(loadIssue)}
+function fields(q,d){return q.fields.map((f,i)=>{if(f.type==='scale')return '<label class="field chart">Rail position · 0 to 50 m<input type="range" min="0" max="50" step="5" data-field="'+i+'" value="'+esc(d[i]??0)+'"><div class="meter"></div><output id="railvalue">'+esc(d[i]??0)+' m</output></label>';
+ if(f.type==='dial')return '<div style="width:100%"><canvas class="dial" id="setter"></canvas><div class="dialpad">'+[-60,-1,1,60].map(v=>button((v>0?'+':'−')+(Math.abs(v)===60?'1 hour':'1 min'),'tick'+v)).join('')+'</div><p class="sm" style="text-align:center">'+esc(f.label)+' · drag a hand or tap a control</p></div>';
+ return '<label class="field">'+esc(f.label)+(f.unit?' ('+f.unit+')':'')+(f.type==='select'?'<select data-field="'+i+'"><option value="">Choose…</option>'+f.options.map(v=>'<option '+(v===d[i]?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>':'<input data-field="'+i+'" autocomplete="off" inputmode="'+(f.type==='time'?'text':'decimal')+'" placeholder="'+(f.type==='time'?'h:mm':'Enter number')+'" value="'+esc(d[i])+'">')+'</label>'}).join('')}
+function planner(d){const order=d.order||[];return '<div class="chart"><b>Rescue sequence</b><div class="order">'+actions.map(a=>button((order.includes(a)?(order.indexOf(a)+1)+'. ':'')+a,'order'+a)).join('')+'</div><small>Tap actions in order. Tap a chosen action to remove it.</small><div class="fields">'+[['lift',lifts],['route',routes]].map(([key,obj])=>'<label class="field">'+key+'<select data-plan="'+key+'"><option value="">Choose…</option>'+Object.keys(obj).map(n=>'<option '+(d[key]===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>').join('')+'</div></div>'}
+function routeChart(){return '<div class="chart"><svg class="routepic" viewBox="0 0 300 65" aria-label="Three paths from cage to exit"><g fill="none" stroke-width="3"><path stroke="#85ccc4" d="M10 33L55 9H240L290 33"/><path stroke="#d9be7d" d="M10 33H290"/><path stroke="#aa97ba" d="M10 33L55 58H240L290 33"/></g>'+['Aqueduct','Causeway','Gallery'].map((n,i)=>'<g><rect x="108" y="'+(i*24+1)+'" width="84" height="15" fill="#19292b"/><text x="150" y="'+(i*24+12)+'" fill="#ebe7d1" font-size="11" text-anchor="middle">'+n+'</text></g>').join('')+'</svg>'+Object.entries(routes).map(([n,v])=>'<div>'+n+' · '+v.length+' m · '+v.speed+' m/min · stop '+v.delay+' min</div>').join('')+'</div>'}
+function current(){const r=run(),base=rooms()[r.step];return r.reviewId!==undefined?{...practice(r.reviewId,r.variant||0),name:'The Watchmaker’s Beacon',skill:[r.reviewId],scene:'charge'}:base}
+function game(){
+ const r=run();if(!r){go('atlas');return}if(!activeSince&&!document.hidden)activeSince=Date.now();
+ const q=current(),d=r.draft;
+ app.innerHTML='<div class="game">'+heading('Chronosia · Realm I',r.dungeon==='tower'?'The Frozen Clock Tower':'The Tide Observatory')+'<section class="panel"><div class="spread hud"><span>♥ ♥ ♥ &nbsp; LV '+level()+' · '+state.dragon+'</span><span>'+state.xp+' XP &nbsp; ◈ '+state.crystals+'</span></div><canvas class="scenery" aria-label="'+esc(q.name)+' dungeon scene"></canvas><div class="rail">'+Array.from({length:8},(_,i)=>'<b class="'+(i<=r.step?'done':'')+'"></b>').join('')+'</div><div class="room"><div class="spread"><span class="kicker">'+(r.reviewId!==undefined?'Watchmaker commission':r.step===7?'Final challenge':'Encounter '+(r.step+1)+' / 7')+'</span><div>'+button('Journal','notes','link')+' &nbsp; '+button('Pause','pause','link')+'</div></div><h2>'+q.name+'</h2><p>'+q.story+'</p>'+
+ (q.clock!==undefined?'<canvas id="reader" class="dial" role="img" aria-label="Analogue clock with short gold hour hand and long teal minute hand"></canvas>':'')+
+ (q.scale!==undefined?'<div class="chart"><div style="margin-left:'+q.scale*10+'%">▼</div><div class="meter"></div><div class="spread"><span>0 m</span><span>50 m</span></div></div>':'')+
+ (q.routes?routeChart():'')+(q.plan?planner(d):'')+'<div class="fields">'+fields(q,d)+'</div><div id="feedback" aria-live="polite">'+(feedback?'<div class="feedback">'+esc(feedback)+'</div>':'')+'</div><div class="actions">'+
+ button(q.plan?'Launch rescue →':'Activate →','answer','primary')+button('Hint','hint')+(state.xp>=120&&q.clock!==undefined?button('Time echo','echo'):'')+(r.tries>=2||r.hints>=2?button('Show demonstration','demo'):'')+(r.assist&&r.reviewId!==undefined?button('Finish guided practice','guided'):'')+'</div></div></section></div>';
+ if(q.clock!==undefined)clock($('#reader'),q.clock,{labels:!['Mastered','Proficient'].includes(rank(state.skills[q.skill[0]])),alternate:state.history.length>0});
+ q.fields.forEach((f,i)=>{if(f.type==='dial'){const start=d[i]??(q.skill.includes(3)?170:0);viewClock=clock($('#setter'),start,{editable:true,onChange:v=>{d[i]=v;save()}});d[i]=start}});
+ document.querySelectorAll('[data-field]').forEach(e=>{e.oninput=e.onchange=()=>{d[e.dataset.field]=e.value;if(e.type==='range')$('#railvalue').textContent=e.value+' m';save()};e.onkeydown=k=>{if(k.key==='Enter')answer()}});
+ document.querySelectorAll('[data-plan]').forEach(e=>e.onchange=()=>{d[e.dataset.plan]=e.value;save()});
+ anim($('.scenery'),q.scene);
+ if(r.cleared)transition();
+}
+function msg(s){feedback=s;const node=$('#feedback');if(node)node.innerHTML='<div class="feedback">'+esc(s)+'</div>'}
+function log(q,ok,tag,hint=false){let r=run();observe(state,q.skill,{first:!hint&&r.tries===0,ok,hint,independent:ok&&r.tries===0&&r.hints===0&&!r.assist,tag,context:(r.reviewId!==undefined?'beacon':r.dungeon)+'/'+q.name,difficulty:q.plan?3:1+(q.skill.includes(1)?1:0)})}
+function answer(){let r=run();if(!r||r.cleared)return;let q=current(),d=r.draft;
+ if(q.fields.some((f,i)=>d[i]===undefined||String(d[i]).trim()==='')||(q.plan&&(!d.lift||!d.route||d.order?.length!==4))){msg('Complete each setting before activating the mechanism.');return}
+ const bad=q.fields.findIndex((f,i)=>!matches(f,d[i]));
+ const ok=q.validate?q.validate(d,d.order,d.lift,d.route):bad<0;
+ let tag=bad>=0?errorTag(q.fields[bad],d[bad]):'Rescue order or route';
+ log(q,ok,tag);r.tries++;save();
+ if(ok){completeRoom();return}
+ feedback=r.tries===1?'The mechanism holds. Check your setting and try again.':q.hint;
+ if(q.plan){let end=finish(d.order,d.lift,d.route);feedback=end===null?'The cage is still locked. Check what has to happen before the rescue.':end>945?'The exit closes before this plan reaches it.':bad>=0?'Check the arrival time against the bell schedule.':'This plan reaches safety. Can you bring the dragon home earlier?'}
+ if(q.scene==='bridge'&&bad===0&&Number(d[0])<5){feedback='Your spans leave a gap. The dragon waits on the ledge.';game();cancelAnimationFrame(frame);scene($('.scenery'),'bridge',state.dragon,0,Math.max(0,Number(d[0])/5));return}game();
+}
+function completeRoom(){
+ let r=run(),base=rooms()[r.step];
+ if(r.reviewId===undefined){
+ if(!r.clues.includes(base.clue))r.clues.push(base.clue);
+ const extra=r.step<7&&(r.assist||r.tries>2||([1,4].includes(r.step)&&(state.priority.length||state.history.length)));
+ if(extra){let id=r.assist||r.tries>2?base.skill[0]:priorities(state)[r.step===4?1:0];r.reviewId=id;r.variant=(state.skills[id]?.attempted||0)%3;resetRoom(r);feedback='A nearby beacon needs a second setting.';save();game();return}
+ }
+ delete r.reviewId;r.cleared=true;save();transition()
+}
+function resetRoom(r){r.tries=0;r.hints=0;r.assist=false;r.draft={};r.cleared=false}
+function transition(){const r=run();if(!r)return;clearTimeout(timer);const base=rooms()[r.step],last=r.step===7;
+ $('.room').innerHTML='<div class="kicker">'+(last?'Expedition complete':'Journal updated')+'</div><h2>'+(last?'The vault opens':'Passage opened')+'</h2><p>'+esc(base.clue)+'</p>';
+ anim($('.scenery'),last?'treasure':base.scene,true);
+ timer=setTimeout(()=>{if(page!=='game'||run()?.id!==r.id)return;if(last){tally();if(claim(state)){save();go('atlas');popup('<div class="kicker">'+state.history.at(-1).rarity+' chest</div><h2>'+ (r.dungeon==='tower'?'Dragon rescued':'Moon Buoy restored')+'</h2>'+face('Frost')+'<p>+120 XP · 30 coins · 3 crystals</p><p>'+esc(state.inventory.at(-1))+' · '+(state.history.length===1?'Minute Wyrm egg':state.history.length===2?'Minute Wyrm hatched':'Dragon sanctuary strengthened')+'</p><p>Your companion is now a '+stage().toLowerCase()+'.</p>')}return}
+ r.step++;resetRoom(r);save();feedback='';game();},1650)}
+function demo(){const r=run(),q=current();r.assist=true;r.hints++;log(q,false,'',true);save();
+ const answers=q.fields.map(f=>f.label+' · '+(f.type==='dial'?time(f.value).split(' ')[0]:f.type==='time'?time(f.value):f.value)+(f.unit?' '+f.unit:'')).join(' / ');
+ popup('<div class="kicker">Watchmaker’s workbench</div><h2>Trace the mechanism</h2><p>'+q.guide+'</p>'+(q.clock!==undefined||q.fields[0].type==='dial'?'<canvas class="dial" id="teaching"></canvas>':'<div class="guide"><div class="meter"></div></div>')+'<p>'+esc(q.plan?'Lift on the first bell, charge upstairs, rescue, then take the causeway.':answers)+'</p>');if($('#teaching')){let goal=q.clock??q.fields[0].value,base=goal-mod(goal,60),dial=clock($('#teaching'),base,{labels:true});let n=0;const tick=()=>{if(!modal.open||!$('#teaching'))return;dial.set(base+Math.min(n++,goal-base));if(n<=goal-base)setTimeout(tick,40)};tick()}game()}
+function begin(kind='tower'){if(run()){go('game');return}popup('<div class="kicker">Before departure</div><h2>Choose your dragon</h2><p>'+ (kind==='tower'?'A time dragon is trapped in the frozen tower.':'The tower bell has opened a passage to the tidal coast.')+' Choose a companion for the expedition.</p><div class="layers">'+Object.entries(dragons).map(([n,[species]])=>'<button class="companion" data-start="'+kind+'" data-dragon="'+n+'">'+face(n)+'<b>'+n+'</b> '+species+'</button>').join('')+'</div>')}
+document.addEventListener('click',e=>{
+ let el=e.target.closest('button');if(!el)return;
+ if(el.dataset.nav){go(el.dataset.nav);return}
+ if(el.dataset.realm!==undefined){let i=+el.dataset.realm;popup('<div class="kicker">Realm '+(i+1)+' of 7</div><h2>'+realms[i][0]+'</h2><p>'+realms[i][1]+'</p>'+(i?'<p class="empty">The passage to this realm is sealed.</p>':button(run()?'Resume expedition':'The Frozen Clock Tower →','enter','primary')));return}
+ if(el.dataset.start){state.dragon=el.dataset.dragon;state.run=newRun(state,el.dataset.start);save();modal.close();go('game');return}
+ let a=el.dataset.act;if(!a)return;
+ if(a==='coast'){begin('observatory')}else if(a==='enter'){modal.close();begin()}else if(a==='pause')go('atlas');else if(a==='notes')popup(journal());else if(a==='answer')answer();
+ else if(a==='hint'){const r=run(),q=current();r.hints++;log(q,false,'',true);save();feedback=r.hints===1?q.hint:q.guide;game()}
+ else if(a==='echo'){let r=run(),q=current();r.hints++;log(q,false,'',true);save();const d=clock($('#reader'),q.clock-mod(q.clock,60),{labels:true});let t=q.clock-mod(q.clock,60);const el=$('#reader');function move(){if(!el.isConnected)return;d.set(t);if(t++<q.clock)setTimeout(move,48)}move();msg('Watch how the short hand travels as the minutes pass.')}else if(a==='demo')demo();else if(a==='guided'&&run()?.assist&&run()?.reviewId!==undefined)completeRoom();
+ else if(a.startsWith('order')){const d=run().draft;let v=a.slice(5);d.order??=[];d.order=d.order.includes(v)?d.order.filter(x=>x!==v):[...d.order,v];save();game()}
+ else if(a.startsWith('tick'))viewClock.set(viewClock.get()+Number(a.slice(4)));
+ else if(a==='collection')go('collection');else if(a.startsWith('dragon-')){state.dragon=a.slice(7);save();render()}
+ else if(a.startsWith('equip-')){state.equipped=state.inventory[Number(a.slice(6))];save();render()}
+ else if(a==='name'){state.name=$('#name').value.trim()||'Explorer';save();notify('Explorer name saved')}
+ else if(a==='export')download('dragonbound-save.json',state);else if(a==='records')download('dragonbound-learning.json',{skills:Object.fromEntries(Object.entries(state.skills).map(([i,v])=>[skills[i],{...v,estimate:rank(v)}])),history:state.history,seconds:state.seconds,priorities:state.priority.map(i=>skills[i])});
+});
+render();

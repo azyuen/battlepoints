@@ -1,0 +1,50 @@
+import {dragons,skills} from './content.mjs';
+export const KEY='dragonbound.atlas.v1';
+export const fresh=()=>({version:1,name:'Explorer',dragon:'Ember',xp:0,coins:0,crystals:0,inventory:[],eggs:[],equipped:'',history:[],skills:{},priority:[],seconds:0,run:null});
+export const record=()=>({attempted:0,first:0,independent:0,incorrect:0,hints:0,errors:{},contexts:[],last:'',difficulty:1});
+export function rank(s){
+ if(!s?.attempted)return 'Not assessed';
+ if(s.independent>=7&&s.contexts.length>=2&&s.first/s.attempted>=.85)return 'Mastered';
+ if(s.independent>=3&&s.first/s.attempted>=.7)return 'Proficient';
+ return s.independent>=1?'Developing':'Emerging';
+}
+export function observe(state,ids,{first,ok,hint,independent,tag,context,difficulty=1}){
+ for(const id of ids){let s=state.skills[id]??=record();if(first)s.attempted++;if(hint)s.hints++;else if(ok){if(first)s.first++;if(independent){s.independent++;if(!s.contexts.includes(context))s.contexts.push(context)}}else{s.incorrect++;s.errors[tag]=(s.errors[tag]||0)+1}
+ s.last=new Date().toISOString();s.introduced??=s.last;s.difficulty=difficulty;}
+}
+export function newRun(s,dungeon='tower'){
+ const n=s.history.length,ranked=rank(s.skills[0]);
+ const bank=n===0?[875]:ranked==='Proficient'||ranked==='Mastered'?[948,1298,1437]:[955,875,1075]; // afternoon clock faces
+ return {id:(globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2)),dungeon,step:0,gate:bank[n%bank.length],tries:0,hints:0,clues:[],draft:{},cleared:false,assist:false,started:new Date().toISOString()};
+}
+export const rarities=['Common','Uncommon','Rare','Epic','Legendary','Mythical'];
+export function claim(s){
+ const r=s.run;if(!r||!r.cleared||r.step!==7||s.history.some(h=>h.id===r.id))return false;
+ const n=s.history.length,rarity=rarities[Math.min(5,n+2)];
+ s.history.push({id:r.id,dungeon:r.dungeon,date:new Date().toISOString(),rarity});s.xp+=120;s.coins+=30;s.crystals+=3;
+ if(!s.eggs.includes('Minute Wyrm'))s.eggs.push('Minute Wyrm');
+ const item=['Bellkeeper’s Lantern','Chronoglass Lens','Silver Scale','Tower Crown'][Math.min(n,3)];
+ if(!s.inventory.includes(item))s.inventory.push(item);
+ s.run=null;return true;
+}
+const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const str=v=>typeof v==='string'&&v.length<500;
+const ints=v=>Number.isSafeInteger(v)&&v>=0;
+const arr=(v,test)=>Array.isArray(v)&&v.every(test);
+export function validate(s){
+ if(!obj(s)||s.version!==1||!Object.hasOwn(dragons,s.dragon)||!str(s.name)||!str(s.equipped)||
+ ![s.xp,s.coins,s.crystals,s.seconds].every(ints)||!arr(s.inventory,str)||!arr(s.eggs,str)||
+ !arr(s.priority,i=>ints(i)&&i<skills.length)||!arr(s.history,h=>obj(h)&&[h.id,h.date,h.dungeon,h.rarity].every(str))||
+ !obj(s.skills)||!Object.entries(s.skills).every(([k,v])=>skills[k]&&obj(v)&&[v.attempted,v.first,v.independent,v.incorrect,v.hints,v.difficulty].every(ints)&&str(v.last)&&arr(v.contexts,str)&&obj(v.errors)&&Object.values(v.errors).every(ints)))throw Error('This file does not contain a supported Dragonbound save.');
+ const r=s.run;if(r!==null&&(!obj(r)||!str(r.id)||!['tower','observatory'].includes(r.dungeon)||!ints(r.step)||r.step>7||!ints(r.gate)||r.gate>=1440||!ints(r.hints)||!ints(r.tries)||typeof r.cleared!=='boolean'||typeof r.assist!=='boolean'||!str(r.started)||!arr(r.clues,str)||!obj(r.draft)))throw Error('The saved expedition is incomplete.');
+ if(r){
+   if(r.reviewId!==undefined&&(!ints(r.reviewId)||r.reviewId>=skills.length))throw Error('Unknown commission in save.');
+   if(r.variant!==undefined&&!ints(r.variant))throw Error('Invalid practice variation.');
+   const choices=['Charge','Lift','Rescue','Exit'];
+   if(!Object.entries(r.draft).every(([key,v])=>key==='order'?arr(v,a=>choices.includes(a))&&new Set(v).size===v.length:
+     ['lift','route','0','1','2','3'].includes(key)&&(str(v)||Number.isFinite(v))))throw Error('Invalid puzzle setting.');
+ }
+ return s;
+}
+export const nextFocus=s=>[0,3,2,1,...skills.map((_,i)=>i)].filter((v,i,a)=>a.indexOf(v)===i);
+export function priorities(s){return nextFocus(s).sort((a,b)=>weight(b)-weight(a));function weight(i){let v=s.skills[i];return (s.priority.includes(i)?10:0)+(v?.incorrect?3*(1-v.first/Math.max(1,v.attempted)):0)-(v?.independent||0)*.15}}
