@@ -10,9 +10,15 @@
   "theme_color": "#151e22",
   "icons": [
     {
-      "src": "./dragonbound/crest.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./dragonbound/dragonbound-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./dragonbound/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
