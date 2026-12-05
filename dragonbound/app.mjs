@@ -5,6 +5,7 @@ import {time,mod,actions,lifts,routes} from './math.mjs';
 import {KEY,fresh,record,validate,newRun,observe,rank,claim,priorities} from './state.mjs';
 import {observatory} from './observatory.mjs';
 import {practice} from './practice.mjs';
+import {adaptive,challenge} from './adaptive.mjs';
 const $=q=>document.querySelector(q), app=$('#app'), modal=$('#modal');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iconPaths={atlas:'M2 5l6-2 6 2 6-2v14l-6 2-6-2-6 2z M8 3v14m6-12v14',journal:'M3 3h13l3 3v13H3z M7 7h7M7 11h8M7 15h5',collection:'M11 2l8 5v9l-8 5-8-5V7z M3 7l8 5 8-5m-8 5v9',pack:'M5 7h12l2 12H3z M8 7V5a3 3 0 016 0v2',tower:'M4 3h3v3h3V3h3v3h3V3h3v6l-2 2v9H6v-9L4 9z'};
@@ -14,7 +15,7 @@ try{const raw=localStorage.getItem(KEY);if(raw)state=validate(JSON.parse(raw))}c
 let page='atlas',frame=0,timer=0,feedback='',review=null,viewClock=null,activeSince=0,noticeTimer=0;
 const run=()=>state.run;
 const book={tower,observatory};
-const rooms=()=>book[run().dungeon](run(),state);
+const rooms=()=>{const r=run(),base=book[r.dungeon](r,state);if(r.seed===undefined||!state.history.length)return base;return base.map((q,i)=>{const id=q.skill[0],L=r.adaptiveLevels?.[id]||1;if(i===7)return challenge(r.dungeon,r.seed,L);const p=adaptive(id,(r.seed+i*7919)>>>0,L);return {...p,name:q.name,skill:[id],scene:q.scene,clue:'Mechanism restored · '+q.name+'.',difficulty:L}})};
 const level=()=>1+Math.floor(state.xp/100);
 const stage=()=>state.xp>=360?'Ancient dragon':state.xp>=120?'Drake':'Hatchling';
 function save(){if(!storageOK)return;try{localStorage.setItem(KEY,JSON.stringify(state))}catch{notify('Device storage unavailable. Export a backup from Player profile.')}}
@@ -65,7 +66,7 @@ function fields(q,d){return q.fields.map((f,i)=>{if(f.type==='scale')return '<la
  return '<label class="field">'+esc(f.label)+(f.unit?' ('+f.unit+')':'')+(f.type==='select'?'<select data-field="'+i+'"><option value="">Choose…</option>'+f.options.map(v=>'<option '+(v===d[i]?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>':'<input data-field="'+i+'" autocomplete="off" inputmode="'+(f.type==='time'?'text':'decimal')+'" placeholder="'+(f.type==='time'?'h:mm':'Enter number')+'" value="'+esc(d[i])+'">')+'</label>'}).join('')}
 function planner(d){const order=d.order||[];return '<div class="chart"><b>Rescue sequence</b><div class="order">'+actions.map(a=>button((order.includes(a)?(order.indexOf(a)+1)+'. ':'')+a,'order'+a)).join('')+'</div><small>Tap actions in order. Tap a chosen action to remove it.</small><div class="fields">'+[['lift',lifts],['route',routes]].map(([key,obj])=>'<label class="field">'+key+'<select data-plan="'+key+'"><option value="">Choose…</option>'+Object.keys(obj).map(n=>'<option '+(d[key]===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>').join('')+'</div></div>'}
 function routeChart(){return '<div class="chart"><svg class="routepic" viewBox="0 0 300 65" aria-label="Three paths from cage to exit"><g fill="none" stroke-width="3"><path stroke="#85ccc4" d="M10 33L55 9H240L290 33"/><path stroke="#d9be7d" d="M10 33H290"/><path stroke="#aa97ba" d="M10 33L55 58H240L290 33"/></g>'+['Aqueduct','Causeway','Gallery'].map((n,i)=>'<g><rect x="108" y="'+(i*24+1)+'" width="84" height="15" fill="#19292b"/><text x="150" y="'+(i*24+12)+'" fill="#ebe7d1" font-size="11" text-anchor="middle">'+n+'</text></g>').join('')+'</svg>'+Object.entries(routes).map(([n,v])=>'<div>'+n+' · '+v.length+' m · '+v.speed+' m/min · stop '+v.delay+' min</div>').join('')+'</div>'}
-function current(){const r=run(),base=rooms()[r.step];return r.reviewId!==undefined?{...practice(r.reviewId,r.variant||0,r.reviewLevel||1),name:'The Watchmaker’s Beacon',skill:[r.reviewId],scene:'charge'}:base}
+function current(){const r=run(),base=rooms()[r.step];return r.reviewId!==undefined?{...adaptive(r.reviewId,r.variant||0,r.reviewLevel||1),name:'The Watchmaker’s Beacon',skill:[r.reviewId],scene:'charge'}:base}
 function game(){
  const r=run();if(!r){go('atlas');return}if(!activeSince&&!document.hidden)activeSince=Date.now();
  const q=current(),d=r.draft;
@@ -82,7 +83,7 @@ function game(){
  if(r.cleared)readyAnimation();
 }
 function msg(s){feedback=s;const node=$('#feedback');if(node)node.innerHTML='<div class="feedback">'+esc(s)+'</div>'}
-function log(q,ok,tag,hint=false){let r=run();const quality=r.quality??={clean:0,errors:0,hints:0,hard:0};if(hint)quality.hints++;else if(!ok)quality.errors++;else if(!r.tries&&!r.hints&&!r.assist){quality.clean++;if(q.skill.some(i=>(state.skills[i]?.difficulty||1)>=3))quality.hard++;}observe(state,q.skill,{first:!hint&&r.tries===0,ok,hint,independent:ok&&r.tries===0&&r.hints===0&&!r.assist,tag,context:(r.reviewId!==undefined?'beacon':r.dungeon)+'/'+q.name,difficulty:q.plan?3:1+(q.skill.includes(1)?1:0)})}
+function log(q,ok,tag,hint=false){let r=run();const quality=r.quality??={clean:0,errors:0,hints:0,hard:0};if(hint)quality.hints++;else if(!ok)quality.errors++;else if(!r.tries&&!r.hints&&!r.assist){quality.clean++;if((q.difficulty||r.reviewLevel||1)>=3)quality.hard++;}observe(state,q.skill,{first:!hint&&r.tries===0,ok,hint,independent:ok&&r.tries===0&&r.hints===0&&!r.assist,tag,context:(r.reviewId!==undefined?'beacon':r.dungeon)+'/'+q.name,difficulty:q.difficulty||r.reviewLevel||1})}
 function answer(){let r=run();if(!r||r.cleared)return;let q=current(),d=r.draft;
  if(q.fields.some((f,i)=>d[i]===undefined||String(d[i]).trim()==='')||(q.plan&&(!d.lift||!d.route||d.order?.length!==4))){msg('Complete each setting before activating the mechanism.');return}
  const bad=q.fields.findIndex((f,i)=>!matches(f,d[i]));
@@ -90,7 +91,7 @@ function answer(){let r=run();if(!r||r.cleared)return;let q=current(),d=r.draft;
  let tag=bad>=0?errorTag(q.fields[bad],d[bad]):'Rescue order or route';
  log(q,ok,tag);r.tries++;save();
  if(ok){completeRoom();return} if(r.reviewId!==undefined&&r.tries>=2){const guide=q.guide;r.variant=(r.variant||0)+1;resetRoom(r);feedback=guide+' Try a fresh setting.';save();game();return}
- feedback=r.tries===1?'The mechanism holds. Check your setting and try again.':q.hint;
+ feedback='The mechanism holds. Check your setting and try again, or purchase a hint.';
  if(q.plan)feedback=planFeedback(d);
  if(q.scene==='bridge'&&bad===0&&Number(d[0])<5){feedback='Your spans leave a gap. The dragon waits on the ledge.';game();cancelAnimationFrame(frame);scene($('.scenery'),'bridge',state.dragon,0,Math.max(0,Number(d[0])/5));return}game();
 }

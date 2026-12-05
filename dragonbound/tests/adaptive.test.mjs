@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {adaptive,challenge} from '../adaptive.mjs';import {matches} from '../content.mjs';import {time} from '../math.mjs';
+test('generated questions have valid fields and deterministic seeds',()=>{for(let id=0;id<21;id++)for(let l=1;l<=5;l++)for(let s=0;s<100;s++){const q=adaptive(id,s,l);assert.deepEqual(q,adaptive(id,s,l));for(const f of q.fields){assert.ok(f.value!==undefined);assert.ok(matches(f,f.type==='time'?time(f.value,true):f.value));}}});
+test('final rescue answers are valid',()=>{for(let s=0;s<500;s++)for(let l=1;l<=5;l++){const q=challenge('observatory',s,l);for(const f of q.fields)assert.ok(matches(f,f.type==='time'?time(f.value,true):f.value));}});

@@ -15,7 +15,7 @@ export function observe(state,ids,{first,ok,hint,independent,tag,context,difficu
 export function newRun(s,dungeon='tower'){
  const n=s.history.length,ranked=rank(s.skills[0]);
  const bank=n===0?[875]:ranked==='Proficient'||ranked==='Mastered'?[948,1298,1437]:[955,875,1075]; // afternoon clock faces
- return {id:(globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2)),dungeon,step:0,gate:n===0?875:720+Math.floor(Math.random()*12)*60+(ranked==='Proficient'||ranked==='Mastered'?Math.floor(Math.random()*60):5*Math.floor(Math.random()*12)),tries:0,hints:0,clues:[],draft:{},cleared:false,assist:false,started:new Date().toISOString()};
+ return {id:(globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2)),dungeon,seed:Math.floor(Math.random()*2147483647),adaptiveLevels:Object.fromEntries(skills.map((_,i)=>[i,s.skills[i]?.difficulty||1])),step:0,gate:n===0?875:720+Math.floor(Math.random()*12)*60+(ranked==='Proficient'||ranked==='Mastered'?Math.floor(Math.random()*60):5*Math.floor(Math.random()*12)),tries:0,hints:0,clues:[],draft:{},cleared:false,assist:false,started:new Date().toISOString()};
 }
 export const rarities=['Common','Uncommon','Rare','Epic','Legendary','Mythical'];
 export function claim(s){
