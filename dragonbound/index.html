@@ -1,3 +1,29 @@
 <!doctype html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#151e22"><title>Dragonbound · The Seven Realms</title><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="./dragonbound-icon.png"><link rel="stylesheet" href="./style.css"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-</head><body><header><div class="bar"><button class="brand" data-nav="atlas"><img src="./crest.svg" alt=""><span>Dragonbound<small>THE SEVEN REALMS</small></span></button><nav aria-label="Main navigation"></nav><button data-nav="profile" class="avatar" aria-label="Player profile">♜</button></div></header><main id="app"></main><footer><span>DRAGONBOUND</span><button data-nav="parent">Parent dashboard ↗</button></footer><dialog id="modal"><div id="sheet"></div><button id="close">Close</button></dialog><div id="notice" role="status"></div><script type="module" src="./app.mjs"></script></body></html>
+<meta name="build-version" content="__BUILD_VERSION__">
+<script>
+(() => {
+ const current=document.querySelector('meta[name="build-version"]').content;
+ let checking=false;
+ async function check(){
+ if(checking||document.hidden||current.startsWith('__'))return;
+ checking=true;
+ try{
+ const response=await fetch('./version.json?t='+Date.now(),{cache:'no-store'});
+ if(!response.ok)return;
+ const {version}=await response.json();
+ if(!/^[a-f0-9]{40}$/.test(version)||version===current)return;
+ const url=new URL(location.href);
+ if(url.searchParams.get('build')===version)return;
+ if(document.body?.classList.contains('playing')){
+ if(!document.getElementById('update-game')){
+ const button=document.createElement('button');button.id='update-game';button.textContent='Update available · Reload';button.style.cssText='position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:12px;z-index:20;background:#e4c389;color:#202b30;padding:10px;border-radius:6px';button.onclick=()=>{url.searchParams.set('build',version);location.replace(url.href)};document.body.append(button);
+ }return;
+ }
+ url.searchParams.set('build',version);location.replace(url.href);
+ }catch{}finally{checking=false}
+ }
+ addEventListener('pageshow',check);addEventListener('focus',check);document.addEventListener('visibilitychange',check);setInterval(check,60000);
+ if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.filter(r=>r.scope===new URL('../',location.href).href).map(r=>r.unregister()))).catch(()=>{});
+})();
+</script></head><body><header><div class="bar"><button class="brand" data-nav="atlas"><img src="./crest.svg" alt=""><span>Dragonbound<small>THE SEVEN REALMS</small></span></button><nav aria-label="Main navigation"></nav><button data-nav="profile" class="avatar" aria-label="Player profile">♜</button></div></header><main id="app"></main><footer><span>DRAGONBOUND</span><button data-nav="parent">Parent dashboard ↗</button></footer><dialog id="modal"><div id="sheet"></div><button id="close">Close</button></dialog><div id="notice" role="status"></div><script type="module" src="./app.mjs"></script></body></html>
