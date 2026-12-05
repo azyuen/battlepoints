@@ -10,18 +10,18 @@ export function rank(s){
 }
 export function observe(state,ids,{first,ok,hint,independent,tag,context,difficulty=1}){
  for(const id of ids){let s=state.skills[id]??=record();if(first)s.attempted++;if(hint)s.hints++;else if(ok){if(first)s.first++;if(independent){s.independent++;if(!s.contexts.includes(context))s.contexts.push(context)}}else{s.incorrect++;s.errors[tag]=(s.errors[tag]||0)+1}
- s.last=new Date().toISOString();s.introduced??=s.last;s.difficulty=difficulty;}
+ s.last=new Date().toISOString();s.introduced??=s.last;s.difficulty=Math.max(1,Math.min(5,(s.difficulty||1)+(independent&&s.independent%3===0?1:!hint&&!ok&&s.incorrect%2===0?-1:0)));}
 }
 export function newRun(s,dungeon='tower'){
  const n=s.history.length,ranked=rank(s.skills[0]);
  const bank=n===0?[875]:ranked==='Proficient'||ranked==='Mastered'?[948,1298,1437]:[955,875,1075]; // afternoon clock faces
- return {id:(globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2)),dungeon,step:0,gate:bank[n%bank.length],tries:0,hints:0,clues:[],draft:{},cleared:false,assist:false,started:new Date().toISOString()};
+ return {id:(globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2)),dungeon,step:0,gate:n===0?875:720+Math.floor(Math.random()*12)*60+(ranked==='Proficient'||ranked==='Mastered'?Math.floor(Math.random()*60):5*Math.floor(Math.random()*12)),tries:0,hints:0,clues:[],draft:{},cleared:false,assist:false,started:new Date().toISOString()};
 }
 export const rarities=['Common','Uncommon','Rare','Epic','Legendary','Mythical'];
 export function claim(s){
  const r=s.run;if(!r||!r.cleared||r.step!==7||s.history.some(h=>h.id===r.id))return false;
- const n=s.history.length,rarity=rarities[Math.min(5,n+2)];
- s.history.push({id:r.id,dungeon:r.dungeon,date:new Date().toISOString(),rarity});s.xp+=120;s.coins+=30;s.crystals+=3;
+ const n=s.history.length,quality=r.quality??{clean:0,errors:0,hints:0,hard:0},rarity=rarities[Math.max(0,Math.min(5,1+Math.floor(quality.clean/3)+Math.floor(quality.hard/3)-Math.floor((quality.errors+quality.hints)/3)))];
+ s.history.push({id:r.id,dungeon:r.dungeon,date:new Date().toISOString(),rarity});const reward={xp:Math.max(40,80+quality.clean*8+quality.hard*5-quality.hints*8-quality.errors*3),coins:Math.max(5,20+quality.clean*2-quality.hints*3-quality.errors),crystals:Math.max(1,rarities.indexOf(rarity))};Object.assign(s.history.at(-1),{reward});s.xp+=reward.xp;s.coins+=reward.coins;s.crystals+=reward.crystals;
  if(!s.eggs.includes('Minute Wyrm'))s.eggs.push('Minute Wyrm');
  const item=['Bellkeeper’s Lantern','Chronoglass Lens','Silver Scale','Tower Crown'][Math.min(n,3)];
  if(!s.inventory.includes(item))s.inventory.push(item);

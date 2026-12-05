@@ -1,10 +1,10 @@
 import {num,stamp,dial,pick} from './content.mjs';
-export function practice(id,n=0){
+export function practice(id,n=0,level=1){
  const k=n%3;
  const make=(story,field,explain,extra={})=>({story,fields:[field],guide:explain,hint:explain,...extra});
  switch(id){
- case 0:case 1:case 2:{let t=(id===0?[955,1035,1135]:[1188,1298,1437])[k];return make('The watchmaker’s spare dial marks an evening bell. Read its face.',stamp('Evening bell',t),'Trace the short hand back to the last hour. Count minute ticks clockwise.',{clock:t})}
- case 3:case 4:case 5:case 18:case 19:{let t=id===5?1430:id===4?910:950,m=15+k*5;if(id===18)return make('A signal lasts '+(2+k)+' minutes. Set its timer.',num('Timer',(2+k)*60,'s'),'Each minute holds 60 seconds.');
+ case 0:case 1:case 2:{let t=720+(Math.floor(n/3)%12)*60+(level>=3||id!==0?n%60:5*(n%12));return make('The watchmaker’s spare dial marks an evening bell. Read its face.',stamp('Evening bell',t),'Trace the short hand back to the last hour. Count minute ticks clockwise.',{clock:t})}
+ case 3:case 4:case 5:case 18:case 19:{let t=id===5?1430:id===4?910:950,m=level>=3?11+n%49:15+k*5;if(id===18)return make('A signal lasts '+(2+k)+' minutes. Set its timer.',num('Timer',(2+k)*60,'s'),'Each minute holds 60 seconds.');
  if(id===19)return make('The lift arrives at 4:00 pm after '+m+' minutes. When did it leave?',stamp('Departure',960-m),'Count back from four o’clock.');
  return make('The beacon starts at '+(id===5?'11:50 pm':id===4?'3:10 pm':'3:50 pm')+' and burns for '+m+' minutes. When does it fade?',stamp('End time',(t+m)%1440),'Count the minutes to the next hour, then use the remainder.')}
  case 6:return make('A coil holds '+(2+k*.5)+' metres of wire. Set the cutter in centimetres.',num('Cutter',(2+k*.5)*100,'cm'),'Each metre spans 100 centimetres.');
