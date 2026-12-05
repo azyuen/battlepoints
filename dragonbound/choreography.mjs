@@ -1,0 +1,108 @@
+import {rect,poly,stroke,oval,gear,gem,sparkle,ease} from './pixel.mjs';
+import {ledge,island} from './scenery.mjs';
+import {dial} from './solution-art.mjs';
+export const titles={
+ tower:['Thaw the escapement','Forge the ice crossing','Slip past the pendulum','Ride the bell lift','Kindle the reservoir','Race the bells','Release the hatchling'],
+ observatory:['Align the moon lens','Cross the spillway','Deflect the lunar surge','Explore the flooded dome','Light the star chart','Catch the night current','Recover the moonstone'],
+ foundry:['Fire the crucible','Ride the conveyor','Evade the drop hammer','Unseal the casting mould','Engage the pistons','Temper the crossing','Recover the forge core'],
+ citadel:['Wake the gate inscription','Raise the causeway','Pass the waking idol','Dive into the archive','Restore the mosaic','Raise the fallen columns','Open the drowned vault'],
+ skybridge:['Catch the updraft','Leap between isles','Evade the storm lances','Dive for the wind pearl','Charge the storm spires','Glide the air lanes','Land at the eyrie'],
+ palace:['Wind the broken hour','Cross yesterday’s stair','Dodge a temporal echo','Open the mirror gate','Rebuild the astral engine','Reverse the falling bridge','Free the crystal from stasis']
+};
+export const setbacks={tower:'The escapement catches.',observatory:'The sluice turns the current back.',foundry:'The press jams.',citadel:'The stones sink beneath the surface.',skybridge:'A crosswind drives you back.',palace:'Time pulls you back to the threshold.'};
+const arc=u=>Math.sin(Math.PI*u);
+function breath(c,x,y,X,Y,p,t,power){
+ for(let i=0;i<17;i++){const u=i/16;oval(c,x+(X-x)*u,y+(Y-y)*u+Math.sin(t*8+i)*u*2,1+u*(2+power*.35),1+u*2,i%3?p[5]:p[4])}
+}
+function chain(c,x,y,end,p){for(let j=y;j<end;j+=5){rect(c,x+(j%2),j,2,4,p[3]);rect(c,x+1,j,1,1,p[4])}}
+function water(c,y,p,t){
+ rect(c,-30,y,340,170-y,p[2]);rect(c,-30,y,340,2,p[3]);
+ for(let i=0;i<35;i++)rect(c,(i*43+8*Math.sin(i+t))%270,y+3+i%20,i%7+2,1,p[i%3+2]);
+}
+function entry(c,s){
+ const {id,p,step}=s,split=[1,3,5].includes(step)||id==='skybridge';
+ ledge(c,-45,119,split?144:346,p,id);if(split)ledge(c,165,119,135,p,id);
+}
+function tower(c,s,h){
+ const {p,t,u,step,visual,failed}=s;
+ const speed=t*.35+u*2;gear(c,153,75,17,speed,p[5],p[1]);gear(c,179,59,12,-speed*1.42,p[3],p[0]);
+ if(step===0||step===4){dial(c,154,45,14,visual?.start??0,p);for(let i=0;i<5;i++){
+ const ht=(1-u)*(12+i%3*5);poly(c,p[4],[[135+i*8,79],[141+i*8,79],[136+i*8,79+ht]])}
+ h.pose=u>.08&&u<.8?'attack':'idle';if(h.pose==='attack')breath(c,h.x+32,h.y-28,145,76,p,t,s.level);
+ }else if(step===2||step===5){
+ const x=142+Math.sin(t*1.8)*27;chain(c,140,18,24,p);stroke(c,140,23,x,85,p[5],2);oval(c,x,87,8,10,p[5]);oval(c,x,87,5,7,p[2]);h.x+=u*89;h.y-=arc(u)*18;h.pose=u?'run':'idle';
+ }else if(step===3){const y=117-u*38;chain(c,100,17,y,p);chain(c,145,17,y,p);ledge(c,96,y,54,p,s.id);h.x+=ease(u,0,.42)*53;h.y-=u*38;h.pose=u<.45?'walk':'idle';
+ }else if(step===1){const n=visual?.kind==='spans'?visual.count:5,ratio=visual?.kind==='spans'?visual.count*visual.span/visual.length:1;
+ for(let i=0;i<Math.floor(n*u);i++)rect(c,99+i*66*ratio/n,116,66*ratio/n,5,p[4]);
+ h.x+=ease(u,.58,1)*105;h.y-=arc(ease(u,.58,1))*12;h.pose=u>.58?'run':'attack';
+ }else{const lift=u*32;for(let i=0;i<5;i++)rect(c,141+i*7,80-lift,3,34,p[3]);gem(c,155,104-u*12,7,p[4],p[3]);h.pose='walk';h.x+=u*49}
+ if(failed){h.x=78-u*24;h.pose='land'}
+}
+function observatory(c,s,h){
+ const {p,t,u,step}=s,waterline=107+Math.sin(t)*2-(step===1||step===5?u*17:0);
+ water(c,waterline,p,t);const a=t*.21+u*2;
+ for(let i=0;i<32;i++){let v=i*Math.PI/16;rect(c,160+Math.cos(v)*24,59+Math.sin(v)*14+Math.cos(v)*Math.sin(a)*10,2,2,p[5])}
+ oval(c,160,59,5,5,p[4]);stroke(c,160,76,154,98,p[5],2);
+ if([0,4,6].includes(step)){
+ const stars=[[111,41],[128,29],[146,33],[161,17],[180,26],[195,19]];
+ for(let i=0;i<stars.length;i++){sparkle(c,...stars[i],p[4]);if(i>0&&u>=i/6)stroke(c,...stars[i-1],...stars[i],p[3])}
+ if(u>.3)poly(c,p[3],[[161,21],[163,21],[185,99],[178,99]]);
+ gem(c,181,98-u*12,8,p[4],p[2]);h.x+=u*37;h.pose=step===6?'jump':'walk';h.y-=arc(u)*(step===6?23:0);
+ }else if(step===1||step===5){
+ for(let i=0;i<5;i++)rect(c,136+i*5,82-u*23,3,29,p[3]);
+ const x=76+u*88;poly(c,p[5],[[x-22,waterline-2],[x+24,waterline-2],[x+15,waterline+5],[x-12,waterline+5]]);
+ h.x=x;h.y=waterline-2;h.pose='idle';
+ }else{h.x+=u*85;h.y=107+arc(u)*(step===3?13:-30);h.pose=step===3?'swim':'fly';for(let i=0;i<12;i++)rect(c,136+i*3,waterline-4-Math.sin(i/12*Math.PI)*arc(u)*19,3,2,p[4])}
+}
+function foundry(c,s,h){
+ const {p,t,u,step}=s;const travel=step===1||step===5;
+ rect(c,107,104,110,12,p[1]);for(let i=0;i<7;i++)gear(c,112+i*16,111,4,t,p[3],p[0]);
+ for(let i=0;i<12;i++)rect(c,108+(i*9+t*7)%105,104,5,2,p[5]);
+ if(travel){for(let i=0;i<4;i++){const x=106+(i*22+u*55)%91;rect(c,x,100,15,4,p[3]);rect(c,x,99,15,1,p[4])}h.x+=u*106;h.y-=ease(u,0,.35)*15;h.pose='run'}
+ else if(step===2||step===4){for(let i=0;i<2+s.level%2;i++){const y=54+(1+Math.sin(t*2+i))*12;rect(c,130+i*22,16,6,y-15,p[3]);rect(c,124+i*22,y,18,13,p[2]);rect(c,124+i*22,y+11,18,3,p[5])}
+ h.x+=u*88;h.y-=arc(u)*15;h.pose='run';
+ }else{
+ poly(c,p[1],[[127,56],[170,56],[162,81],[136,81]]);rect(c,125,55,47,4,p[5]);rect(c,130,55,36,2,p[4]);
+ if(u>.12){rect(c,157,77,4,23,p[5]);rect(c,157,98,37*u,4,p[4]);for(let i=0;i<13;i++)rect(c,158+(i-6)*2,99-(i*7+t*22)%19,1,2,p[4])}
+ if(step===0){h.pose='attack';if(u)breath(c,h.x+35,90,136,66,p,t,s.level)}else{gem(c,185,96-u*10,5+u*4,p[4],p[2]);h.pose='walk';h.x+=u*40}
+ }
+}
+function citadel(c,s,h){
+ const {p,t,u,step}=s;water(c,116,p,t);const bridge=step===1||step===5;
+ if(bridge){for(let i=0;i<7;i++){let rise=ease(u,i*.065,.53+i*.065);ledge(c,95+i*12,135-rise*21,12,p,s.id)}h.x+=ease(u,.45,1)*103;h.pose='run'}
+ else if(step===3){h.x+=u*89;h.y=113+arc(u)*13;h.pose='swim';for(let i=0;i<7;i++)oval(c,h.x+26+i*2,h.y-24-(t*10+i*5)%24,1,1,p[4]);}
+ else{for(let i=0;i<2;i++){const x=135+i*35,y=57+(step===2?ease(u,.3,.8)*i*30:0);
+ rect(c,x,y,13,60,p[2]);rect(c,x-3,y-3,19,6,p[3]);for(let j=0;j<4;j++)rect(c,x+2,y+j*13,7,2,p[1])}
+ rect(c,149,72,20,43,p[0]);for(let i=0;i<6;i++)rect(c,149,72+i*7-u*22,20,6,p[2]);
+ for(let i=0;i<5;i++)if(i/5<=u)gem(c,136+i*9,67,3,p[4],p[3]);h.x+=u*(step===2?80:42);h.pose=step===2?'jump':'walk';h.y-=arc(u)*(step===2?24:0);
+ }
+}
+function skybridge(c,s,h){
+ const {p,t,u,step}=s;for(let i=0;i<3;i++)island(c,107+i*39,119-i%2*13+Math.sin(t+i)*3,11+i*2,p);
+ for(let i=0;i<5;i++){let x=(t*17+i*41)%234;stroke(c,x,67+i*7,x+10,64+i*7,p[3])}
+ h.x+=u*(step===6?107:91);h.y=113-arc(u)*(step===3?10:37)-ease(u,0,.4)*11;
+ if(step===3){h.y=99-22*Math.sin(u*Math.PI*2);gem(c,148,95,6,p[5],p[3])}
+ if(step===2){for(let i=0;i<3;i++){let x=135+i*24-u*25;poly(c,p[5],[[x,36],[x+7,42],[x-2,58],[x+1,47],[x-4,47]])}h.y+=Math.sin(u*Math.PI*3)*9}
+ if(step===5)for(let i=0;i<6;i++){const k=ease(u,i*.08,.5+i*.08);rect(c,98+i*12,130-k*20,11,4,p[4])}
+ if(step===6)h.y+=ease(u,.65,1)*16;
+ h.pose=!u?'idle':step===6&&u>.86?'land':step===3&&u<.7?'dive':u>.55?'glide':'fly';
+}
+function palace(c,s,h){
+ const {p,t,u,step}=s;const reversal=step===1||step===5;
+ for(let i=0;i<5;i++){const a=t*.4+i*1.26;const x=159+Math.cos(a)*25,y=68+Math.sin(a)*25;
+ gear(c,x,y,4+i%2,a,p[5],p[1]);if(i===0)gem(c,159,68,9,p[4],p[3])}
+ if(reversal){for(let i=0;i<6;i++){const yy=130-ease(u,0,.76)*(15+i*2);rect(c,96+i*13,yy,12,5,p[3]);rect(c,96+i*13,yy,12,1,p[5])}
+ h.x+=ease(u,.4,1)*105;h.y-=u*10;h.pose='run'}
+ else if(step===2||step===3){for(let i=0;i<2;i++){const x=119+i*57;oval(c,x,87,7+u*4,26,p[3]);oval(c,x,87,4+u*4,23,p[0])}
+ h.x+=u<.5?u*70:65+u*30;h.pose='jump';h.y-=arc(u)*17;
+ }else{h.x+=u*35;h.pose=step===4?'attack':'walk';for(let i=0;i<4;i++){const k=ease(u,i*.1,.6+i*.1);gem(c,135+i*13,109-k*23,4,p[4],p[2])}}
+}
+const directors={tower,observatory,foundry,citadel,skybridge,palace};
+export function encounter(c,s){
+ entry(c,s);const h={x:68,y:118,pose:'idle'};directors[s.id](c,s,h);
+ if(s.failed){const lift={tower:3,observatory:8,foundry:5,citadel:-5,skybridge:20,palace:0}[s.id];
+ h.x=72-24*s.back;h.y=117-lift*arc(s.back);h.pose=s.id==='skybridge'?'glide':'land'}
+ if(s.idle)h.pose=s.id==='skybridge'&&s.step===2?'glide':'idle';
+ return h;
+}
+export {breath};
