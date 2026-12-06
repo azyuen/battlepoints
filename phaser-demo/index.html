@@ -68,12 +68,12 @@ const cx=-25-p*9,cy=-30+Math.sin(t*4)*3-p*12;glow(c,cx,cy,12+config.crystal*4,co
 const bx=-13-p*12,by=-18-p*24;rect(c,bx-5,by-5,12,12,'#372b3a');rect(c,bx-3,by-4,8,10,robe[2]);if(p>.15){poly(c,[[bx-10,by-7],[bx,by-4],[bx+10,by-7],[bx+10,by+4],[bx,by+7],[bx-10,by+4]],'#e0cda7','#584536');for(let i=0;i<config.book;i++)line(c,bx-8,by-4+i*2,bx-2,by-2+i*2,'#785e64');if(config.book>2)glow(c,bx,by,20,col,p*.6)}
 c.restore()}
 function ally(c,x,y,t,charge=0){
-const n=config.growth,k=config.element,e=elements[k],dark=e[1],mid=e[2],light=e[3],outline='#141c29',g=(n-1)/4,baby=n===1,terra=k===2,frost=k===1;
-const scale=[.77,.91,1.04,1.16,1.28][n-1], flap=Math.sin(t*(baby?9:terra?3.5:5.5))*(baby?7:13), bob=Math.sin(t*(terra?2.5:4))* (baby?5:3);
+const n=config.growth,k=config.element,e=elements[k],dark=config.element===0&&config.growth>=3?'#272435':e[1],mid=config.element===0&&config.growth>=4?'#633a3c':e[2],light=e[3],outline='#141c29',g=(n-1)/4,baby=n===1,terra=k===2,frost=k===1;
+const scale=[.77,.91,1.04,1.08,1.12][n-1], flap=Math.sin(t*(baby?9:terra?3.5:5.5))*(baby?7:13), bob=Math.sin(t*(terra?2.5:4))* (baby?5:3);
 c.save();c.translate(Math.round(x),Math.round(y+bob));c.scale(scale,scale);
 const P=(pts,col,edge=outline)=>poly(c,pts,col,edge);
 const gem=(xx,yy,w,h)=>{P([[xx,yy-h],[xx+w,yy],[xx,yy+h],[xx-w,yy]],mid);P([[xx,yy-h],[xx,yy+h],[xx-w,yy]],light,null)};
-const B=terra?24+g*12:18+g*13,Hd=baby?17:13+g*2, hx=B*.65+g*9,hy=-9-g*12;
+const B=terra?24+g*15:frost?17+g*17:18+g*12,Hd=baby?17:13+g*2, hx=B*.65+g*(frost?18:9),hy=-9-g*(frost?25:12);
 if(n>=3||charge>0)glow(c,0,-8,42+n*5,light,charge*.6+g*.18);
 // articulated tail, with species-specific tip
 let tx=-B-22-g*17,ty=8+Math.sin(t*4)*7;
@@ -82,7 +82,7 @@ P([[-B,5],[-B-12,9],[tx+5,ty-2],[-B-10,12]],mid,null);
 if(k===0){glow(c,tx,ty-9,17, '#ff853b',.55);P([[tx-7,ty],[tx-11,ty-10],[tx-4,ty-8],[tx-1,ty-23],[tx+5,ty-11],[tx+7,ty-3],[tx,ty+4]],'#ef783a');P([[tx-3,ty],[tx,ty-13],[tx+3,ty-3]],'#ffe6a0',null)}
 else if(frost){gem(tx,ty-7,5+g*3,10+g*5)}else{P([[tx-9,ty-7],[tx-5,ty-14],[tx+5,ty-13],[tx+10,ty-5],[tx+4,ty+4],[tx-6,ty+3]],'#66775a');gem(tx,ty-7,4,6)}
 // wings: pointed bat membranes, ice blades or broad stone-feather fans
-function wing(back){c.save();c.translate(back?7:-7,back?-7:0);const w=(baby?19:31+g*18)*(back?.76:1),h=(baby?20:30+g*18)+flap*(back?.7:1);if(back)c.globalAlpha=.78;
+function wing(back){c.save();c.translate(back?7:-7,back?-7:0);const w=(baby?19:31+g*(frost?27:terra?16:22))*(back?.76:1),h=(baby?20:30+g*18)+flap*(back?.7:1);if(back)c.globalAlpha=.78;
 if(k===0){P([[0,0],[-9,-h*.72],[-w,-h],[-w+5,-h*.45],[-w-7,-h*.22],[-w*.52,-h*.1],[-w*.55,8],[-7,13]],dark);P([[-4,1],[-10,-h*.68],[-w+3,-h+5],[-w+9,-h*.44],[-w*.48,-h*.08],[-w*.49,5]],'#a7473b');line(c,-10,-h*.68,-w*.49,5,'#ed9761',1);line(c,-10,-h*.68,-w+9,-h*.44,'#ed9761',1)}
 else if(frost){P([[0,3],[-5,-h*.62],[-w*.75,-h-8],[-w*.72,-h*.55],[-w-10,-h*.42],[-w*.63,-h*.18],[-w*.83,3],[-w*.32,1],[-7,12]],dark);for(let j=0;j<3;j++){let xx=-w*(.48+j*.19),yy=-h*(.92-j*.29);P([[-5,-3],[xx,yy],[xx+5,yy+14],[-9,9]],j%2?mid:light,dark)}}
 else{P([[0,5],[-5,-h*.75],[-w*.55,-h],[-w,-h*.76],[-w-3,-h*.32],[-w*.8,5],[-w*.35,13]],dark);for(let j=0;j<4;j++){let xx=-w*(.28+j*.19),yy=-h*(.8-j*.12);P([[xx+7,yy-4],[xx-5,yy],[xx-8,yy+15],[xx+1,yy+23],[xx+10,yy+11]],j%2?'#64794e':mid,dark);line(c,xx-4,yy+2,xx+5,yy+8,light,1)}}c.restore()}
@@ -95,6 +95,11 @@ for(let j=0;j<4;j++)line(c,-B+9+j*(B*.43),8,-B+13+j*(B*.43),15,dark,1);
 for(let j=0;j<(baby?3:8);j++){let xx=-B+8+j*(B*1.35/(baby?3:8)),yy=-8+(j%2)*5;if(terra){P([[xx-4,yy],[xx,yy-4],[xx+5,yy],[xx+3,yy+5],[xx-3,yy+5]],'#566a4b',dark)}else{line(c,xx-3,yy,xx,yy+3,light,1);line(c,xx,yy+3,xx+3,yy,light,1)}}
 // paws with claws
 for(let j=0;j<2;j++){let xx=-B*.55+j*B*.9;P([[xx-4,8],[xx+5,9],[xx+6,17],[xx+12,20],[xx+1,22],[xx-5,17]],dark);P([[xx-2,10],[xx+3,11],[xx+4,17],[xx,18]],mid,null);for(let z=0;z<2;z++)P([[xx+3+z*4,19],[xx+6+z*4,19],[xx+5+z*4,23]],light,null)}
+// Evolution-specific shoulder armour, mineral veins and elemental markings.
+if(n>=2){for(let j=0;j<(n===2?2:n===3?3:4);j++){let xx=-B+10+j*B*.43,yy=-8+(j%2)*5;
+if(terra){P([[xx-8,yy],[xx-5,yy-9-n],[xx+5,yy-11],[xx+10,yy-3],[xx+5,yy+8],[xx-5,yy+6]],n>=4?'#53644e':'#78876a');P([[xx-5,yy-8],[xx+5,yy-10],[xx+8,yy-4],[xx,yy-2]],'#a4ad85',null);if(n>=3)gem(xx,yy-8,4+n*.5,7+n*2);if(n>=4)line(c,xx-5,yy+3,xx+5,yy-1,'#d9b66b',2)}
+else if(frost){P([[xx-6,yy+6],[xx-8,yy-3],[xx,yy-12-n*2],[xx+8,yy-2],[xx+5,yy+7]],mid);P([[xx,yy-12-n*2],[xx,yy+4],[xx-8,yy-3]],light,null)}
+else if(n>=3){P([[xx-7,yy-5],[xx+4,yy-8],[xx+9,yy],[xx+4,yy+8],[xx-7,yy+5]],'#302735');line(c,xx-5,yy-4,xx+1,yy+1,'#ff9b49',2);line(c,xx+1,yy+1,xx+5,yy-4,'#ffce73',1)}}}
 wing(false);
 // neck and sculpted head, baby has rounded cheek and shorter muzzle
 P([[B*.2,3],[B*.25,-11],[hx-8,hy-9],[hx+5,hy+2],[B+5,12]],dark);
@@ -105,11 +110,17 @@ P([[hx-Hd+3,hy],[hx-Hd+5,hy-Hd*.62],[hx-4,hy-Hd+3],[hx+6,hy-Hd+4],[hx+Hd-2,hy-3]
 P([[hx+1,hy+5],[hx+Hd+muzzle-3,hy+4],[hx+8,hy+10],[hx-4,hy+8]],light,null);
 rect(c,hx+Hd+muzzle-5,hy,3,2,dark);line(c,hx+9,hy+5,hx+Hd+muzzle-3,hy+5,dark,1);
 for(let j=0;j<2;j++){let xx=hx-10+j*9,yy=hy-Hd*.7,hh=baby?6:11+g*10;if(k===0){P([[xx-3,yy],[xx-9-g*8,yy-hh],[xx+1,yy-hh*.55],[xx+5,yy]],light)}else if(frost){P([[xx-4,yy],[xx-3,yy-hh],[xx+3,yy-hh-3],[xx+7,yy-5],[xx+4,yy]],light)}else{P([[xx-5,yy],[xx-7,yy-hh*.6],[xx-1,yy-hh],[xx+5,yy-hh*.55],[xx+6,yy]],'#b3b68a');if(!baby)gem(xx,yy-hh*.5,3,5)}}
+// Mature species-specific crowns, facial armour and crests.
+if(n>=3){
+if(k===0){for(let j=0;j<n-1;j++){let xx=hx-13+j*7,yy=hy-Hd+4;P([[xx-4,yy+3],[xx-9-n*2,yy-8-n*3],[xx+1,yy-5],[xx+5,yy+4]],n>=4?'#40303b':'#c88155');line(c,xx-4,yy-4,xx,yy+1,'#ffad64',1)}if(n===5){for(let j=0;j<5;j++){let xx=hx-18-j*5,yy=hy-10+j*5;glow(c,xx,yy,14,'#ff7435',.65);P([[xx-7,yy+7],[xx-11,yy-10-Math.sin(t*8+j)*5],[xx,yy-4],[xx+4,yy+7]],j%2?'#ffb64e':'#d85b35',null)}}}
+else if(frost){for(let j=0;j<n;j++){let xx=hx-13+j*6,yy=hy-Hd+3;gem(xx,yy-5-(j%2)*4,3+n*.45,7+n*2)}if(n>=4){P([[hx-12,hy+1],[hx-24,hy-8],[hx-17,hy+9],[hx-5,hy+12]],light,dark);P([[hx-9,hy+8],[hx-20,hy+22],[hx+1,hy+13]],mid,dark)}}
+else{P([[hx-Hd,hy-5],[hx-Hd-8,hy-15],[hx-Hd-5,hy-24],[hx-3,hy-13],[hx+1,hy-5]],'#77816a');if(n>=4){gem(hx-9,hy-Hd-5,6,13);P([[hx-16,hy+4],[hx-22,hy+12],[hx-10,hy+17],[hx+2,hy+9]],'#647b4b');}if(n===5){gem(hx+2,hy-Hd-7,7,16);line(c,hx-12,hy+7,hx-6,hy+2,'#e2c77d',2)}}
+}
 const eye=baby?8:5;P([[hx+3,hy-7],[hx+3+eye,hy-8],[hx+5+eye,hy-3],[hx+3+eye,hy+1],[hx+3,hy]],outline);rect(c,hx+5,hy-6,eye-2,eye-2,k===0?'#ffcc6e':frost?'#b5faff':'#d9f88b');rect(c,hx+6,hy-6,2,2,'#fff');rect(c,hx+5+eye*.5,hy-4,2,eye-3,outline);
 if(baby){rect(c,hx+1,hy+3,5,2,k===0?'#ef9a76':frost?'#a9d9e9':'#b4c58b')}
 if(n>=2){for(let j=0;j<n+1;j++){let xx=-B+5+j*(B/(n+1)),yy=-11-g*5;if(frost)gem(xx,yy,3+g*2,5+g*7);else if(terra)P([[xx-4,yy+4],[xx-3,yy-5-g*5],[xx+3,yy-8-g*5],[xx+6,yy+3]],'#a2bd72');else P([[xx-4,yy+4],[xx-7,yy-8-g*7],[xx+5,yy+2]],'#f5a15a')}}
 if(n>=4){for(let j=0;j<n+2;j++){let a=t*(terra?.65:1.6)+j*TAU/(n+2),xx=Math.cos(a)*(B+27),yy=Math.sin(a)*25;if(k===0){glow(c,xx,yy,8,'#ff8a36',.6);rect(c,xx,yy,2,3,light)}else if(frost){line(c,xx-3,yy,xx+3,yy,light);line(c,xx,yy-3,xx,yy+3,light)}else{P([[xx-4,yy],[xx,yy-5],[xx+5,yy-1],[xx+2,yy+4]],mid)}}}
-if(n===5){c.save();c.globalAlpha=.6;circle(c,0,-5,B+27,light,1);for(let j=0;j<6;j++){let a=j*TAU/6-t*.4;gem(Math.cos(a)*(B+27),-5+Math.sin(a)*(B+27),2,4)}c.restore()}
+if(n===5){c.save();c.globalAlpha=.6;if(k===0){for(let j=0;j<7;j++){let xx=-B-12-j*4,yy=5+Math.sin(t*6+j)*8;glow(c,xx,yy,12,'#ff7735',.7);P([[xx-7,yy],[xx,yy-9],[xx+4,yy+4]],'#ffb14c',null)}}else if(frost){for(let j=0;j<4;j++){let xx=-B-12-j*7,yy=5+Math.sin(t*3+j)*10;gem(xx,yy,3,9)}}else{for(let j=0;j<3;j++){let a=t*.6+j*TAU/3,xx=Math.cos(a)*(B+24),yy=Math.sin(a)*34;P([[xx-8,yy-4],[xx,yy-10],[xx+9,yy-3],[xx+5,yy+7],[xx-5,yy+8]],'#69785d');gem(xx,yy-3,4,6)}}circle(c,0,-5,B+27,light,1);for(let j=0;j<6;j++){let a=j*TAU/6-t*.4;gem(Math.cos(a)*(B+27),-5+Math.sin(a)*(B+27),2,4)}c.restore()}
 c.restore()}
 function doorPair(c,t){const advance=ease(span(t,4.35,6.1)),charge=ease(span(t,.25,1.25)),cast=ease(span(t,1.25,1.65)),fade=1-ease(span(t,1.8,2.2));const hx=120+advance*170,dx=166+advance*165+Math.sin(Math.PI*cast)*15,dy=206-22*cast+advance*18;
 c.save();c.globalAlpha=1-.65*ease(span(t,5.65,6.35));wizard(c,hx,285,t,charge*fade,advance>0&&advance<1);ally(c,dx+config.growth*3,dy-config.growth*5,t,charge*fade);c.restore();
