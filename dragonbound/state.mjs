@@ -6,8 +6,8 @@ export const fresh=()=>({version:1,name:'Explorer',dragon:'Ember',xp:0,coins:0,c
 export const record=()=>({attempted:0,first:0,independent:0,incorrect:0,hints:0,errors:{},contexts:[],last:'',difficulty:1});
 export function rank(s){
  if(!s?.attempted)return 'Not assessed';
- if(s.independent>=7&&s.contexts.length>=2&&s.first/s.attempted>=.85)return 'Mastered';
- if(s.independent>=3&&s.first/s.attempted>=.7)return 'Proficient';
+ if(s.independent>=7&&s.contexts.length>=2&&s.independent/s.attempted>=.85)return 'Mastered';
+ if(s.independent>=3&&s.independent/s.attempted>=.7)return 'Proficient';
  return s.independent>=1?'Developing':'Emerging';
 }
 export function observe(state,ids,{first,ok,hint,independent,tag,context,difficulty=1}){
@@ -22,8 +22,9 @@ export function newRun(s,dungeon='tower'){
 export const rarities=['Common','Uncommon','Rare','Epic','Legendary','Mythical'];
 export function claim(s){
  const r=s.run;if(!r||!r.cleared||r.step!==7||s.history.some(h=>h.id===r.id))return false;
- const n=s.history.length,quality=r.quality??{clean:0,errors:0,hints:0,hard:0},rarity=rarities[Math.max(0,Math.min(5,1+Math.floor(quality.clean/3)+Math.floor(quality.hard/3)-Math.floor((quality.errors+quality.hints)/3)))];
- s.history.push({id:r.id,dungeon:r.dungeon,hardMode:!!r.hardMode,date:new Date().toISOString(),rarity,mastery:mastery(quality)});const reward={xp:Math.max(40,80+quality.clean*8+quality.hard*5-quality.hints*8-quality.errors*3),coins:Math.max(5,20+quality.clean*2-quality.hints*3-quality.errors),crystals:Math.max(1,rarities.indexOf(rarity))};Object.assign(s.history.at(-1),{reward});s.xp+=reward.xp;s.coins+=reward.coins;s.crystals+=reward.crystals;
+ const ledger=Object.values(r.ledger||{});
+ const quality=ledger.length?{clean:ledger.filter(e=>e.perfect).length,hard:ledger.filter(e=>e.perfect&&(r.hardMode||e.level>=3)).length,errors:(s.assessments||[]).filter(a=>a.run===r.id&&!a.ok).length,hints:(s.assessments||[]).filter(a=>a.run===r.id).reduce((n,a)=>n+a.hints+a.demos,0)}:r.quality??{clean:0,errors:0,hints:0,hard:0},rarity=rarities[Math.max(0,Math.min(5,1+Math.floor(quality.clean/3)+Math.floor(quality.hard/3)-Math.floor((quality.errors+quality.hints)/3)))];
+ s.history.push({id:r.id,dungeon:r.dungeon,hardMode:!!r.hardMode,date:new Date().toISOString(),rarity,mastery:mastery(quality)});const reward={xp:Math.max(40,80+quality.clean*8+quality.hard*5-quality.hints*8-quality.errors*3),coins:Math.max(5,20+quality.clean*2-quality.hints*3-quality.errors),crystals:Math.max(1,rarities.indexOf(rarity))};if(ledger.length){reward.xp=ledger.reduce((n,e)=>n+e.xp,0);reward.coins=ledger.reduce((n,e)=>n+e.coins,0)}Object.assign(s.history.at(-1),{reward,...(ledger.length?{ledger:r.ledger}:{})});s.xp+=reward.xp;s.coins+=reward.coins;s.crystals+=reward.crystals;
  if(!s.eggs.includes('Minute Wyrm'))s.eggs.push('Minute Wyrm');
  const item=rarity+' · '+relics[r.dungeon][0];
  s.history.at(-1).item=item; s.history.at(-1).ability=relics[r.dungeon][1];
@@ -41,6 +42,21 @@ export function validate(s){
  !obj(s.skills)||!Object.entries(s.skills).every(([k,v])=>skills[k]&&obj(v)&&[v.attempted,v.first,v.independent,v.incorrect,v.hints,v.difficulty].every(ints)&&str(v.last)&&arr(v.contexts,str)&&obj(v.errors)&&Object.values(v.errors).every(ints)))throw Error('This file does not contain a supported Dragonbound save.');
  const r=s.run;if(r!==null&&(!obj(r)||!str(r.id)||!Object.hasOwn(dungeons,r.dungeon)||!ints(r.step)||r.step>7||!ints(r.gate)||r.gate>=1440||!ints(r.hints)||!ints(r.tries)||typeof r.cleared!=='boolean'||typeof r.assist!=='boolean'||!str(r.started)||!arr(r.clues,str)||!obj(r.draft)))throw Error('The saved expedition is incomplete.');
  if(r){
+   if(r.set!==undefined){
+    const t=r.set,rule={F:[5,4],I:[3,2],A:[1,1],B:[1,1]}[t?.type];
+    if(!obj(t)||!rule||!(t.key===r.dungeon||(r.dungeon==='tower'&&t.key==='tutorial'))||
+     !ints(t.skill)||!skills[t.skill]||!ints(t.level)||t.level<1||t.level>5||
+     !arr(t.seeds,seed=>ints(seed)&&seed<=4294967295)||t.seeds.length!==rule[0]||t.required!==rule[1]||
+     !ints(t.index)||t.index>=rule[0]||!['question','feedback','result'].includes(t.phase)||
+     ![t.hints,t.demos].every(ints)||!arr(t.answers,a=>obj(a)&&typeof a.ok==='boolean'&&typeof a.independent==='boolean'&&
+      typeof a.developer==='boolean'&&[a.hints,a.demos].every(ints)&&obj(a.response)&&str(a.date))||
+     t.answers.length!==t.index+(t.phase==='question'?0:1)||
+     (t.phase==='result'&&t.answers.length!==rule[0])||
+     r.cleared!==(t.phase==='result'&&t.answers.filter(a=>a.ok).length>=t.required))
+      throw Error('The saved question set is incomplete.');
+   }
+   if(r.ledger!==undefined&&(!obj(r.ledger)||!Object.entries(r.ledger).every(([i,v])=>/^[0-7]$/.test(i)&&obj(v)&&ints(v.xp)&&ints(v.coins))))throw Error('Invalid pending chest rewards.');
+   if(r.previousSets!==undefined&&(!obj(r.previousSets)||!Object.values(r.previousSets).every(v=>arr(v,x=>typeof x==='string'))))throw Error('Invalid recent questions.');
    if(r.reviewId!==undefined&&(!ints(r.reviewId)||r.reviewId>=skills.length))throw Error('Unknown commission in save.');
    if(r.variant!==undefined&&!ints(r.variant))throw Error('Invalid practice variation.');
    const choices=['Charge','Lift','Rescue','Exit'];

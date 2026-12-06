@@ -7,6 +7,7 @@ export function clock(canvas,initial,{editable=false,labels=false,onChange=()=>{
  function draw(){c.clearRect(0,0,size,size);for(const [r,col] of [[116,'#5d5140'],[112,'#d1aa65'],[107,alternate?'#24384d':'#253d3c']]){c.beginPath();c.arc(mid,mid,r,0,Math.PI*2);c.fillStyle=col;c.fill()}
  for(let i=0;i<60;i++)stroke(i*6,i%5?99:93,103,i%5?'#91a497':'#ead8a6',i%5?1.5:3);
  
+ if(labels){c.fillStyle='#ead8a6';c.textAlign='center';c.textBaseline='middle';c.font='15px sans-serif';for(let i=1;i<=12;i++)c.fillText(String(i),...point(i*30,80))}
  const {hour,minute}=angles(t);stroke(hour,-5,48,'#f3bd70',8);stroke(minute,-9,89,'#a0e1d7',4);
  c.beginPath();c.arc(mid,mid,6,0,7);c.fillStyle='#e5c286';c.fill();
  if(editable)canvas.setAttribute('aria-label','Set bell, '+time(t).split(' ')[0]+'. Arrow keys change minutes. Page keys change hours.');

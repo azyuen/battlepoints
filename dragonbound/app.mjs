@@ -4,7 +4,7 @@ const devAllowed=()=>state.name==='Arkon_Den';
 import {reasoning} from './reasoning.mjs';
 import {relicFor,abilities,relics} from './loot.mjs';
 import {playback,shotContext,preview} from './cinema.mjs';
-import {setbacks} from './choreography.mjs';
+import {openSet,question,assist,submit,advance,result,retry} from './mastery.mjs';
 import {atlas,islands,portrait} from './art.mjs';
 import {clock} from './clock.mjs';
 import {dragons,realms,skills,tower,matches,errorTag,planFeedback} from './content.mjs';
@@ -19,15 +19,17 @@ const $=q=>document.querySelector(q), app=$('#app'), modal=$('#modal');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iconPaths={atlas:'M2 5l6-2 6 2 6-2v14l-6 2-6-2-6 2z M8 3v14m6-12v14',journal:'M3 3h13l3 3v13H3z M7 7h7M7 11h8M7 15h5',collection:'M11 2l8 5v9l-8 5-8-5V7z M3 7l8 5 8-5m-8 5v9',pack:'M5 7h12l2 12H3z M8 7V5a3 3 0 016 0v2',tower:'M4 3h3v3h3V3h3v3h3V3h3v6l-2 2v9H6v-9L4 9z'};
 const icon=n=>'<svg class="icon" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="'+iconPaths[n]+'"/></svg>';
-let state=fresh(),loadIssue='',storageOK=true;
-try{const raw=localStorage.getItem(KEY);if(raw)state=validate(JSON.parse(raw))}catch{loadIssue='Saved data could not be loaded. Import a backup from Player profile.';storageOK=false}
+let state=fresh(),loadIssue='',storageOK=true,lastSaved=null;
+try{const raw=lastSaved=localStorage.getItem(KEY);if(raw)state=validate(JSON.parse(raw))}catch{loadIssue='Saved data could not be loaded. Import a backup from Player profile.';storageOK=false}
 let page='atlas',film=null,feedback='',review=null,viewClock=null,activeSince=0,noticeTimer=0;
 const run=()=>state.run;
 const book={tower,observatory};
 const rooms=()=>{const r=run();if(r.seed===undefined&&book[r.dungeon])return book[r.dungeon](r,state);if(r.dungeon==='tower'&&!state.history.length&&!r.hardMode)return tower(r);return expedition(r.hardMode?{...r,seed:((r.seed||0)+(r.revision||0)*104729)>>>0}:r);};
 const level=()=>1+Math.floor(state.xp/100);
 const stage=()=>state.xp>=360?'Ancient dragon':state.xp>=120?'Drake':'Hatchling';
-function save(){if(!storageOK)return;try{localStorage.setItem(KEY,JSON.stringify(state))}catch{notify('Device storage unavailable. Export a backup from Player profile.')}}
+function save(){if(!storageOK)return;try{if(localStorage.getItem(KEY)!==lastSaved){storageOK=false;location.reload();return}
+ const next=JSON.stringify(state);if(next!==lastSaved){localStorage.setItem(KEY,next);lastSaved=next}}catch{notify('Device storage unavailable. Export a backup from Player profile.')}}
+window.addEventListener('storage',event=>{if(event.key===KEY&&event.newValue!==lastSaved){storageOK=false;location.reload()}});
 function notify(s){$('#notice').textContent=s;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#notice').textContent='',4000)}
 function tally(){if(activeSince){let ms=Date.now()-activeSince;state.seconds+=Math.floor(ms/1000);activeSince+=Math.floor(ms/1000)*1000;save()}}
 document.addEventListener('visibilitychange',()=>{tally();activeSince=!document.hidden&&page==='game'?Date.now():0});window.addEventListener('pagehide',tally);setInterval(tally,15000);
@@ -69,7 +71,7 @@ function download(name,obj){const a=document.createElement('a'),url=URL.createOb
 function learningReport(){
  const groups=[['Time and calendar',[0,1,2,3,4,5,8,16,17,18,19]],['Measurement and geometry',[6,7,9,10,11,15]],['Number and reasoning',[12,13,14,20]],['Fractions',[21,22,23,24,25,26,27,28,29,30,31,32,33,34,35]]];
  const rows=skills.map((skill,i)=>{const v=state.skills[i]||record();return {id:i,skill,estimate:rank(v),attempted:v.attempted,first:v.first,independent:v.independent,hints:v.hints,incorrect:v.incorrect,difficulty:v.difficulty||1,contexts:v.contexts||[],errors:v.errors||{},last:v.last||null,independentRate:v.attempted?Math.round(100*v.independent/v.attempted):null}});
- return {generated:new Date().toISOString(),scope:'Informal in-game evidence; not a curriculum year-level assessment',rows,groups:groups.map(([name,ids])=>({name,ids})),recommended:priorities(state).slice(0,5).map(i=>skills[i]),history:state.history,seconds:state.seconds,parentPriorities:state.priority.map(i=>skills[i])};
+ return {generated:new Date().toISOString(),scope:'Informal in-game evidence; not a curriculum year-level assessment',rows,groups:groups.map(([name,ids])=>({name,ids})),recommended:priorities(state).slice(0,5).map(i=>skills[i]),assessments:state.assessments||[],encounters:state.encounters||[],history:state.history,seconds:state.seconds,parentPriorities:state.priority.map(i=>skills[i])};
 }
 function evidencePanel(){
  const report=learningReport(),rows=report.rows,assessed=rows.filter(v=>v.attempted),total=assessed.reduce((n,v)=>n+v.attempted,0),ind=assessed.reduce((n,v)=>n+v.independent,0);
@@ -83,63 +85,52 @@ function render(){document.body.classList.toggle('playing',page==='game');docume
  if(page==='atlas')mapPage();else if(page==='realm'||page==='frostveil')realmPage();else if(page==='game')game();else if(page==='parent')parent();else if(page==='profile')profile();else if(page==='collection')collection();else if(page==='pack')pack();else app.innerHTML=heading('Field notes','Journal')+'<div class="panel pad">'+journal()+'</div>';drawPortraits();if(loadIssue)notify(loadIssue)}
 function numberLine({start,end,ticks,mark}){
  const x=i=>20+240*i/ticks;
- return '<svg viewBox="0 0 280 54" role="img" aria-label="Banks at '+start+' and '+end+' strides. Mark at tick '+mark+' after the left bank, across '+ticks+' equal gaps." style="width:min(100%,360px)"><path d="M20 24h240" stroke="#9acabf"/>'+Array.from({length:ticks+1},(_,i)=>'<path d="M'+x(i)+' 18v12" stroke="#9acabf"/>').join('')+'<circle cx="'+x(mark)+'" cy="24" r="5" fill="#ffd38e"/><g fill="#ddebe6" text-anchor="middle" font-size="12"><text x="20" y="46">'+start+'</text><text x="260" y="46">'+end+'</text></g></svg>';
+ return '<svg viewBox="0 0 280 54" role="img" aria-label="Endpoints at '+start+' and '+end+'. Mark at tick '+mark+' after the left bank, across '+ticks+' equal gaps." style="width:min(100%,360px)"><path d="M20 24h240" stroke="#9acabf"/>'+Array.from({length:ticks+1},(_,i)=>'<path d="M'+x(i)+' 18v12" stroke="#9acabf"/>').join('')+'<circle cx="'+x(mark)+'" cy="24" r="5" fill="#ffd38e"/><g fill="#ddebe6" text-anchor="middle" font-size="12"><text x="20" y="46">'+start+'</text><text x="260" y="46">'+end+'</text></g></svg>';
 }
 function fields(q,d){return q.fields.map((f,i)=>{if(f.type==='scale')return '<label class="field chart">Rail position · 0 to 50 m<input type="range" min="0" max="50" step="5" data-field="'+i+'" value="'+esc(d[i]??0)+'"><div class="meter"></div><output id="railvalue">'+esc(d[i]??0)+' m</output></label>';
  if(f.type==='dial')return '<div style="width:100%"><canvas class="dial" id="setter"></canvas><div class="dialpad">'+[-60,-1,1,60].map(v=>button((v>0?'+':'−')+(Math.abs(v)===60?'1 hour':'1 min'),'tick'+v)).join('')+'</div><p class="sm" style="text-align:center">'+esc(f.label)+' · drag a hand or tap a control</p></div>';
- return '<label class="field">'+esc(f.label)+(f.unit?' ('+f.unit+')':'')+(f.type==='select'?'<select data-field="'+i+'"><option value="">Choose…</option>'+f.options.map(v=>'<option '+(v===d[i]?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>':'<input data-field="'+i+'" autocomplete="off" inputmode="'+(['time','fraction'].includes(f.type)?'text':'decimal')+'" placeholder="'+(f.type==='time'?'h:mm':f.type==='fraction'?'e.g. 3/4':'Enter number')+'" value="'+esc(d[i])+'">')+'</label>'}).join('')}
+ return '<label class="field">'+esc(f.label)+(f.unit?' ('+f.unit+')':'')+(f.type==='select'?'<select data-field="'+i+'"><option value="">Choose…</option>'+f.options.map(v=>'<option '+(v===d[i]?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>':'<input data-field="'+i+'" autocomplete="off" inputmode="'+(['time','formattedTime','fraction'].includes(f.type)?'text':'decimal')+'" placeholder="'+(f.type==='formattedTime'?f.label:f.type==='time'?'h:mm':f.type==='fraction'?'e.g. 3/4':'Enter number')+'" value="'+esc(d[i])+'">')+'</label>'}).join('')}
 function planner(d){const order=d.order||[];return '<div class="chart"><b>Rescue sequence</b><div class="order">'+actions.map(a=>button((order.includes(a)?(order.indexOf(a)+1)+'. ':'')+a,'order'+a)).join('')+'</div><small>Tap actions in order. Tap a chosen action to remove it.</small><div class="fields">'+[['lift',lifts],['route',routes]].map(([key,obj])=>'<label class="field">'+key+'<select data-plan="'+key+'"><option value="">Choose…</option>'+Object.keys(obj).map(n=>'<option '+(d[key]===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>').join('')+'</div></div>'}
 function routeChart(){return '<div class="chart"><svg class="routepic" viewBox="0 0 300 65" aria-label="Three paths from cage to exit"><g fill="none" stroke-width="3"><path stroke="#85ccc4" d="M10 33L55 9H240L290 33"/><path stroke="#d9be7d" d="M10 33H290"/><path stroke="#aa97ba" d="M10 33L55 58H240L290 33"/></g>'+['Aqueduct','Causeway','Gallery'].map((n,i)=>'<g><rect x="108" y="'+(i*24+1)+'" width="84" height="15" fill="#19292b"/><text x="150" y="'+(i*24+12)+'" fill="#ebe7d1" font-size="11" text-anchor="middle">'+n+'</text></g>').join('')+'</svg>'+Object.entries(routes).map(([n,v])=>'<div>'+n+' · '+v.length+' m · '+v.speed+' m/min · stop '+v.delay+' min</div>').join('')+'</div>'}
-function current(){const r=run(),base=rooms()[r.step];return r.reviewId!==undefined?{...(r.reviewId>=21?fractionPuzzle:r.engineVersion>=3?reasoning:adaptive)(r.reviewId,r.variant||0,r.reviewLevel||1),name:r.reviewId>=21?'The Prism Beacon':'The Watchmaker’s Beacon',skill:[r.reviewId],scene:'charge'}:base}
+function baseRoom(){const r=run(),base=rooms()[r.step];return r.reviewId!==undefined?{...(r.reviewId>=21?fractionPuzzle:r.engineVersion>=3?reasoning:adaptive)(r.reviewId,r.variant||0,r.reviewLevel||1),name:r.reviewId>=21?'The Prism Beacon':'The Watchmaker’s Beacon',skill:[r.reviewId],scene:'charge'}:base}
+function current(){return question(run(),baseRoom())}
+function runes(t){
+ const frost=!!frostDungeons[run().dungeon],noun=frost?'crystals':'runes';
+ return '<div class="runes '+(frost?'frost':'brass')+'"><b>Question '+(t.index+1)+' of '+t.seeds.length+' · Charge '+t.required+' '+noun+'</b><span aria-hidden="true">'+t.seeds.map((_,i)=>{const a=t.answers[i];return '<i class="'+(!a?'dormant':a.ok?'lit':'cracked')+'">'+(!a?'◇':a.ok?'◆':'×')+'</i>'}).join('')+'</span></div>';
+}
 function game(){
  const r=run();if(!r){go('atlas');return}if(!activeSince&&!document.hidden)activeSince=Date.now();
- const q=current(),d=r.draft;
- app.innerHTML='<div class="game"><div class="playbar">'+button('☰ Atlas','pause','link')+'<span>'+dungeons[r.dungeon].title+(r.hardMode?' · HARD':'')+'</span>'+button('Journal','notes','link')+button('Quit','quit','link')+'</div><section class="panel"><div class="hero"><div class="spread hud"><span>♥ ♥ ♥ &nbsp; LV '+level()+' · '+state.dragon+'</span><span>'+state.xp+' XP &nbsp; ◈ '+state.crystals+'</span></div><canvas class="scenery" aria-label="'+esc(q.name)+' dungeon scene"></canvas><div class="rail">'+Array.from({length:8},(_,i)=>'<b class="'+(i<=r.step?'done':'')+'"></b>').join('')+'</div></div><div class="room"><div class="spread"><span class="kicker">'+(r.reviewId!==undefined?'Watchmaker commission':r.step===7?'Final challenge':'Encounter '+(r.step+1)+' / 7')+'</span></div><h2>'+q.name+'</h2><p>'+q.story+'</p>'+
+ const t=openSet(state,baseRoom());save();const q=current(),d=r.draft;
+ app.innerHTML='<div class="game"><div class="playbar">'+button('☰ Atlas','pause','link')+'<span>'+dungeons[r.dungeon].title+(r.hardMode?' · HARD':'')+'</span>'+button('Journal','notes','link')+button('Quit','quit','link')+'</div><section class="panel"><div class="hero"><div class="spread hud"><span>♥ ♥ ♥ &nbsp; LV '+level()+' · '+state.dragon+'</span><span>'+state.xp+' XP &nbsp; ◈ '+state.crystals+'</span></div><canvas class="scenery" aria-label="'+esc(q.name)+' dungeon scene"></canvas><div class="rail">'+Array.from({length:8},(_,i)=>'<b class="'+(i<=r.step?'done':'')+'"></b>').join('')+'</div></div><div class="room"><div class="spread"><span class="kicker">'+(r.reviewId!==undefined?'Watchmaker commission':r.step===7?'Final challenge':'Encounter '+(r.step+1)+' / 7')+'</span></div>'+(t?runes(t):'')+'<h2>'+q.name+'</h2><p>'+q.story+'</p>'+
  (q.clock!==undefined?'<canvas id="reader" class="dial" role="img" aria-label="Analogue clock with short gold hour hand and long teal minute hand"></canvas>':'')+
  (q.scale!==undefined?'<div class="chart"><div style="margin-left:'+q.scale*10+'%">▼</div><div class="meter"></div><div class="spread"><span>0 m</span><span>50 m</span></div></div>':'')+
  (q.line?numberLine(q.line):'')+(q.given?'<div class="fraction-strip" role="img" aria-label="'+q.given.n+' of '+q.given.d+' equal panes glow">'+Array.from({length:q.given.d},(_,i)=>'<i class="'+(i<q.given.n?'lit':'')+'"></i>').join('')+'</div>':'')+(q.routes?routeChart():'')+(q.plan?planner(d):'')+'<div class="fields">'+fields(q,d)+'</div><div id="feedback" aria-live="polite">'+(feedback?'<div class="feedback">'+esc(feedback)+'</div>':'')+'</div><div class="actions">'+
- (developerMode&&devAllowed()?button('DEV: Fill answer','dev-fill'):'')+button(q.plan?'Launch rescue →':'Activate →','answer','primary')+button('Hint (−3 reward coins)','hint')+(state.xp>=120&&q.clock!==undefined?button('Time echo','echo'):'')+(r.tries>=2||r.hints>=2?button('Show demonstration','demo'):'')+(r.assist&&r.reviewId!==undefined?button('Finish guided practice','guided'):'')+'</div></div></section></div>';
- if(q.clock!==undefined)clock($('#reader'),q.clock,{labels:!['Mastered','Proficient'].includes(rank(state.skills[q.skill[0]])),alternate:state.history.length>0});
- q.fields.forEach((f,i)=>{if(f.type==='dial'){const start=d[i]??(q.skill.includes(3)?170:0);viewClock=clock($('#setter'),start,{editable:true,onChange:v=>{d[i]=v;save()}});d[i]=start}});
+ (developerMode&&devAllowed()?button('DEV: Fill answer','dev-fill'):'')+button(q.plan?'Launch rescue →':'Activate →','answer','primary')+button('Hint (−3 reward coins)','hint')+(state.xp>=120&&q.clock!==undefined?button('Time echo','echo'):'')+button('Show demonstration','demo')+'</div></div></section></div>';
+ if(q.clock!==undefined)clock($('#reader'),q.clock,{labels:q.clockLabels??true,alternate:!!q.clockFace});
+ q.fields.forEach((f,i)=>{if(f.type==='dial'){const start=d[i]??(q.skill.includes(3)?170:0);viewClock=clock($('#setter'),start,{editable:true,onChange:v=>{d[i]=v;save()}});if(d[i]===undefined){d[i]=start;save()}}});
  document.querySelectorAll('[data-field]').forEach(e=>{e.oninput=e.onchange=()=>{d[e.dataset.field]=e.value;if(e.type==='range')$('#railvalue').textContent=e.value+' m';save()};e.onkeydown=k=>{if(k.key==='Enter')answer()}});
  document.querySelectorAll('[data-plan]').forEach(e=>e.onchange=()=>{d[e.dataset.plan]=e.value;save()});
  showScene(q);
- if(r.cleared)readyAnimation();
+ if(t?.phase==='feedback'){
+  const a=t.answers[t.index],answers=q.fields.map(f=>f.label+' · '+(['time','dial'].includes(f.type)?time(f.value).split(f.type==='dial'?' ':'|')[0]:f.value)+(f.unit?' '+f.unit:'')).join(' / ');
+  $('.room').innerHTML=runes(t)+'<div role="status" class="verdict '+(a.ok?'charged':'broken')+'"><h2>'+(a.ok?'◆ Charged!':frostDungeons[r.dungeon]?'✧ Crystal cracked':'✧ Rune extinguished')+'</h2><p>'+esc(a.ok?answers:q.guide+' '+answers)+'</p></div>'+button(t.index+1===t.seeds.length?'See result →':'Next question →','next-question','primary');
+ }else if(t?.phase==='result'||r.cleared)readyAnimation();
 }
 function msg(s){feedback=s;const node=$('#feedback');if(node)node.innerHTML='<div class="feedback">'+esc(s)+'</div>'}
-function log(q,ok,tag,hint=false){let r=run();if(r.devFilled)return;const quality=r.quality??={clean:0,errors:0,hints:0,hard:0};if(hint)quality.hints++;else if(!ok)quality.errors++;else if(!r.tries&&!r.hints&&!r.assist){if(r.reviewId===undefined)quality.clean++;if(r.reviewId===undefined&&(q.difficulty||r.reviewLevel||1)>=3)quality.hard++;}observe(state,q.skill,{first:!hint&&r.tries===0,ok,hint,independent:ok&&r.tries===0&&r.hints===0&&!r.assist,tag,context:(r.reviewId!==undefined?'beacon':r.dungeon)+'/'+q.name,difficulty:q.difficulty||r.reviewLevel||1})}
-function answer(){let r=run();if(!r||r.cleared)return;let q=current(),d=r.draft;
- if(q.fields.some((f,i)=>d[i]===undefined||String(d[i]).trim()==='')||(q.plan&&(!d.lift||!d.route||d.order?.length!==4))){msg('Complete each setting before activating the mechanism.');return}
- const bad=q.fields.findIndex((f,i)=>!matches(f,d[i]));
- const ok=q.validate?q.validate(d,d.order,d.lift,d.route):bad<0;
- let tag=bad>=0?errorTag(q.fields[bad],d[bad]):'Rescue order or route';
- log(q,ok,tag);r.tries++;save();
- if(ok){completeRoom();return}
- const context=shotContext(state,r,q);
- if(r.hardMode){
- const previous=r.step;r.step=Math.max(0,r.step-1);delete r.reviewId;r.revision=(r.revision||0)+1;r.clues=r.dungeon==='crown'?rooms().slice(0,r.step).map(q=>q.clue):[];r.quality??={clean:0,hard:0,hints:0,errors:0};r.quality.clean=Math.min(r.quality.clean,r.step);r.quality.hard=Math.min(r.quality.hard,r.quality.clean);resetRoom(r);feedback=previous?'Hard mode: you have been pushed back one encounter. A new puzzle awaits.':'Hard mode: a fresh entrance puzzle awaits.';save();playSetback(q,context);return;
- } if(r.reviewId!==undefined&&r.tries>=2){const guide=q.guide;r.variant=(r.variant||0)+1;resetRoom(r);feedback=guide+' Try a fresh setting.';save();playSetback(q,context);return}
- feedback='The mechanism holds. Check your setting and try again, or purchase a hint.';
- if(q.plan)feedback=planFeedback(d);
- if(q.visual?.kind==='spans'&&bad===0&&Number(d[0])<q.visual.count)feedback='Your spans leave a gap. The dragon waits on the ledge.';
- playSetback(q,context);
+function answer(){
+ const r=run();if(r?.set?.phase!=='question')return;
+ if(!submit(state,current())){msg('Complete each setting before activating the mechanism.');return}
+ feedback='';save();game();
 }
-function playSetback(q,context){
- $('.game').classList.add('setback');
- $('.room').innerHTML='<div role="status" class="feedback">'+esc(setbacks[context.id])+'</div><p>'+esc(feedback)+'</p>';
- showScene(q,'failure',game,context);
+function resetRoom(r){delete r.set;delete r.devFilled;r.tries=0;r.hints=0;r.assist=false;r.draft={};r.cleared=false}
+function readyAnimation(){
+ const r=run(),t=r.set;
+ if(!t){$('.room').innerHTML='<h2>Mechanism activated</h2>'+button('Watch animation →','watch','primary');return}
+ const v=result(t,r.hardMode),noun=frostDungeons[r.dungeon]?'crystals':'runes';
+ const title=v.perfect?'Perfect mastery':v.passed?'Mechanism activated':'Mechanism holds';
+ const reward=r.reviewId!==undefined?'Practice commission · no chest share':v.passed?v.xp+' XP · '+v.coins+' coins pending in chest':'No completion reward';
+ $('.room').innerHTML='<div class="set-result '+(v.perfect?'gold':'')+'" role="status"><div class="kicker">'+(v.passed?'Pass':'Encounter failed')+'</div><h2>'+title+'</h2>'+runes(t)+'<p><b>'+v.score+'/'+t.seeds.length+' '+noun+' charged</b> · Required '+t.required+'/'+t.seeds.length+'</p><p>'+v.independent+' independent · '+v.hints+' hints · '+v.demos+' demonstrations</p><p>'+(v.perfect?'Independent bonus · '+v.multiplier*100+'%':'Perfect bonus forfeited')+'<br>'+reward+'</p>'+(v.passed&&r.reviewId===undefined?'<p class="sm">Journal · '+esc(baseRoom().clue)+'</p>':'')+button(v.passed?'Watch animation →':r.hardMode&&r.step?'Return to previous encounter →':'Retry with fresh questions →',v.passed?'watch':'retry-set','primary')+'</div>';
 }
-function completeRoom(){
- let r=run(),base=rooms()[r.step];
- if(r.reviewId===undefined){
- if(!r.clues.includes(base.clue))r.clues.push(base.clue);
- const extra=!r.devFilled&&r.step<7&&(r.assist||r.tries>=2||([1,4].includes(r.step)&&(state.priority.length||state.history.length)));
- if(extra){let id=r.assist||r.tries>=2?base.skill[0]:priorities(state).filter(i=>frostDungeons[r.dungeon]?i>=21:i<21)[r.step===4?1:0];r.nextReview=id;r.variant=Math.floor(Math.random()*1000000);r.reviewLevel=Math.max(1,(state.skills[id]?.difficulty||1)-(r.tries>=2||r.assist?1:0));}
- }
- r.cleared=true;save();readyAnimation()
-}
-function resetRoom(r){delete r.devFilled;r.tries=0;r.hints=0;r.assist=false;r.draft={};r.cleared=false}
-function readyAnimation(){const r=run();if(!r||!r.cleared)return;const last=r.step===7;$('.room').innerHTML='<div class="correctstage" role="status"><div class="kicker">Correct answer</div><h2>✓ Well done!</h2><p>'+(last?'Your dragon is ready to open the treasure vault.':'Your dragon is ready to activate the mechanism.')+'</p>'+button('Watch animation →','watch','primary')+'</div>';}
 function transition(){const r=run();if(!r||!r.cleared||$('.game')?.classList.contains('animating'))return;$('.game').classList.add('animating');const q=current(),context=shotContext(state,r,q),last=r.step===7;
  $('.game').classList.toggle('victory',last);
  $('.room').innerHTML='<div class="kicker">'+esc(dungeons[r.dungeon].title)+'</div><h2 class="shot-caption">'+esc(context.title)+'</h2><p>'+esc(context.result)+'</p>'+button('Skip animation','skip');
@@ -149,19 +140,25 @@ function transition(){const r=run();if(!r||!r.cleared||$('.game')?.classList.con
  else{delete r.reviewId;r.step++;feedback=''}
  resetRoom(r);save();game();
  },context)}
-function demo(){const r=run(),q=current();r.assist=true;r.hints++;log(q,false,'',true);save();
+function demo(){const r=run(),q=current();if(!assist(r,'demo'))return;save();
  const answers=q.fields.map(f=>f.label+' · '+(f.type==='dial'?time(f.value).split(' ')[0]:f.type==='time'?time(f.value):f.value)+(f.unit?' '+f.unit:'')).join(' / ');
  popup('<div class="kicker">Watchmaker’s workbench</div><h2>Trace the mechanism</h2><p>'+q.guide+'</p>'+(q.clock!==undefined||q.fields[0].type==='dial'?'<canvas class="dial" id="teaching"></canvas>':'<div class="guide"><div class="meter"></div></div>')+'<p>'+esc(q.plan?'Lift on the first bell, charge upstairs, rescue, then take the causeway.':answers)+'</p>');if($('#teaching')){let goal=q.clock??q.fields[0].value,base=goal-mod(goal,60),dial=clock($('#teaching'),base,{labels:true});let n=0;const tick=()=>{if(!modal.open||!$('#teaching'))return;dial.set(base+Math.min(n++,goal-base));if(n<=goal-base)setTimeout(tick,40)};tick()}game()}
-function begin(kind='tower'){if(!unlocked(state,kind))return;if(run()&&run().dungeon!==kind)return;if(run()){go('game');return}popup('<div class="kicker">Before departure</div><h2>Choose your dragon</h2><p>'+ ('Explore '+dungeons[kind].title+'.')+' Choose a companion for the expedition.</p><label class="check"><input id="hard-mode" type="checkbox"> Hard mode — wrong answers send you back one encounter with a new puzzle.</label><div class="layers">'+Object.entries(dragons).map(([n,[species]])=>'<button class="companion" data-start="'+kind+'" data-dragon="'+n+'">'+face(n)+'<b>'+n+'</b> '+species+'</button>').join('')+'</div>')}
+function begin(kind='tower'){if(!unlocked(state,kind))return;if(run()&&run().dungeon!==kind)return;if(run()){go('game');return}popup('<div class="kicker">Before departure</div><h2>Choose your dragon</h2><p>'+ ('Explore '+dungeons[kind].title+'.')+' Choose a companion for the expedition.</p><label class="check"><input id="hard-mode" type="checkbox"> Hard mode — a failed set sends you back one encounter. Perfect independent sets earn double rewards.</label><div class="layers">'+Object.entries(dragons).map(([n,[species]])=>'<button class="companion" data-start="'+kind+'" data-dragon="'+n+'">'+face(n)+'<b>'+n+'</b> '+species+'</button>').join('')+'</div>')}
 document.addEventListener('click',e=>{
  let el=e.target.closest('button');if(!el)return;
  if(el.dataset.nav){go(el.dataset.nav);return}
  if(el.dataset.realm!==undefined){let i=+el.dataset.realm;if(i===0||i===2){go(i===2?'frostveil':'realm');return}popup('<div class="kicker">Realm '+(i+1)+' of 7</div><h2>'+realms[i][0]+'</h2><p>'+realms[i][1]+'</p>'+(i?'<p class="empty">The passage to this realm is sealed.</p>':button(run()?'Resume expedition':'The Frozen Clock Tower →','enter','primary')));return}
  if(el.dataset.start){if(run()||!unlocked(state,el.dataset.start))return;state.dragon=el.dataset.dragon;state.run=newRun(state,el.dataset.start);state.run.hardMode=!!$('#hard-mode')?.checked;save();modal.close();go('game');return}
  let a=el.dataset.act;if(!a)return;
- if(a.startsWith('dungeon-')){begin(a.slice(8))}else if(a==='continue'){go(run()?'game':'realm')}else if(a==='coast'){if(state.history.length&&(!run()||run().dungeon==='observatory'))begin('observatory')}else if(a==='enter'){modal.close();if(!run()||run().dungeon==='tower')begin()}else if(a==='quit'){if(run())popup('<h2>Abandon expedition?</h2><p>Current dungeon progress and unclaimed treasure will be lost. Your learning records and previously earned rewards are kept.</p>'+button('Abandon dungeon','confirm-quit','primary')+button('Keep playing','cancel-quit'));}else if(a==='cancel-quit'){modal.close()}else if(a==='confirm-quit'){const dest=frostDungeons[run()?.dungeon]?'frostveil':'realm';tally();state.run=null;save();modal.close();go(dest)}else if(a==='pause')go('atlas');else if(a==='notes')popup(journal());else if(a==='dev-toggle'&&devAllowed()){developerMode=!developerMode;render()}else if(a==='dev-fill'&&developerMode&&devAllowed()&&run()&&!run().cleared){const r=run(),q=current(),d={};q.fields.forEach((f,i)=>{d[i]=f.type==='time'?time(f.value):f.type==='dial'?mod(f.value,720):f.value});if(q.plan){const p=allPlans().find(p=>q.validate(d,p.order,p.lift,p.route));if(!p){msg('Developer fill: no valid rescue plan found.');return}Object.assign(d,{order:p.order,lift:p.lift,route:p.route})}r.draft=d;r.devFilled=true;r.assist=true;feedback='Developer answer filled. Submit to test progression.';save();game()}else if(a==='answer')answer();else if(a==='watch')transition();else if(a==='skip')film?.finish();
- else if(a==='hint'){const r=run(),q=current();r.hints++;log(q,false,'',true);save();feedback=r.hints===1?q.hint:q.guide;game()}
- else if(a==='echo'){let r=run(),q=current();r.hints++;log(q,false,'',true);save();const d=clock($('#reader'),q.clock-mod(q.clock,60),{labels:true});let t=q.clock-mod(q.clock,60);const el=$('#reader');function move(){if(!el.isConnected)return;d.set(t);if(t++<q.clock)setTimeout(move,48)}move();msg('Watch how the short hand travels as the minutes pass.')}else if(a==='demo')demo();else if(a==='guided'&&run()?.assist&&run()?.reviewId!==undefined){const r=run();r.variant=(r.variant||0)+1;resetRoom(r);save();game();}
+ if(a.startsWith('dungeon-')){begin(a.slice(8))}else if(a==='continue'){go(run()?'game':'realm')}else if(a==='coast'){if(state.history.length&&(!run()||run().dungeon==='observatory'))begin('observatory')}else if(a==='enter'){modal.close();if(!run()||run().dungeon==='tower')begin()}else if(a==='quit'){if(run())popup('<h2>Abandon expedition?</h2><p>Current dungeon progress and unclaimed treasure will be lost. Your learning records and previously earned rewards are kept.</p>'+button('Abandon dungeon','confirm-quit','primary')+button('Keep playing','cancel-quit'));}else if(a==='cancel-quit'){modal.close()}else if(a==='confirm-quit'){const dest=frostDungeons[run()?.dungeon]?'frostveil':'realm';tally();state.run=null;save();modal.close();go(dest)}else if(a==='pause')go('atlas');else if(a==='notes')popup(journal());else if(a==='dev-toggle'&&devAllowed()){developerMode=!developerMode;render()}else if(a==='dev-fill'&&developerMode&&devAllowed()&&run()&&!run().cleared){const r=run(),q=current(),d={};q.fields.forEach((f,i)=>{d[i]=f.type==='time'?time(f.value):f.type==='dial'?mod(f.value,720):f.value});if(q.plan){const p=allPlans().find(p=>q.validate(d,p.order,p.lift,p.route));if(!p){msg('Developer fill: no valid rescue plan found.');return}Object.assign(d,{order:p.order,lift:p.lift,route:p.route})}if(!assist(r,'developer'))return;r.draft=d;r.devFilled=true;feedback='Developer answer filled. Submit to test progression.';save();game()}else if(a==='answer')answer();else if(a==='next-question'){
+ const r=run();if(advance(state,baseRoom())){
+ if(r.cleared&&r.step<7&&r.reviewId===undefined&&[1,4].includes(r.step)&&(state.priority.length||state.history.length)&&!r.set.answers.some(v=>v.developer)){
+ const pool=priorities(state).filter(i=>frostDungeons[r.dungeon]?i>=21:i<21);r.nextReview=pool[r.step===4?1:0];
+ }
+ feedback='';save();game()}
+ }else if(a==='retry-set'){if(retry(run())){feedback='';save();game()}}else if(a==='watch')transition();else if(a==='skip')film?.finish();
+ else if(a==='hint'){const r=run(),q=current();if(!assist(r,'hint'))return;save();feedback=r.set.hints===1?q.hint:q.guide;game()}
+ else if(a==='echo'){let r=run(),q=current();if(!assist(r,'hint'))return;save();const d=clock($('#reader'),q.clock-mod(q.clock,60),{labels:true});let t=q.clock-mod(q.clock,60);const el=$('#reader');function move(){if(!el.isConnected)return;d.set(t);if(t++<q.clock)setTimeout(move,48)}move();msg('Watch how the short hand travels as the minutes pass.')}else if(a==='demo')demo();
  else if(a.startsWith('order')){const d=run().draft;let v=a.slice(5);d.order??=[];d.order=d.order.includes(v)?d.order.filter(x=>x!==v):[...d.order,v];save();game()}
  else if(a.startsWith('tick'))viewClock.set(viewClock.get()+Number(a.slice(4)));
  else if(a==='collection')go('collection');else if(a.startsWith('dragon-')){state.dragon=a.slice(7);save();render()}

@@ -8,6 +8,7 @@ export const stamp=(label,value)=>({type:'time',label,value});
 export const pick=(label,options,value)=>({type:'select',label,options,value});
 export const dial=(label,value)=>({type:'dial',label,value});
 export function matches(f,raw){
+ if(f.type==='formattedTime')return String(raw).trim().toLowerCase().replace(/\s/g,'')===f.value.replace(/\s/g,'');
  if(f.type==='fraction')return fractionMatches(f.value,raw);
   if(raw==null||String(raw).trim()==='')return false;
   if(f.type==='time')return readTime(raw,f.value%1440>=720?'pm':'am')===mod(f.value,1440);

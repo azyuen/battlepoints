@@ -1,0 +1,95 @@
+import {classification,generate} from './encounters.mjs';
+import {matches,errorTag} from './content.mjs';
+import {observe} from './state.mjs';
+
+export const rules={F:[5,4],I:[3,2],A:[1,1],B:[1,1]};
+const crownSkills=[21,21,21,25,25,12,12];
+const signature=q=>JSON.stringify([q.story,q.clock,q.given,q.line,q.fields.map(f=>f.value)]);
+const slot=r=>r.reviewId===undefined?String(r.step):r.step+'-review-'+r.reviewId;
+function make(r,set,seed,index,base){
+ const q=generate(set.key,r.step,set.skill,set.level,seed,index,base,r.reviewId!==undefined);
+ return {name:base.name,clue:base.clue,scene:base.scene,...q,skill:q.skill||(base.skill.length===1?[set.skill]:base.skill),difficulty:set.level};
+}
+export function openSet(s,base){
+ const r=s.run;
+ if(r.set||r.cleared)return r.set;
+ const key=r.dungeon==='tower'&&!s.history.length&&!r.hardMode?'tutorial':r.dungeon;
+ const skill=(key==='crown'&&r.reviewId===undefined?crownSkills[r.step]:undefined)??base.skill[0],level=s.skills[skill]?.difficulty||r.reviewLevel||1;
+ const type=classification(key,r.step,skill,level,r.reviewId!==undefined);
+ const [count,required]=rules[type],set={key,skill,level,type,required,seeds:[],answers:[],index:0,phase:'question',hints:0,demos:0,developer:false};
+ r.previousSets??={};r.ledger??={};
+ // Pre-upgrade cleared rooms retain a standard share of the pending chest.
+ for(let i=0;i<r.step;i++)r.ledger[i]??={xp:10,coins:3,legacy:true};
+ const prior=new Set(r.previousSets[slot(r)]||[]),used=new Set();
+ let seed=(Math.random()*4294967296)>>>0;
+ for(let i=0;i<count;i++){
+  let sig;
+  for(let j=0;j<3000;j++){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   sig=signature(make(r,set,seed,i,base));
+   if(!used.has(sig)&&(!prior.has(sig)||j>=500))break;
+   if(j===2999)throw Error('Question generator exhausted for '+key+' / '+skill);
+  }
+  set.seeds.push(seed);used.add(sig);
+ }
+ r.previousSets[slot(r)]=[...used];set.hints=r.hints||0;set.developer=!!r.devFilled;set.legacyAssist=!!(r.assist||r.tries);
+ r.set=set;return set;
+}
+export function question(r,base){const t=r.set;return t?make(r,t,t.seeds[t.index],t.index,base):base}
+export function assist(r,kind){
+ const t=r.set;if(t?.phase!=='question')return false;
+ if(kind==='developer')t.developer=true;
+ else if(kind==='demo')t.demos++;
+ else t.hints++;
+ return true;
+}
+export function result(t,hard){
+ const score=t.answers.filter(a=>a.ok).length,independent=t.answers.filter(a=>a.independent).length;
+ const hints=t.answers.reduce((n,a)=>n+a.hints,0),demos=t.answers.reduce((n,a)=>n+a.demos,0);
+ const passed=t.answers.length===t.seeds.length&&score>=t.required,perfect=passed&&independent===t.seeds.length;
+ const multiplier=perfect?(hard?2:1.5):passed?1:0;
+ return {score,independent,hints,demos,passed,perfect,multiplier,xp:passed?Math.max(1,10*multiplier-2*(hints+demos)):0,coins:passed?Math.max(0,4*multiplier-3*(hints+demos)):0};
+}
+export function submit(s,q){
+ const r=s.run,t=r?.set;
+ if(!t||t.phase!=='question'||t.answers.length!==t.index)return false;
+ const d=r.draft;
+ if(q.fields.some((_,i)=>!String(d[i]??'').trim())||q.plan&&(!d.route||!d.lift||d.order?.length!==4))return false;
+ const bad=q.fields.findIndex((f,i)=>!matches(f,d[i]));
+ const ok=q.validate?q.validate(d,d.order,d.lift,d.route):bad===-1;
+ const independent=ok&&!t.hints&&!t.demos&&!t.developer&&!t.legacyAssist;
+ const tag=ok?'':bad<0?'Rescue order or route':errorTag(q.fields[bad],d[bad]);
+ const a={ok,independent,hints:t.hints,demos:t.demos,developer:t.developer,response:structuredClone(d),tag,date:new Date().toISOString()};
+ t.answers.push(a);t.phase='feedback';
+ if(!a.developer){
+  const context=r.dungeon+'/'+q.name;
+  for(let i=0;i<a.hints+a.demos;i++)observe(s,q.skill,{hint:true,context});
+  observe(s,q.skill,{first:true,ok,independent,tag,context});
+  (s.assessments??=[]).push({...a,run:r.id,step:r.step,skills:q.skill,level:t.level,context,prompt:q.story,seed:t.seeds[t.index],question:t.index+1,type:t.type});
+ }
+ return true;
+}
+export function advance(s,base){
+ const r=s.run,t=r?.set;if(t?.phase!=='feedback')return false;
+ if(t.index<t.seeds.length-1){
+  t.index++;t.phase='question';t.hints=t.demos=0;t.developer=false;t.legacyAssist=false;r.draft={};delete r.devFilled;return true;
+ }
+ t.phase='result';const summary=result(t,r.hardMode);
+ if(!t.answers.some(a=>a.developer)){
+  (s.encounters??=[]).push({...summary,run:r.id,dungeon:r.dungeon,step:r.step,skill:t.skill,level:t.level,type:t.type,date:new Date().toISOString()});
+ }
+ if(summary.passed){
+  r.cleared=true;
+  if(r.reviewId===undefined){r.ledger[r.step]={...summary,level:t.level};r.clues[r.step]=base.clue;}
+ }
+ return true;
+}
+export function retry(r){
+ if(r.set?.phase!=='result'||r.cleared)return false;
+ if(r.hardMode){
+  r.step=Math.max(0,r.step-1);delete r.reviewId;delete r.nextReview;
+  r.clues.length=Math.min(r.step,r.clues.length);
+  for(const i of Object.keys(r.ledger))if(+i>=r.step)delete r.ledger[i];
+ }
+ delete r.set;r.draft={};r.hints=r.tries=0;r.assist=false;delete r.devFilled;return true;
+}

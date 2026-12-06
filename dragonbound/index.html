@@ -14,7 +14,7 @@
  }catch{}
  }
  const suffix=current.startsWith('__')?'':'?v='+current;
- const modules=['frost-art.mjs','fractions.mjs','adaptive.mjs', 'app.mjs', 'art.mjs', 'bosses.mjs', 'choreography.mjs', 'cinema.mjs', 'clock.mjs', 'companion.mjs', 'content.mjs', 'dungeons.mjs', 'guardian-art.mjs', 'loot.mjs', 'math.mjs', 'observatory.mjs', 'pixel.mjs', 'practice.mjs', 'reasoning.mjs', 'scenery.mjs', 'solution-art.mjs', 'state.mjs'];
+ const modules=['mastery.mjs','encounters.mjs','frost-art.mjs','fractions.mjs','adaptive.mjs', 'app.mjs', 'art.mjs', 'bosses.mjs', 'choreography.mjs', 'cinema.mjs', 'clock.mjs', 'companion.mjs', 'content.mjs', 'dungeons.mjs', 'guardian-art.mjs', 'loot.mjs', 'math.mjs', 'observatory.mjs', 'pixel.mjs', 'practice.mjs', 'reasoning.mjs', 'scenery.mjs', 'solution-art.mjs', 'state.mjs'];
  const imports=Object.fromEntries(modules.map(name=>['./'+name,'./'+name+suffix]));
  const map=document.createElement('script');map.type='importmap';map.textContent=JSON.stringify({imports});document.head.append(map);
  const css=document.createElement('link');css.rel='stylesheet';css.href='./style.css'+suffix;document.head.append(css);

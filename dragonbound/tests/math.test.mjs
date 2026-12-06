@@ -21,7 +21,7 @@ test('generated commissions and clock misconception detection',()=>{
 });
 test('independent skill records, parent priorities, export import, idempotent reward',()=>{
  let s=fresh();observe(s,[0],{ok:true,first:true,independent:true,context:'gate'});assert.equal(rank(s.skills[0]),'Developing');s.priority=[7];assert.equal(priorities(s)[0],7);
- s.run=newRun(s);assert.deepEqual(validate(JSON.parse(JSON.stringify(s))),s);assert.equal(claim(s),false);s.run.step=7;s.run.cleared=true;let completed=structuredClone(s.run);assert.ok(claim(s));s.run=completed;assert.equal(claim(s),false);assert.equal(s.xp,120);
+ s.run=newRun(s);assert.deepEqual(validate(JSON.parse(JSON.stringify(s))),s);assert.equal(claim(s),false);s.run.step=7;s.run.cleared=true;let completed=structuredClone(s.run);assert.ok(claim(s));s.run=completed;assert.equal(claim(s),false);assert.equal(s.xp,80);
  assert.throws(()=>validate({version:7}));assert.throws(()=>validate({...fresh(),skills:{0:{}}}));
 });
 import {sail,observatory} from '../observatory.mjs';

@@ -101,3 +101,10 @@ button{-webkit-tap-highlight-color:transparent;outline:none}
 .fraction-strip{display:flex;gap:2px;width:min(100%,310px);margin:16px 0;background:#17282f;padding:3px;border:1px solid #68828a}
 .fraction-strip i{flex:1;height:27px;background:#334650}
 .fraction-strip .lit{background:#abeadf;box-shadow:inset 0 3px #d6fff6}
+
+.runes{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin:.4rem 0;font-size:.85rem;color:#e1c186}
+.runes.frost{color:#a7dcea}.runes span{display:flex;gap:.3rem}.runes i{display:grid;place-items:center;width:1.25rem;height:1.25rem;font-style:normal;border:1px solid currentColor;border-radius:3px}
+.runes .dormant{color:#87958d}.runes .lit{background:#234d49;color:#c4ffe3}.runes .cracked{color:#ffab9d;background:#412c36}
+.set-result.gold{border-left:3px solid #ffda86;padding-left:1rem}.gold h2{color:#ffda86;text-shadow:0 0 12px #886025}
+.verdict.charged h2{color:#b5f3cd}.verdict.broken h2{color:#ffb2a2}.game .room button{min-height:44px}
+@media(prefers-reduced-motion:no-preference){.verdict h2,.gold h2{animation:rune-flash .35s ease-out}@keyframes rune-flash{from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:none}}}
