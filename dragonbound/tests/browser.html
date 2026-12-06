@@ -1,6 +1,9 @@
 <!doctype html><meta charset="utf-8"><title>Dragonbound mobile regression</title>
 <pre id="result">Starting…</pre><iframe width="390" height="844" title="Dragonbound"></iframe>
 <script type="module">
+import {fight,setInstrument} from './battle-driver.mjs';
+import {challenge,correct,spells} from '../spells.mjs';
+import {mountInstrument} from '../instruments.mjs';
 const frame=document.querySelector('iframe'),result=document.querySelector('#result'),key='dragonbound.atlas.v1';
 const doc=()=>frame.contentDocument,find=s=>doc().querySelector(s),state=()=>JSON.parse(frame.contentWindow.localStorage.getItem(key));
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -24,6 +27,7 @@ async function test(){
  for(const id of ['tower','observatory','foundry','citadel','skybridge','palace','grotto','glacier','lake','orchard','mirror','crown']){
   result.textContent='Playing '+id;start(id);
   for(let step=0;step<8;step++){
+   if(state().run.battle){fight(doc(),state);break}
    if(id==='tower'&&step===2){
     const dial=find('#setter');check(dial,'Interactive patrol clock');const before=state().run.draft[0];
     action('tick1');check(state().run.draft[0]===(before+1)%720,'Minute control');
@@ -41,7 +45,7 @@ async function test(){
   }
   check(!state().run&&state().history.at(-1).dungeon===id,'Chest claim '+id);click('#close');
  }
- check(state().assessments.length===1&&!state().encounters?.length,'Developer isolation');
+ check(state().assessments.filter(a=>a.type!=='spell').length===1&&!state().encounters?.length&&state().battles.length===6,'Developer isolation');
  check(state().history.length===12,'Duplicate chest');
  click('[data-nav=profile]');let backup;
  frame.contentWindow.URL.createObjectURL=blob=>{backup=blob;return 'about:blank'};
@@ -50,7 +54,12 @@ async function test(){
  const transfer=new frame.contentWindow.DataTransfer();transfer.items.add(file);
  find('#import').files=transfer.files;find('#import').dispatchEvent(new Event('change'));await wait('[data-act=restore]');action('restore');
  check(state().xp===JSON.parse(data).xp&&state().history.length===12,'Imported chest history');
- result.textContent='PASS · 12 dungeons, 96 cinematics, mobile entry, locked feedback, reloads, abandonment, developer isolation and chests.';
+ const lab=doc().createElement('div');lab.id='instrument';doc().body.replaceChildren(lab);
+ for(const key of Object.keys(spells))for(const level of [1,5])for(const i of [0,1,2,4]){
+  const q=challenge(key,77107+i,level,i);let value=structuredClone(q.initial);
+  mountInstrument(lab,q,value,v=>value=v);setInstrument(doc(),q);check(correct(q,value),'Instrument '+key+' '+q.kind);
+ }
+ result.textContent='PASS · 12 dungeons, six interactive boss victories, mobile entry, locked feedback, reloads, abandonment, developer isolation and chests.';
 }
 test().catch(e=>result.textContent='FAIL · '+e.stack);
 </script>

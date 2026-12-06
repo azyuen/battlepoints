@@ -108,3 +108,17 @@ button{-webkit-tap-highlight-color:transparent;outline:none}
 .set-result.gold{border-left:3px solid #ffda86;padding-left:1rem}.gold h2{color:#ffda86;text-shadow:0 0 12px #886025}
 .verdict.charged h2{color:#b5f3cd}.verdict.broken h2{color:#ffb2a2}.game .room button{min-height:44px}
 @media(prefers-reduced-motion:no-preference){.verdict h2,.gold h2{animation:rune-flash .35s ease-out}@keyframes rune-flash{from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:none}}}
+
+.battle{max-width:640px;margin:auto}.battle .playbar button,.battle button{min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.battle-hud{display:grid;grid-template-columns:1fr 1fr;gap:1rem;padding:.55rem .8rem;background:#19262d}.life{min-width:0;font-size:.79rem}.life span{display:flex;justify-content:space-between;gap:.3rem;color:#efdfbe}.life progress{width:100%;height:9px;accent-color:#7bd7ba}.life:last-child progress{accent-color:#d38a91}
+.battle-arena{width:100%;max-height:24svh;display:block;object-fit:contain;background:#17252f;image-rendering:pixelated}
+.spell-room{padding:.75rem 1rem max(.85rem,env(safe-area-inset-bottom))}.spell-room h2{margin:.4rem 0;font-size:1.25rem}.spell-room .target{font-size:1.03rem;line-height:1.35;margin:.5rem 0}
+.spell-caption,.adjust,.month,.seal-row,.spell-menu,.charge-runes{display:flex;align-items:center;justify-content:space-between;gap:.35rem;flex-wrap:wrap}.spell-caption span{font-size:.85rem;color:#bad3cb}.charge-runes{justify-content:flex-start;margin-top:.2rem}.charge-runes i{font-style:normal;font-size:1.25rem;color:#8eaaa9}.charge-runes .charged{color:#abffe0;text-shadow:0 0 7px #88dbc4}.charge-runes .cracked{color:#ffa595}
+#instrument{background:#152a34;border-radius:.5rem;margin:.4rem 0;padding:.45rem;color:#dce8df}.combat-clock{width:min(54vw,190px);margin:0 auto;display:block;touch-action:none}.adjust{justify-content:center}.adjust button{padding:.35rem .6rem}.spell-board{display:block;width:100%;max-height:25svh;touch-action:none;user-select:none}.spell-board text{fill:#d5ece6;font:11px system-ui}.axis{display:flex;align-items:center;gap:.5rem}.axis input{min-height:44px;min-width:0;flex:1;touch-action:none}.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:1px}.month-grid button{padding:0;min-width:0}.battle button[aria-pressed=true]{background:#385f65;color:white;box-shadow:inset 0 0 0 2px #a7e8da}.events,.flight-map{display:grid;gap:4px}.events button{touch-action:none}.seal-row{margin-top:.55rem}.debug-controls{margin-top:.8rem}.debug-controls button{margin:.15rem}.debug-controls output{overflow-wrap:anywhere}.battle-note,.tell{font-size:.92rem;line-height:1.4}.spell-menu{justify-content:flex-start}.battle button:focus-visible{outline:2px solid #a5dfcf;outline-offset:1px}
+.playing .game.battle>.panel{display:flex;flex-direction:column;align-items:stretch;overflow:hidden}
+.battle-hud,.battle-arena{flex:none}.battle-arena{height:min(21dvh,calc(100vw * .49))}
+.spell-room{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;width:100%;max-width:640px;margin:0 auto}
+@media(orientation:landscape) and (max-height:600px){
+ .playing .game.battle>.panel{display:grid;grid-template:'hud controls' auto 'arena controls' 1fr / 37% minmax(0,1fr)}
+ .battle-hud{grid-area:hud;display:block}.battle-arena{grid-area:arena;height:100%;max-height:none;align-self:center}.spell-room{grid-area:controls;height:100%}
+}

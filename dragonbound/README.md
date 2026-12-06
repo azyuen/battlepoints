@@ -1,6 +1,6 @@
 # Dragonbound — The Seven Realms
 
-A standalone, phone-first HTML adventure inside Battle Points. Explore the Realm Atlas, choose a dragon, and recover the time dragon in the Frozen Clock Tower. Finishing the tower opens the Tide Observatory. The remaining six realms are sealed.
+A standalone, phone-first HTML adventure inside Battle Points. Explore the Realm Atlas, choose a dragon, and recover the time dragon in the Frozen Clock Tower. Finishing the tower opens the Tide Observatory. Chronos and Frostveil each contain six dungeons.
 
 ## Play and deploy
 
@@ -14,13 +14,15 @@ Open `http://localhost:8000/dragonbound/`. No build step, account, API key, exte
 
 ## Player guide
 
-Tap Chronosia or Enter dungeon. The journal retains the facts discovered so far. Mistakes have no health or inventory cost. Tap the clock controls or drag a hand; arrow keys step minutes and Page Up/Down step hours. Afternoon and evening encounters accept 12-hour answers or explicit 24-hour times. Units appear beside the controls. All challenges are untimed.
+Choose a realm and dungeon from the Atlas. Seven passages lead to the final chamber. Each Chronos guardian has a telegraphed attack and a spell weakness. Choose a spell, adjust each instrument and seal five runes. The fifth submission launches the attack. A perfect independent spell deals 60 damage and stuns a surviving boss. A normal-mode hint costs one pending boss coin and spends the critical bonus. Hard Mode closes the hint menu and adds retaliation damage for missed runes.
+
+Use the clock’s gold hour hand and long teal minute hand, or adjust one hour or minute at a time. The period selector crosses noon or midnight independently. Hard Mode and the Frozen Second spell offer countdowns once the relevant skill has at least four independent successes and 80% independent accuracy. Timer expiry is recorded separately from maths errors. The Palace has three forms and restores up to 10 player HP between them.
 
 Pause returns to the atlas. Resume expedition restores the encounter, settings and clues. Player Profile (top right) exports/imports a versioned JSON backup. Parent dashboard at the foot of the page shows subskill evidence, records play time, and accepts learning priorities for watchmaker commissions. Records stay in the current browser. Progress is shared among the three selectable companions.
 
 ### Rewards
 
-Every clear gives 120 XP, 30 coins and 3 crystals. The first clear gives a Minute Wyrm egg and lantern, evolves the starter into a Drake and unlocks Time echo. Time echo demonstrates a clock's motion and counts as a hint. The egg hatches at 240 XP. Ancient form appears at 360 XP. The first four clears unlock successive relics. Major chest tiers progress from Rare to Epic, Legendary and Mythical. Common and Uncommon are reserved for smaller future caches. All rewards are deterministic.
+Passage rewards accumulate in the dungeon ledger. A boss victory adds XP and coins based on accuracy, difficulty, breadth of skills and hints. Open the chest to collect once. Defeating the Timekeeper earns a Legendary chest and the permanent Temporal Rift ability. Battle simulations accessed through the Arkon_Den developer controls give no treasure or unlocks.
 
 ## Architecture
 
@@ -29,6 +31,8 @@ Every clear gives 120 XP, 30 coins and 3 crystals. The first clear gives a Minut
 | index.html, style.css, crest.svg | Application shell, responsive layout and locally drawn insignia |
 | app.mjs | Screen navigation, encounter controller, planner, journal, teaching flow and parent dashboard |
 | art.mjs | Seeded pixel atlas, dragon sprites, animated dungeon scenes and effects |
+| combat.mjs, spells.mjs | Boss turns, phases, seeds, validation, damage and combat evidence |
+| combat-view.mjs, instruments.mjs, combat-art.mjs | Combat screen, touch controls, health, telegraphs and spell choreography |
 | clock.mjs | Reusable clock display, hand dragging, keyboard controls and instructional drawing |
 | math.mjs | Clock arithmetic, route costs, bell schedules and exhaustive tower plan evaluation |
 | content.mjs | Skill and realm catalogues, field definitions, validation and tower encounters |

@@ -100,3 +100,13 @@ export function bossShot(c,s){
  if(failed){h.x-=s.back*19;h.pose='land'}
  return h;
 }
+
+export function combatGuardian(c,id,phase,frame){
+ if(id!=='palace'){cast[id](c,frame);return}
+ const {t,p}=frame;
+ const armour=[['#241b29','#5b363a','#a36c3d','#e4ae5c','#fff0b0','#ffc76d'],['#172940','#364573','#6776ad','#9ce0ec','#d5ffff','#ffcddd'],['#181535','#403162','#7854a9','#c781cb','#f4bfff','#ffdf94']][phase];
+ if(phase===2){for(let i=0;i<18;i++){const a=i*.35+t*.3;sparkle(c,Math.cos(a)*42,34+Math.sin(a)*32,p[5])}}
+ tempest(c,{...frame,p:armour});
+ if(phase===0){gear(c,3,43,10,t,armour[5],armour[1]);dial(c,3,43,6,t*48,armour)}
+ else for(let i=0;i<7;i++)gem(c,-13+i*5,20+i*5,phase===1?7:4,armour[4],armour[2]);
+}
