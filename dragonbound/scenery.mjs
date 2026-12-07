@@ -98,7 +98,9 @@ function towerHall(c,pan,t){
  }
  towerBackdrop=el;
  }
- c.drawImage(towerBackdrop,0,0);
+ const offset=((pan%276)+276)%276;
+ c.drawImage(towerBackdrop,0,0,276,144,-offset,0,276,144);
+ c.drawImage(towerBackdrop,0,0,276,144,276-offset,0,276,144);
  c.save();for(let i=0;i<20;i++){const x=(i*73+t*(2+i%3))%256,y=(i*37+t*(3+i%4))%110;c.globalAlpha=.22+(i%4)*.12;rect(c,x,y,1,1,'#d2efff')}c.restore();
 }
 
