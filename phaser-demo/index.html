@@ -79,9 +79,11 @@ function runeTrail(c,x,y,X,Y,t,p,a,reduce){const b=bookProfile(),m=reduce?0:t;c.
  else if(['leaf','petal','shard','ember'].includes(b.effect)){poly(c,[[px-z,py],[px,py-z*2],[px+z,py],[px,py+z]],b.color)}
  else{line(c,px-z,py,px+z,py,b.color,1);line(c,px,py-z,px,py+z,b.color,1)}
  }c.restore()}
-function runeImpact(c,x,y,a,reduce){if(a<0||a>1.6)return;const b=bookProfile(),q=a/1.6,rad=10+q*(28+b.tier*12);c.save();c.globalAlpha=1-q;
- if(b.tier>=3||['sigil','gear','ring','vortex'].includes(b.effect)){seal(c,x,y,rad,reduce?0:a*2,b.color,1-q);if(b.tier>=4)circle(c,x,y,rad*.76,b.color,2);if(b.tier===5)seal(c,x,y,rad*1.25,reduce?0:-a*2,b.color,(1-q)*.6)}
- c.restore();sparks(c,x,y,a,6+b.tier*5,b.color,b.id*19,35+b.tier*12)}
+function runeImpact(c,x,y,a,reduce){const b=bookProfile(),duration=.65+b.tier*.24;if(a<0||a>duration)return;const q=a/duration; sparks(c,x,y,a,5+b.tier*8,b.color,b.id*19,25+b.tier*17);
+ if(b.tier>=3)ring(c,x,y,q,b.color,35+b.tier*13);
+ if(b.tier>=4&&a>.32){sparks(c,x,y,a-.32,12+b.tier*5,b.color,b.id*31,55+b.tier*12);ring(c,x,y,(a-.32)/duration,b.color,65+b.tier*10)}
+ if(b.tier===5&&a>.75){sparks(c,x,y,a-.75,32,b.color,b.id*41,130);ring(c,x,y,(a-.75)/duration,'#ffffff',125)}
+}
 const staffAtlas=new Image();staffAtlas.src='./staff-atlas.png?v=2';
  function drawStaff(c,p,gx=23,gy=-29){const k=config.staff,power=staffPower[k],color=staffColors[k],scale=.72,tipX=gx+10,tipY=gy-44;
  c.save();c.imageSmoothingEnabled=false;
@@ -285,16 +287,37 @@ function staffBeam(c,x,y,X,Y,t,progress,alpha,profile,reduce=false){
  const [ex,ey]=point(end,wave(end));c.globalAlpha=1;glow(c,ex,ey,9+power*5,col,alpha*.65);c.restore();
 }
 // One combined attack: charge -> synchronized beams -> damage and rune detonation.
+// Shared elemental motifs, selected by cover theme rather than generic stars.
+const runeFamilies=['arcane','void','nature','water','celestial','fire','ice','nature','celestial','solar','arcane','nature','thunder','fire','ice','water','void','celestial','time','nature','crystal','bone','nature','arcane','time','celestial','fire','ice','water','dragon','solar','shadow','nature','thunder','crystal','arcane','celestial','solar','shadow','void','dragon','ice','fire','earth','water','nature','celestial','solar','dragon','celestial'];
+function runeMotif(c,f,r,t,col,tier){
+ const L=(x,y,X,Y,w=1.7)=>line(c,x*r,y*r,X*r,Y*r,col,w),P=(pts,fill=null)=>poly(c,pts.map(([x,y])=>[x*r,y*r]),fill,col),C=(x,y,z,w=1.5)=>circle(c,x*r,y*r,z*r,col,w);
+ const arms=(n,fn)=>{for(let i=0;i<n;i++){c.save();c.rotate(i*TAU/n);fn(i);c.restore()}};
+ const curve=(pts,w=2)=>{c.beginPath();c.moveTo(pts[0][0]*r,pts[0][1]*r);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0]*r,pts[i][1]*r);c.strokeStyle=col;c.lineWidth=w;c.stroke()};
+ const spiral=(n,turn)=>arms(n,()=>{let p=[];for(let i=0;i<=30;i++){let u=i/30,k=u*turn,rr=.12+.78*u;p.push([Math.cos(k)*rr,Math.sin(k)*rr])}curve(p,2)});
+ switch(f){
+ case 'ice':arms(6,()=>{L(0,0,0,-.94,2);L(0,-.42,-.23,-.65);L(0,-.42,.23,-.65);if(tier>=2){L(0,-.69,-.16,-.84);L(0,-.69,.16,-.84)}if(tier>=4)P([[0,-.98],[.08,-.85],[0,-.72],[-.08,-.85]])});break;
+ case 'fire':arms(tier>=4?5:3,()=>{P([[0,-.94],[.25,-.62],[.32,-.28],[.12,-.08],[-.12,-.22],[-.22,-.49],[-.06,-.38],[-.1,-.64]],col+'44');if(tier>=3)P([[0,-.65],[.12,-.37],[0,-.18],[-.08,-.35]],col+'88')});break;
+ case 'nature':arms(tier>=3?6:4,()=>{curve([[0,0],[-.15,-.2],[-.2,-.45],[0,-.72],[.12,-.94]]);P([[-.18,-.45],[-.43,-.55],[-.35,-.76],[-.12,-.62]],col+'55');P([[0,-.72],[.27,-.83],[.24,-.55],[0,-.42]],col+'33')});break;
+ case 'water':spiral(3,3.5);arms(tier+2,()=>{C(.76,0,.08);if(tier>=3)C(.92,.15,.04)});break;
+ case 'void':case 'shadow':spiral(tier>=4?5:3,5.8);C(0,0,.19,3);break;
+ case 'thunder':arms(tier>=3?6:4,()=>{P([[0,-.96],[-.16,-.48],[.03,-.52],[-.08,-.1],[.27,-.63],[.07,-.59]],col+'55')});break;
+ case 'time':C(0,0,.88);C(0,0,.72);arms(12,i=>L(0,-.72,0,-.85,i%3?1:3));c.save();c.rotate(t*2);L(0,0,0,-.65,3);c.restore();c.save();c.rotate(t*.4+1);L(0,0,0,-.43,4);c.restore();break;
+ case 'celestial':for(let i=0;i<(tier>=3?3:2);i++){c.save();c.rotate(i*1.1+t*.3);c.beginPath();c.ellipse(0,0,r*.94,r*.36,0,0,TAU);c.strokeStyle=col;c.lineWidth=1.5;c.stroke();C(.84*Math.cos(t+i),.33*Math.sin(t+i),.07,3);c.restore()}P([[0,-.35],[.08,-.08],[.35,0],[.08,.08],[0,.35],[-.08,.08],[-.35,0],[-.08,-.08]],col+'55');break;
+ case 'crystal':arms(tier>=3?6:4,()=>{P([[0,-.94],[.14,-.68],[0,-.35],[-.14,-.68]],col+'44');L(0,-.94,0,-.35);L(-.14,-.68,.14,-.68)});break;
+ case 'earth':arms(4,()=>{P([[-.2,-.92],[.2,-.92],[.3,-.65],[0,-.45],[-.3,-.65]],col+'44');L(-.2,-.92,0,-.45)});P([[0,-.3],[.3,0],[0,.3],[-.3,0]]);break;
+ case 'solar':arms(tier>=3?12:8,()=>{P([[0,-.98],[.09,-.57],[-.09,-.57]],col+'66')});C(0,0,.48,3);C(0,0,.33);break;
+ case 'bone':P([[-.42,-.5],[.42,-.5],[.55,-.1],[.3,.2],[.3,.45],[-.3,.45],[-.3,.2],[-.55,-.1]],col+'33');C(-.23,-.12,.12,3);C(.23,-.12,.12,3);L(-.18,.32,.18,.32);break;
+ case 'dragon':arms(tier>=5?2:1,()=>{P([[.35,-.75],[.55,-.95],[.53,-.68],[.8,-.55],[.58,-.4],[.35,-.48],[.02,-.4],[-.25,-.15],[-.24,.2],[.05,.42],[.35,.25],[.32,.04],[.1,.12],[.22,-.1],[.52,.03],[.62,.36],[.37,.67],[-.04,.76],[-.5,.55],[-.68,.1],[-.5,-.38],[-.15,-.65],[.15,-.67],[.02,-.9]],col+'33');C(.53,-.58,.045,3)});break;
+ default:P([[0,-.9],[.78,-.45],[.78,.45],[0,.9],[-.78,.45],[-.78,-.45]]);P([[0,-.65],[.56,.33],[-.56,.33]]);if(tier>=3)P([[0,.65],[.56,-.33],[-.56,-.33]]);
+ }
+}
 function combatRune(c,x,y,r,t,b,a,reduce){
- if(a<=0||r<12)return;const spin=reduce?0:t, col=b.color;
- glow(c,x,y,r*1.6,col,a*.3);
- seal(c,x,y,r,spin,col,a);seal(c,x,y,r*.82,-spin*.85,col,a*.8);
- c.save();c.translate(x,y);c.rotate(spin*.55);c.globalAlpha=a;
- const n=3+b.id%5;const pts=[];for(let i=0;i<=n;i++){let k=i*TAU/n-Math.PI/2;pts.push([Math.cos(k)*r*.62,Math.sin(k)*r*.62])}
- for(let i=0;i<n;i++){let j=(i+2)%n;line(c,...pts[i],...pts[j],col,1.5)}
- for(let i=0;i<8;i++){let k=i*TAU/8,px=Math.cos(k)*r*.94,py=Math.sin(k)*r*.94;poly(c,[[px-3,py],[px,py-4],[px+3,py],[px,py+4]],col)}
- c.restore();
- if(b.tier>=4)seal(c,x,y,r*1.17,-spin*.45,col,a*.55);
+ if(a<=0||r<12)return;const tier=b.tier,f=runeFamilies[b.id],spin=reduce?0:t,col=b.color,rr=r*(.65+tier*.085);
+ glow(c,x,y,rr*(1.2+tier*.1),col,a*(.12+tier*.045));
+ c.save();c.translate(x,y);c.rotate(spin*(.16+tier*.08));c.globalAlpha=a;runeMotif(c,f,rr,spin,col,tier);c.restore();
+ if(tier>=3){c.save();c.globalAlpha=a*.45;circle(c,x,y,rr*1.12,col,1);c.restore()}
+ if(tier>=4){c.save();c.translate(x,y);c.rotate(-spin*.35);c.globalAlpha=a*.5;for(let i=0;i<8;i++){let k=i*TAU/8,px=Math.cos(k)*rr*1.15,py=Math.sin(k)*rr*1.15;poly(c,[[px,py-4],[px+4,py],[px,py+4],[px-4,py]],col)}c.restore()}
+ if(tier===5){c.save();c.translate(x,y);c.rotate(-spin*.28);c.globalAlpha=a*.3;runeMotif(c,f,rr*1.38,spin,col,3);c.restore()}
 }
 function staffScene(c,t,reduce,h){
  const profile=staffProfile(),b=bookProfile(),col=profile.color,power=profile.power,hit=3;
@@ -319,13 +342,13 @@ function staffScene(c,t,reduce,h){
  // Only the dragon attacks; staff defines its breath, rune book enchants it.
  if(t>=2.05&&t<3.38){const p=ease(span(t,2.05,hit)),a=1-ease(span(t,hit,3.38));staffBeam(c,mouthX,mouthY,X,Y,t,p,a,{...profile,power:Math.min(7,profile.power*.75+n*.45)},reduce);runeTrail(c,mouthX,mouthY,X,Y,t,p,a,reduce);}
  // The target seal blooms just before contact, then expands and shatters after damage.
- if(t>2.75&&t<5.05){const a=ease(span(t,2.75,3.08))*(1-ease(span(t,4.15,5.05))),r=35+ease(span(t,2.75,3.45))*(38+b.tier*6)+ease(span(t,3.45,5.05))*18;combatRune(c,454,194,r,m,b,a,reduce);}
- if(t>=hit){const a=t-hit;runeImpact(c,X,Y,a,reduce);glow(c,X,Y,80+power*10,b.color,Math.max(0,1-a*2));ring(c,X,Y,a/1.1,b.color,100+b.tier*8);sparks(c,X,Y,a,25+power*7,col,profile.id*31,75+power*12);
- if(!reduce&&a<.15){c.save();c.globalAlpha=(1-a/.15)*.12;rect(c,0,0,W,H,b.color);c.restore()}
+ if(t>2.75&&t<3.65+b.tier*.28){const end=3.65+b.tier*.28,a=ease(span(t,2.75,3.08))*(1-ease(span(t,end-.55,end))),r=25+ease(span(t,2.75,3.45))*(20+b.tier*10)+ease(span(t,3.45,end))*b.tier*4;combatRune(c,454,194,r,m,b,a,reduce);}
+ if(t>=hit){const a=t-hit;runeImpact(c,X,Y,a,reduce);glow(c,X,Y,80+power*10,b.color,Math.max(0,1-a*2));ring(c,X,Y,a/(.5+b.tier*.12),b.color,35+b.tier*17);sparks(c,X,Y,a,25+power*7,col,profile.id*31,75+power*12);
+ if(!reduce&&a<.15&&b.tier>=3){c.save();c.globalAlpha=(1-a/.15)*(.035+b.tier*.018);rect(c,0,0,W,H,b.color);c.restore()}
  if(a>.08&&a<1.9){c.save();c.globalAlpha=1-ease(span(a,1.2,1.9));txt(c,'−'+combinedDamage(),455,145-a*19,26,'#fff','center');txt(c,bookNames[b.id].toUpperCase(),455,162-a*19,10,b.color,'center');c.restore()}}
 }
 function combinedDamage(){return 80+staffProfile().power*45+bookProfile().tier*25+config.growth*20}
-function draw(c,t,kind,reduce=false){t=clamp(t,0,D);c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.fillStyle='#101827';c.fillRect(0,0,W,H);let hitT=kind==='time'?3.18:3.0;let h=kind==='door'?0:Math.max(0,1-Math.abs(t-hitT-.14)/.4);let freeze=kind==='frost'?ease(span(t,3,3.35))*(1-ease(span(t,4.0,4.45))):0;let stop=kind==='time'&&t>1.55&&t<3.1;let col=kind==='staff'?staffProfile().color:kind==='time'?'#74f3de':'#94d8ff';let worldT=stop?1.55:t;c.save();if(!reduce&&h>0)c.translate(Math.sin(t*91)*h*4,Math.cos(t*77)*h*3);background(c,worldT,kind);
+function draw(c,t,kind,reduce=false){t=clamp(t,0,D);c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.fillStyle='#101827';c.fillRect(0,0,W,H);let hitT=kind==='time'?3.18:3.0;let h=kind==='door'?0:Math.max(0,1-Math.abs(t-hitT-.14)/.4);let freeze=kind==='frost'?ease(span(t,3,3.35))*(1-ease(span(t,4.0,4.45))):0;let stop=kind==='time'&&t>1.55&&t<3.1;let col=kind==='staff'?staffProfile().color:kind==='time'?'#74f3de':'#94d8ff';let worldT=stop?1.55:t;c.save();if(!reduce&&h>0)c.translate(Math.sin(t*91)*h*(kind==='staff'?1+bookProfile().tier*.7:4),Math.cos(t*77)*h*(kind==='staff'?.7+bookProfile().tier*.5:3));background(c,worldT,kind);
  if(kind==='door'){vault(c,t)}else if(kind==='staff'){staffScene(c,t,reduce,h)}else{
  let ch=ease(span(t,.35,1.8));let launch=span(t,2.3,hitT);let heroX=105+(kind==='time'?14:7)*Math.sin(Math.PI*launch);hero(c,heroX,285,t,ch*(1-ease(span(t,2.2,2.6))));dragon(c,480,285,worldT,h,freeze);
  if(t>.3&&t<2.55){let a=ch*(1-ease(span(t,2.2,2.55)));glow(c,156,223,70,col,a*.7);seal(c,156,223,18+25*ch,t,col,a);for(let i=0;i<18;i++){let theta=i*TAU/18+t*2.6;let r=(65-i%3*9)*(1-.45*ch);let X=156+Math.cos(theta)*r,Y=223+Math.sin(theta)*r;rect(c,X,Y,2+i%3,2+i%3,col)} }
@@ -345,7 +368,7 @@ function draw(c,t,kind,reduce=false){t=clamp(t,0,D);c.setTransform(1,0,0,1,0,0);
  rect(c,0,319,W,41,'#090e1ce8');line(c,0,319,W,319,'#4a566c');txt(c,kind==='door'?'GATE UNLOCK':kind==='staff'?'COMBINED SPELL':kind==='time'?'TIME RUPTURE':'FROST LANCE',16,335,12,'#f0e7d6');let p=kind==='door'?ease(span(t,.3,2)):ease(span(t,.35,1.8));for(let i=0;i<5;i++){rect(c,16+i*19,342,15,6,'#2c364d');if(p>(i+.25)/5)rect(c,16+i*19,342,15,6,kind==='door'?'#e1b977':col)}let phase=t<.35?'READY':t<(kind==='staff'?2.05:kind==='door'?1.55:2.15)?'CHARGING':kind==='door'?(t<4.3?'OPENING':t<6.1?'ADVANCING':'UNSEALED'):(t<hitT?'CASTING':t<4.6?'IMPACT':'COMPLETE');txt(c,phase,620,335,12,'#d4e0ec','right');txt(c,'VFX PROTOTYPE  /  '+(Math.min(100,Math.round(t/D*100)))+'%',620,349,9,'#8598b2','right');}
 let start=0,raf=0,forced=null;
 function fallback(){stage.replaceChildren();const cv=document.createElement('canvas');cv.width=W;cv.height=H;stage.appendChild(cv);const ctx=cv.getContext('2d');status.textContent='Canvas fallback · same effects';engine={play(){forced=null;start=performance.now();},frame(t,k){forced=t;mode=k;draw(ctx,t,k,reduced)}};engine.play();function loop(now){if(forced===null)draw(ctx,Math.min((now-start)/1000,D),mode,reduced);raf=requestAnimationFrame(loop)}raf=requestAnimationFrame(loop)}
-function phaser(){try{if(raf)cancelAnimationFrame(raf);stage.replaceChildren();let activeScene;class Lab extends Phaser.Scene{constructor(){super('lab')}create(){activeScene=this;const tex=this.textures.createCanvas('procedural',W,H);this.ctx=tex.getContext();this.tex=tex;this.add.image(W/2,H/2,'procedural');const g=this.make.graphics({x:0,y:0,add:false});g.fillStyle(0xffffff);g.fillRect(0,0,3,3);g.generateTexture('spark',3,3);g.destroy();this.emitter=this.add.particles(0,0,'spark',{emitting:false,lifespan:{min:220,max:550},speed:{min:40,max:150},scale:{start:1,end:0},alpha:{start:.8,end:0},gravityY:40,blendMode:'ADD'});this.play();status.textContent='Phaser '+Phaser.VERSION+' · live';}play(){if(this.anim)this.anim.stop();this.emitter.killAll();this.cameras.main.resetFX();this.elapsed=0;this.impact=false;this.anim=this.tweens.addCounter({from:0,to:D,duration:D*1000,onUpdate:tw=>{this.elapsed=tw.getValue()}})}update(){if(!this.tex)return;draw(this.ctx,this.elapsed,mode,reduced);this.tex.refresh();let impact=mode==='time'?3.18:mode==='frost'||mode==='staff'?3:2.1;if(!this.impact&&this.elapsed>=impact){this.impact=true;if(!reduced){this.emitter.setParticleTint(mode==='staff'?parseInt(staffProfile().color.slice(1),16):mode==='door'?0xffd185:mode==='time'?0x75f3df:0xa0e6ff);this.emitter.explode(24,mode==='door'?320:430,mode==='door'?278:198);this.cameras.main.shake(110,.0015)}}}}
+function phaser(){try{if(raf)cancelAnimationFrame(raf);stage.replaceChildren();let activeScene;class Lab extends Phaser.Scene{constructor(){super('lab')}create(){activeScene=this;const tex=this.textures.createCanvas('procedural',W,H);this.ctx=tex.getContext();this.tex=tex;this.add.image(W/2,H/2,'procedural');const g=this.make.graphics({x:0,y:0,add:false});g.fillStyle(0xffffff);g.fillRect(0,0,3,3);g.generateTexture('spark',3,3);g.destroy();this.emitter=this.add.particles(0,0,'spark',{emitting:false,lifespan:{min:220,max:550},speed:{min:40,max:150},scale:{start:1,end:0},alpha:{start:.8,end:0},gravityY:40,blendMode:'ADD'});this.play();status.textContent='Phaser '+Phaser.VERSION+' · live';}play(){if(this.anim)this.anim.stop();this.emitter.killAll();this.cameras.main.resetFX();this.elapsed=0;this.impact=false;this.anim=this.tweens.addCounter({from:0,to:D,duration:D*1000,onUpdate:tw=>{this.elapsed=tw.getValue()}})}update(){if(!this.tex)return;draw(this.ctx,this.elapsed,mode,reduced);this.tex.refresh();let impact=mode==='time'?3.18:mode==='frost'||mode==='staff'?3:2.1;if(!this.impact&&this.elapsed>=impact){this.impact=true;if(!reduced){this.emitter.setParticleTint(mode==='staff'?parseInt(staffProfile().color.slice(1),16):mode==='door'?0xffd185:mode==='time'?0x75f3df:0xa0e6ff);this.emitter.explode(24,mode==='door'?320:430,mode==='door'?278:198);this.cameras.main.shake(mode==='staff'?60+bookProfile().tier*22:110,mode==='staff'?.0004+bookProfile().tier*.00035:.0015)}}}}
  new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'stage',pixelArt:true,antialias:false,backgroundColor:'#101827',scene:Lab,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH}});engine={play(){if(activeScene&&activeScene.tex)activeScene.play()},frame(t,k){if(activeScene){mode=k;activeScene.anim?.stop();activeScene.elapsed=t;}}};}catch(e){console.warn(e);fallback()}}
 const fields=[['growth','Dragon growth',growthNames,1],['element','Dragon type',elements.map(x=>x[0]),0],['gender','Character',['Male','Female'],0],['costume','Wizard costume',costumeNames,0],['staff','Staff',staffNames.map((name,i)=>tiers[staffPower[i]-1]+' · '+name+' / '+staffFamilies[i]),0],['book','Rune book',bookNames.map((n,i)=>tiers[Math.floor(i/10)]+' · '+n+' / '+bookEffects[i]),0]];for(const [key,label,opts,offset] of fields){const l=document.createElement('label');l.textContent=label;const select=document.createElement('select');select.setAttribute('aria-label',label);opts.forEach((name,i)=>{const o=document.createElement('option');o.value=i+offset;o.textContent=name;select.append(o)});select.value=config[key];select.onchange=()=>{config[key]=Number(select.value);choose(mode)};l.append(select);document.querySelector('#loadout').append(l)}
 function choose(k){mode=k;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===k)));document.querySelector('#description').textContent=descriptions[k];engine?.play()}
