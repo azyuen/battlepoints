@@ -65,7 +65,46 @@ function layers(id){
  }
  cached.set(id,sheets);return sheets;
 }
+
+let towerBackdrop;
+function towerHall(c,pan,t){
+ if(!towerBackdrop){
+ const el=document.createElement('canvas');el.width=384;el.height=170;
+ const b=el.getContext('2d'),r=rng(819);
+ const g=b.createLinearGradient(0,0,0,150);g.addColorStop(0,'#080f20');g.addColorStop(.65,'#182f46');g.addColorStop(1,'#456b7c');rect(b,0,0,384,170,g);
+ for(let y=0;y<120;y+=9)for(let x=-12+(y%18);x<384;x+=22){
+ rect(b,x,y,21,8,['#17283b','#1b3044','#20364a'][Math.floor(r()*3)]);
+ rect(b,x+1,y+1,19,1,'#2a4254');
+ }
+ for(const x of [30,150,270,390]){
+ b.save();b.beginPath();b.moveTo(x-39,119);b.lineTo(x-39,48);b.quadraticCurveTo(x-39,18,x,-5);b.quadraticCurveTo(x+39,18,x+39,48);b.lineTo(x+39,119);b.closePath();b.clip();
+ const sky=b.createLinearGradient(0,0,0,120);sky.addColorStop(0,'#101e39');sky.addColorStop(1,'#4e829b');rect(b,x-40,0,80,120,sky);
+ for(let i=0;i<7;i++){const xx=x-45+i*15,top=36+r()*42;poly(b,'#29485f',[[xx-18,120],[xx,top],[xx+21,120]]);poly(b,'#608ca0',[[xx,top],[xx-6,top+19],[xx+2,top+14],[xx+7,top+22]])}
+ b.restore();
+ b.beginPath();b.moveTo(x-39,119);b.lineTo(x-39,48);b.quadraticCurveTo(x-39,18,x,-5);b.quadraticCurveTo(x+39,18,x+39,48);b.lineTo(x+39,119);b.strokeStyle='#101c2a';b.lineWidth=12;b.stroke();b.strokeStyle='#456579';b.lineWidth=6;b.stroke();b.strokeStyle='#7599a9';b.lineWidth=1;b.stroke();
+ for(const xx of [x-43,x+43]){
+ const stone=b.createLinearGradient(xx-5,0,xx+7,0);stone.addColorStop(0,'#0d1928');stone.addColorStop(.4,'#4c687a');stone.addColorStop(1,'#172b40');rect(b,xx-5,45,12,74,stone);
+ for(let y=49;y<118;y+=11){rect(b,xx-5,y,12,1,'#101c2a');rect(b,xx-4,y+1,9,1,'#57788b')}
+ rect(b,xx-9,111,20,5,'#39576b');rect(b,xx-10,116,22,3,'#172b40');
+ for(let i=0;i<5;i++){const ix=xx-7+i*3;poly(b,i%2?'#82b8cc':'#b6e4e8',[[ix,45],[ix+3,45],[ix+1,49+r()*14]])}
+ }
+ }
+ for(let i=0;i<850;i++){b.globalAlpha=.12+r()*.15;rect(b,r()*384,r()*120,1,1,i%2?'#9fc6d1':'#060e19')}b.globalAlpha=1;
+ towerBackdrop=el;
+ }
+ c.drawImage(towerBackdrop,-32-pan*.14,0);
+ // Distant astronomical clock, behind the encounter and party.
+ c.save();c.translate(103-pan*.12,29);c.globalAlpha=.64;
+ for(const [rad,col,lw] of [[32,'#101b29',7],[30,'#9b8059',2],[26,'#4c6574',2],[23,'#182b3c',1]]){c.beginPath();c.arc(0,0,rad,0,Math.PI*2);c.strokeStyle=col;c.lineWidth=lw;c.stroke()}
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;stroke(c,Math.cos(a)*23,Math.sin(a)*23,Math.cos(a)*27,Math.sin(a)*27,'#b6a17c',1)}
+ for(const [a,len] of [[t*.12-1.6,21],[t*.025+1,15]])stroke(c,0,0,Math.cos(a)*len,Math.sin(a)*len,'#d4bb85',2);
+ oval(c,0,0,3,3,'#c2aa7c');c.restore();
+ const fog=c.createLinearGradient(0,83,0,120);fog.addColorStop(0,'rgba(126,192,215,0)');fog.addColorStop(1,'rgba(126,192,215,.16)');rect(c,0,83,300,37,fog);
+ for(let i=0;i<28;i++){const x=(i*73+t*(2+i%3))%280,y=(i*37+t*(3+i%4))%115;c.globalAlpha=.22+(i%4)*.12;rect(c,x,y,i%7===0?2:1,1,'#c8efff')}c.globalAlpha=1;
+}
+
 export function landscape(c,id,pan,t){
+ if(id==='tower'){towerHall(c,pan,t);return}
  const p=palettes[id],s=layers(id);
  c.drawImage(s[0],Math.round(-32-pan*.14),0);c.drawImage(s[1],Math.round(-44-pan*.46),0);
  if(id==='skybridge'){for(let i=0;i<3;i++)cloud(c,((i*107+t*3)%340)-35,62+i*13,26,p[3])}
@@ -75,6 +114,13 @@ export function landscape(c,id,pan,t){
 }
 export function ledge(c,x,y,w,p,id){
  if(id==='skybridge'){island(c,x+w/2,y,w/2,p);return}
+ if(id==='tower'){
+ rect(c,x,y,w,70,'#101b29');
+ for(let j=0;j<4;j++)for(let i=-14+j%2*13;i<w;i+=27){const l=Math.max(0,i),e=Math.min(w,i+25);if(e<=l)continue;const g=c.createLinearGradient(0,y+5+j*9,0,y+13+j*9);g.addColorStop(0,'#476478');g.addColorStop(1,'#23394c');rect(c,x+l,y+5+j*9,e-l,8,g);rect(c,x+l,y+5+j*9,e-l,1,'#698695');}
+ rect(c,x,y,w,4,'#577e91');rect(c,x,y,w,1,'#c4e9e9');rect(c,x,y+4,w,1,'#142637');
+ for(let i=8;i<w-4;i+=23){rect(c,x+i,y+2,4,1,'#9cd9e5');rect(c,x+i+1,y+1,2,1,'#d1f5f3')}
+ return;
+ }
  rect(c,x,y,w,70,p[0]);for(let j=0;j<4;j++)for(let i=-12+j%2*10;i<w;i+=21){
   const left=Math.max(i,0),width=Math.min(i+19,w)-left;if(width<=0)continue;
   rect(c,x+left,y+4+j*8,width,7,p[(i+j+40)%3===0?2:1]);rect(c,x+left,y+4+j*8,width,1,p[2]);
