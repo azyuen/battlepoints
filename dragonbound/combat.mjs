@@ -51,7 +51,7 @@ export function seal(s,timedOut=false){
  const r=s.run,b=r.battle;if(b.status!=='aim'||b.answers.length!==b.index)return false;
  const q=card(b),ok=!timedOut&&correct(q,b.draft),a={skill:q.skill,key:q.key,level:q.level,prompt:q.prompt,ok,independent:ok&&!b.hint,hint:b.hint,timedOut,ms:Math.round(b.elapsed),date:new Date().toISOString(),answer:structuredClone(b.draft)};
  b.answers.push(a);b.history.push(a);
- if(!b.sim){
+ if(!b.sim&&!b.developer){
   const context=r.dungeon+'/'+spells[q.key][0],tag=timedOut?'Timer expired':'Instrument setting';
   if(b.hint)observe(s,[q.skill],{hint:true,context});
   // A timer expiry is recorded separately and never lowers the learner's level.
@@ -72,7 +72,7 @@ function finish(s,won){
  const r=s.run,b=r.battle;b.status=won?'won':'lost';
  if(b.sim)return;
  const answers=b.history,count=answers.length,hints=answers.filter(a=>a.hint).length,ind=answers.filter(a=>a.independent).length;
- const perfect=count>0&&ind===count,level=Math.max(1,...answers.map(a=>a.level));
+ const perfect=!b.developer&&count>0&&ind===count,level=Math.max(1,...answers.map(a=>a.level));
  const stats={id:r.id,dungeon:r.dungeon,date:new Date().toISOString(),won,hard:!!r.hardMode,count,correct:answers.filter(a=>a.ok).length,independent:ind,hints,level,
  perfectSpells:b.perfectSpells||0,failedSpells:b.failedSpells||0,skills:[...new Set(answers.map(a=>a.skill))]};
  stats.seed=b.seed;stats.bySkill={};
@@ -81,12 +81,12 @@ function finish(s,won){
   row.attempted++;row.correct+=Number(a.ok);row.independent+=Number(a.independent);row.hints+=Number(a.hint);
   row.expired+=Number(a.timedOut);row.activeMs+=a.ms;if(!row.levels.includes(a.level))row.levels.push(a.level);
  }
- (s.battles??=[]).push(stats);
+ if(!b.developer)(s.battles??=[]).push(stats);
  if(won){
   if(Object.hasOwn(s.rpg.dragons,s.dragon))rewardDragon(s);
   r.ledger??={};for(let i=0;i<7;i++)r.ledger[i]??={xp:10,coins:3,legacy:true};
   const multiplier=perfect?(r.hardMode?2:1.5):1;
-  const base=10+Math.floor(6*ind/count)+level+stats.skills.length+(r.hardMode?3:0);
+  const base=10+Math.floor(6*ind/Math.max(1,count))+level+stats.skills.length+(r.hardMode?3:0);
   r.ledger[7]={perfect,level,xp:Math.round(base*multiplier),coins:Math.max(1,Math.round((4+level)*multiplier)-hints),boss:true};
   r.cleared=true;
  }
@@ -112,18 +112,29 @@ export function restart(s){
 }
 export function simulate(s,act,enabled){
  if(!enabled||s.name!=='Arkon_Den'||!s.run?.battle||['won','lost'].includes(s.run.battle.status))return false;
- const r=s.run,b=r.battle;b.sim=r.simBoss=true;
+ const r=s.run,b=r.battle;
+ if(act==='inspect'||act==='preview')return true;
+ if(!b.sim){b.developer=true;r.devProgress=true;}
  if(/^strike-[0-5]$/.test(act)){
   if(!['ready','intro','aim','feedback'].includes(b.status))return false;
   b.status='ready';prepare(s,choices(s,b)[0]);const target=Number(act.at(-1));
   for(let i=0;i<5;i++){b.draft=structuredClone(card(b).solution);seal(s,i>=target);if(i<4)nextCard(b)}
   return true;
  }
- if(act==='win'||act==='lose'){finish(s,act==='win');return true}
+ if(act==='win'||act==='lose'){if(act==='win')b.hp=0;finish(s,act==='win');return true}
  if(act==='phase'){b.phase=Math.min(enemies[b.id].hp.length-1,b.phase+1);b.hp=enemies[b.id].hp[b.phase];b.round++;b.status='intro';return true}
  if(b.status==='aim'&&act==='fill'){b.draft=structuredClone(card(b).solution);return true}
  if(b.status==='aim'&&act==='wrong'){const q=card(b);b.draft=Array.isArray(q.solution)?(q.kind==='tiles'?[]:q.kind==='sequence'?[...q.solution].reverse():q.solution.map(()=>1)):q.solution===0?1:q.solution-1;return true}
  return act==='inspect'||act==='preview';
+}
+
+// Promote a previous sandbox battle explicitly; normal developer battles already award progression.
+export function enableProgression(s,enabled){
+ const r=s.run,b=r?.battle;
+ if(!enabled||s.name!=='Arkon_Den'||!b?.sim)return false;
+ b.sim=false;r.simBoss=false;b.developer=true;r.devProgress=true;
+ if(b.status==='won'){b.hp=0;finish(s,true)}
+ return true;
 }
 
 // Validate only this optional extension. Old saves have no combat state.

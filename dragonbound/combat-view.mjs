@@ -1,4 +1,4 @@
-import {enemies,choices,createBattle,phaseName,prepare,card,hint,seal,nextCard,resolve,simulate,restart,threat,effects} from './combat.mjs';
+import {enemies,choices,createBattle,phaseName,prepare,card,hint,seal,nextCard,resolve,simulate,enableProgression,restart,threat,effects} from './combat.mjs';
 import {spells,example} from './spells.mjs';
 import {mountInstrument} from './instruments.mjs';
 import {arena} from './combat-art.mjs';
@@ -7,6 +7,7 @@ const btn=(key,text,primary=false)=>'<button data-boss="'+key+'" class="'+(prima
 const bar=(name,value,max)=>'<div class="life"><span>'+name+' <b>'+value+'/'+max+'</b></span><progress aria-label="'+name+' health" value="'+value+'" max="'+max+'"></progress></div>';
 export function battleView(root,s,{save,refresh,collect,developer}){
  const r=s.run,b=r.battle||createBattle(s),enemy=enemies[b.id],t=threat(b);
+ if(developer&&s.name==='Arkon_Den'&&!b.sim){b.developer=true;r.devProgress=true}
  const current=b.cards?card(b):null,stage=b.status,aim=stage==='aim',aimOrFeedback=aim||stage==='feedback';
  const title=phaseName(b),last=b.answers.at(-1);
  const hintText=aim&&b.hint?'<p class="battle-note">Critical bonus spent. '+current.hint+'</p>':'';
@@ -24,11 +25,12 @@ export function battleView(root,s,{save,refresh,collect,developer}){
  if(stage==='counter')controls='<h2>'+b.cast.attack+'</h2><p>Your dragon takes '+b.cast.retaliation+' damage.'+(b.cast.exposed?' The guardian’s weakness reduced the blow.':'')+'</p>'+btn('skip','Skip retaliation');
  if(stage==='won'||stage==='lost'){
   controls='<h2>'+(stage==='won'?'Guardian defeated':'Your dragon retreats')+'</h2><p>'+b.history.filter(a=>a.ok).length+' / '+b.history.length+' runes charged · '+(b.perfectSpells||0)+' critical spells</p>';
-  if(b.sim)controls+='<p>Developer simulation complete. No chest or progression awarded.</p>'+btn('retry','Return to boss chamber',true);
+  if(b.sim)controls+='<p>Sandbox complete. No rewards unless progression is enabled.</p>'+btn('retry','Return to boss chamber',true);
   else if(stage==='won')controls+='<p>'+(b.id==='palace'?'Chronos restored · Legendary vault and Temporal Rift ability':'The vault opens')+(r.dragonReward?' · '+r.dragonReward.name+' gained '+r.dragonReward.xp+' XP':'')+' · '+r.ledger[7].xp+' Battle Points (XP) · '+r.ledger[7].coins+' coins from combat</p>'+btn('collect','Open treasure chest →',true);
   else controls+=btn('retry',r.hardMode?'Return to final passage →':'Retry boss →',true);
  }
  if(developer&&s.name==='Arkon_Den'&&!['won','lost'].includes(stage))controls+='<details class="debug-controls"><summary>Developer battle controls</summary><div>'+ (aim?btn('dev-fill','Fill instrument')+btn('dev-wrong','Set wrong answer')+btn('dev-inspect','Inspect generated values'):'')+btn('dev-phase','Next phase')+btn('dev-win','Simulate victory')+btn('dev-lose','Simulate defeat')+'<label>Spell charge <select id="test-power">'+Array.from({length:6},(_,i)=>'<option>'+i+'</option>').join('')+'</select> / 5</label>'+btn('preview','Preview animation')+btn('strike','Test damage')+'</div><output id="inspect"></output></details>';
+ if(developer&&s.name==='Arkon_Den'&&b.sim)controls+='<p class="sm">Sandbox battle · no rewards.</p>'+btn('dev-progress','Enable real progression');
  root.innerHTML='<div class="game battle"><div class="playbar"><button data-act="pause">☰ Atlas</button><span>Round '+b.round+(r.hardMode?' · HARD':'')+'</span><button data-act="quit">Quit</button></div><section class="panel"><div class="battle-hud">'+bar(s.dragon,b.life,100)+bar(title,stage==='cast'?b.cast.beforeHP??b.hp:b.hp,enemy.hp[b.phase])+'</div><canvas class="battle-arena" aria-label="'+enemy.name+' and your dragon"></canvas><div class="spell-room">'+controls+'</div></section></div>';
  const canvas=root.querySelector('.battle-arena');let film,raf,live=true,previous=null,lastSave=b.elapsed;
  function visible(){const bounds=root.querySelector('#instrument')?.getBoundingClientRect();return bounds?.height>0&&bounds.top>=0&&bounds.bottom<=window.innerHeight&&live&&!document.hidden&&document.hasFocus()&&!document.querySelector('dialog[open]')}
@@ -54,7 +56,8 @@ export function battleView(root,s,{save,refresh,collect,developer}){
   if(!live)return;const a=el.dataset.boss;
   if(a==='skip'||a==='awaken'){film.finish();return}
   if(a==='collect'){if(b.status==='won'&&!b.sim){stop();collect()}return}
-  if(a==='retry')restart(s);
+  if(a==='dev-progress'){if(!enableProgression(s,developer))return}
+  else if(a==='retry')restart(s);
   else if(a.startsWith('spell-'))prepare(s,a.slice(6));
   else if(a==='seal')seal(s);
   else if(a==='next')nextCard(b);
