@@ -131,3 +131,22 @@ button{-webkit-tap-highlight-color:transparent;outline:none}
 .evolving{display:grid;place-items:center;isolation:isolate;background:radial-gradient(ellipse,#e8d79b55,transparent 65%)}.evolving canvas{grid-area:1/1}.reveal .evolving canvas:first-child{animation:fade-form .9s both}.reveal .evolving canvas:last-child{animation:hatch 1s .75s both}@keyframes fade-form{0%{opacity:1}70%{filter:brightness(3)}100%{opacity:0;transform:scale(1.15)}}@media(prefers-reduced-motion:reduce){.evolving canvas:first-child{display:none}}
 #update-game{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:12px;z-index:20;background:#e4c389;color:#202b30;padding:10px}
 @media(min-width:800px) and (min-height:650px){.battle .battle-arena{height:min(42dvh,360px);max-height:none}}
+
+/* Unified inventory: a large portrait, owned-only selectors and progression. */
+.loadout-showcase,.loadout-equipment,.loadout-stats{max-width:760px;margin:14px auto}
+.loadout-showcase{background:radial-gradient(ellipse at 50% 85%,#415858,#182329 78%);padding:12px 10px 16px}
+.loadout-showcase .party-preview{display:block;width:100%;max-width:580px;height:auto;margin:auto;image-rendering:pixelated}
+.loadout-captions{display:grid;grid-template-columns:1fr 1fr;text-align:center;gap:8px;max-width:580px;margin:-3px auto 0}
+.loadout-captions b,.loadout-captions small{display:block;overflow-wrap:anywhere}.loadout-captions small{color:var(--muted)}
+.loadout-equipment,.loadout-stats{padding:16px}
+.loadout-equipment h2,.loadout-stats h2{font-size:25px;margin-bottom:12px}
+.loadout-selects,.loadout-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.loadout-field{display:flex;flex-direction:column;gap:5px;min-width:0;margin:0}
+.loadout-field span{font-size:12px;color:var(--gold);font-weight:700}
+.loadout-field select{width:100%;min-width:0;min-height:46px;font-size:16px;padding:9px 8px;text-overflow:ellipsis}
+.loadout-equipment p{margin-top:10px}
+.loadout-stat-grid>div{border:1px solid var(--line);border-radius:5px;padding:8px 10px;background:#1b272b}
+.loadout-stat-grid small,.loadout-stat-grid b{display:block}.loadout-stat-grid small{color:var(--muted);font-size:12px}.loadout-stat-grid b{font-size:20px;color:var(--gold);font-variant-numeric:tabular-nums}
+.loadout-progress{margin-top:15px}.loadout-progress>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 10px;font-size:12px}.loadout-progress b{color:var(--gold);font-variant-numeric:tabular-nums}
+.loadout-progress progress{display:block;width:100%;height:12px;margin-top:6px;accent-color:var(--gold)}
+@media(max-width:420px){.loadout-selects{gap:8px}.loadout-field select{padding:8px 4px}.loadout-equipment,.loadout-stats{padding:12px}.loadout-showcase{padding:6px 3px 12px}}
