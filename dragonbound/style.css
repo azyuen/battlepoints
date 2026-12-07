@@ -193,3 +193,19 @@ body.modal-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidden;
 .atlas-member small{display:block;font-size:10px;line-height:1.3;color:var(--muted)}
 .atlas-member progress{display:block;width:100%;height:6px;margin:5px 0;accent-color:var(--gold)}
 .atlas-resources{text-align:center;letter-spacing:1px}
+
+/* Tower touch targets and readable spacing in every encounter state. */
+.playing .tower-theme .room{box-sizing:border-box;padding:18px 16px max(32px,env(safe-area-inset-bottom));scroll-padding-bottom:24px}
+.playing .tower-theme .room h2{margin:12px 0 10px;line-height:1.2}
+.playing .tower-theme .room p{margin:8px 0 14px;line-height:1.5}
+.playing .tower-theme .room .runes{display:flex;flex-wrap:wrap;gap:10px 14px;margin:12px 0;align-items:center}
+.playing .tower-theme .room .runes>span{flex-shrink:0;max-width:100%}
+.playing .tower-theme .room .fields{margin:18px 0;gap:14px}
+.playing .tower-theme .room .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0 8px;align-items:stretch}
+.playing .tower-theme .room button{min-height:48px;padding:12px 10px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+.playing .tower-theme .room .actions button{width:100%;margin:0}
+.playing .tower-theme .room .actions .primary{grid-column:1/-1;grid-row:1}
+.playing .tower-theme .room>button,.playing .tower-theme .room .set-result>button{display:block;width:100%;margin:20px 0 8px}
+.playing .tower-theme .room .verdict,.playing .tower-theme .room .set-result{padding-bottom:8px}
+.playing .tower-theme .room #feedback:not(:empty){margin:14px 0}
+@media(max-width:350px){.playing .tower-theme .room .actions{grid-template-columns:1fr}}
