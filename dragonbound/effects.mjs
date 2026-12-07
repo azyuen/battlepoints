@@ -407,12 +407,15 @@ export function dragonIcon(canvas,element,growth){
  ally(ctx,0,0,0,0);ctx.restore();
 }
 // Wait for the actual image load as well as decode (some WebKit versions reject decode early).
+// Never block startup on WebKit image decoding or a stalled offline request.
 function imageReady(img){
  return new Promise(resolve=>{
-  if(img.complete){resolve(!!img.naturalWidth);return}
-  img.addEventListener('load',()=>resolve(true),{once:true});
-  img.addEventListener('error',()=>resolve(false),{once:true});
- }).then(async loaded=>{if(loaded&&typeof img.decode==='function'){try{await img.decode()}catch{}}return loaded});
+  let done=false;
+  const finish=()=>{if(done)return;done=true;clearTimeout(timer);img.removeEventListener('load',finish);img.removeEventListener('error',finish);resolve(!!img.naturalWidth)};
+  const timer=setTimeout(finish,2500);
+  img.addEventListener('load',finish);img.addEventListener('error',finish);
+  if(img.complete)finish();
+ });
 }
 export const wizardReady=imageReady(wizardAtlas);
 export const texturesReady=Promise.all([wizardReady,...[staffAtlas,bookIdle,bookActive,...dragonAtlases].map(imageReady)]);
