@@ -151,11 +151,23 @@ function readyAnimation(){
  const reward=r.reviewId!==undefined?'Practice commission · no chest share':v.passed?v.xp+' XP · '+v.coins+' coins pending in chest':'No completion reward';
  $('.room').innerHTML='<div class="set-result '+(v.perfect?'gold':'')+'" role="status"><div class="kicker">'+(v.passed?'Pass':'Encounter failed')+'</div><h2>'+title+'</h2>'+runes(t)+'<p><b>'+v.score+'/'+t.seeds.length+' '+noun+' charged</b> · Required '+t.required+'/'+t.seeds.length+'</p><p>'+v.independent+' independent · '+v.hints+' hints · '+v.demos+' demonstrations</p><p>'+(v.perfect?'Independent bonus · '+v.multiplier*100+'%':'Perfect bonus forfeited')+'<br>'+reward+'</p>'+(v.passed&&r.reviewId===undefined?'<p class="sm">Journal · '+esc(baseRoom().clue)+'</p>':'')+button(v.passed?'Watch animation →':r.hardMode&&r.step?'Return to previous encounter →':'Retry with fresh questions →',v.passed?'watch':'retry-set','primary')+'</div>';
 }
+function evolutionScreen(d){
+ const duration=d.stage===stages.length-1?7:d.stage===1?4:5;
+ popup('<section class="evolution-cinema" style="--evolve-time:'+duration+'s"><div class="kicker">Dragon evolution</div><h2 class="evolution-before">Something is happening to '+esc(d.name)+'…</h2><h2 class="evolution-after">'+esc(d.name)+' has evolved!</h2><div class="evolution-stage">'+face(d.name).replace('data-face','data-stage="'+d.previous+'" data-face').replace('class="portrait"','class="portrait evolution-old"')+face(d.name).replace('class="portrait"','class="portrait evolution-new"')+'<div class="evolution-energy"></div><div class="evolution-flash"></div></div><div class="evolution-after"><h3>'+stages[d.previous]+' → '+stages[d.stage]+'</h3><p>Evolution stage '+(d.stage+1)+' / '+stages.length+'</p><button class="primary" id="evolution-done">Continue adventure →</button></div><button class="evolution-skip" id="evolution-skip">Skip animation</button></section>');
+ const scene=$('.evolution-cinema');modal.classList.add('evolution-modal');
+ modal.addEventListener('close',()=>modal.classList.remove('evolution-modal'),{once:true});
+ $('#evolution-done').onclick=()=>modal.close();
+ $('#evolution-skip').onclick=()=>scene.classList.add('evolution-complete');
+}
 function collectTreasure(r){
  tally();if(!claim(state))return;save();go('atlas');
  const h=state.history.at(-1),d=h.dragon,item=h.loot;
- popup('<section class="reveal"><div class="kicker">'+dungeons[r.dungeon].title+' cleared</div><div class="treasure" aria-label="Opening treasure chest"><i></i><b></b></div><div class="loot-reveal"><canvas id="loot-item" aria-label="Reward item"></canvas></div><h2>'+item.rarity+' · '+item.name+'</h2><p>'+(item.duplicate?'Duplicate converted to 15 Battle Points':item.kind==='egg'?'Hatch your egg in Character → Dragon':'Added to your collection')+'</p>'+(d.evolved?evolutionArt(d.name,d.previous):face(d.name))+'<h3>'+(d.evolved?'Evolved into '+stages[d.stage]:d.name+' grows stronger')+'</h3><p>+'+d.xp+' dragon XP · +'+h.reward.xp+' Battle Points · +'+h.reward.coins+' coins</p></section>');
+ popup('<section class="reveal"><div class="kicker">'+dungeons[r.dungeon].title+' cleared</div><div class="treasure" aria-label="Opening treasure chest"><i></i><b></b></div><div class="loot-reveal"><canvas id="loot-item" aria-label="Reward item"></canvas></div><h2>'+item.rarity+' · '+item.name+'</h2><p>'+(item.duplicate?'Duplicate converted to 15 Battle Points':item.kind==='egg'?'Hatch your egg in Character → Dragon':'Added to your collection')+'</p><p>+'+d.xp+' dragon XP · +'+h.reward.xp+' Battle Points · +'+h.reward.coins+' coins</p><button id="reward-continue" class="primary">Collect reward →</button></section>');
  const canvas=$('#loot-item');const draw=()=>{if(canvas?.isConnected)lootPortrait(canvas,item.kind,item.kind==='egg'?item.name:item.id,state.rpg.gender)};draw();texturesReady.then(draw);
+ let pending=d.evolved;
+ const next=()=>{if(!pending)return;pending=false;evolutionScreen(d)};
+ modal.addEventListener('close',next,{once:true});
+ $('#reward-continue').onclick=()=>{if(pending){modal.removeEventListener('close',next);next()}else modal.close()};
 }
 function transition(){const r=run();if(!r||!r.cleared||$('.game')?.classList.contains('animating'))return;$('.game').classList.add('animating');const q=current(),context=shotContext(state,r,q),last=r.step===7;
  $('.game').classList.toggle('victory',last);
