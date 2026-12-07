@@ -388,6 +388,18 @@ export function party(c,loadout,t,target){
  reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  staffScene(c,t,reduced,0,target);
 }
+// Independent portrait framing keeps even the smallest hatchling visible
+// and avoids the combat formation's overlap at higher growth stages.
+export function campPortrait(canvas,loadout){
+ const previous={...config};Object.assign(config,loadout);
+ try{
+  canvas.width=360;canvas.height=190;const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
+  c.save();c.translate(88,164);c.scale(1.65,1.65);wizard(c,0,0,0,0,false);c.restore();
+  const size=[112,122,134,148,162][config.growth-1],scale=size/dragonSizes[config.growth-1];
+  c.save();c.fillStyle='#080b1577';c.beginPath();c.ellipse(268,164,size*.34,5,0,TAU);c.fill();
+  c.translate(268,164-size/2);c.scale(scale,scale);ally(c,0,0,0,0);c.restore();
+ }finally{Object.assign(config,previous)}
+}
 export function dragonIcon(canvas,element,growth){
  const ctx=canvas.getContext('2d');canvas.width=canvas.height=128;
  Object.assign(config,{element,growth});
