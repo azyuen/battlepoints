@@ -158,3 +158,7 @@ button{-webkit-tap-highlight-color:transparent;outline:none}
 
 /* iOS standalone: isolate modal gestures from the underlying page. */
 body.modal-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidden;overscroll-behavior:none}dialog[open]{overflow-y:auto;overflow-x:hidden;max-height:85vh;max-height:85dvh;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}.picker-items{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;min-height:0;max-height:30dvh;align-content:start}.picker-items button{touch-action:pan-y}
+
+/* Evolution frames share a fixed square and baseline; no artificial sprite scaling. */
+.evolving{width:min(100%,300px);aspect-ratio:1;margin:0 auto}.reveal .evolving canvas{width:100%;height:auto;max-width:none;transform-origin:50% 94%}.reveal .evolving canvas:first-child{animation:evolution-old .9s both}.reveal .evolving canvas:last-child{animation:evolution-new .8s .75s both}@keyframes evolution-old{0%{opacity:1;filter:none}65%{opacity:1;filter:brightness(3)}100%{opacity:0}}@keyframes evolution-new{0%{opacity:0;filter:brightness(3)}100%{opacity:1;filter:none}}
+@media(prefers-reduced-motion:reduce){.reveal .evolving canvas:last-child{animation:none}}
