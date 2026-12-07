@@ -25,11 +25,14 @@ function draw(canvas,s,mode,u,t){
  c.setTransform(3,0,0,3,0,0);c.imageSmoothingEnabled=false;c.save();c.translate(0,-2);
  // The palace clock halts, rewinds, then restarts. Pause/reduced-motion use the same pose path.
  if(s.id==='palace'&&wide)t=u<.23?t:u<.43?1.8:u<.68?1.8-(u-.43)*5:.55+(u-.68)*8;
- rect(c,-30,-20,318,201,p[0]);landscape(c,s.id,0,t);
+ rect(c,-30,-20,318,201,p[0]);const travel=s.id==='tower'&&wide&&s.step<7?ease(u,.84,1):0;
+ landscape(c,s.id,s.id==='tower'?s.step*67+travel*67:0,t);
  const frame={...s,step:s.step===7&&s.party?0:s.step,p,u:progress,t,idle,failed,back:u};
+ c.save();if(s.id==='tower')c.translate(-travel*67,0);
  const h=frostDungeons[s.id]?frostScene(c,frame):frame.step===7?bossShot(c,frame):encounter(c,frame);
+ c.restore();
  if(s.party){
- const [x,y]=frame.target||[164,82];c.save();c.translate(0,4);c.scale(.4,.4);
+ const [x,y]=frame.target||[164,82];c.save();c.translate(s.id==='tower'?travel*9:0,4);c.scale(.4,.4);
  party(c,s.party,wide?u*6.4:0,{x:x/.4,y:(y-4)/.4,environment:true});c.restore();
  }else companion(c,h.x,h.y,s.name,h.pose,t,s.stage,s.item);
  if(wide&&s.visual&&s.step!==7&&!['clock','fraction'].includes(s.visual.kind)&&u>.38){
