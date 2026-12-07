@@ -1,4 +1,4 @@
-import {wizardReady} from './effects.mjs';
+import {wizardReady,lootPortrait,texturesReady} from './effects.mjs';
 import {nursery,camp,face,paint,picker,currentItem,previewItem,paintCandidate} from './camp.mjs';
 import {awardLoot,stageOf,stages,thresholds,names,species,equip,hatch,locked} from './rpg.mjs';
 import {battleView} from './combat-view.mjs';
@@ -154,7 +154,8 @@ function readyAnimation(){
 function collectTreasure(r){
  tally();if(!claim(state))return;save();go('atlas');
  const h=state.history.at(-1),d=h.dragon,item=h.loot;
- popup('<section class="reveal"><div class="kicker">'+dungeons[r.dungeon].title+' cleared</div><div class="treasure" aria-label="Opening treasure chest"><i></i><b></b></div><h2>'+item.rarity+' · '+item.name+'</h2><p>'+(item.duplicate?'Duplicate converted to 15 Battle Points':item.kind==='egg'?'Hatch your egg in the sanctuary':'Added to your inventory')+'</p>'+(d.evolved?evolutionArt(d.name,d.previous):face(d.name))+'<h3>'+(d.evolved?'Evolved into '+stages[d.stage]:d.name+' grows stronger')+'</h3><p>+'+d.xp+' dragon XP · +'+h.reward.xp+' Battle Points · +'+h.reward.coins+' coins</p></section>');
+ popup('<section class="reveal"><div class="kicker">'+dungeons[r.dungeon].title+' cleared</div><div class="treasure" aria-label="Opening treasure chest"><i></i><b></b></div><div class="loot-reveal"><canvas id="loot-item" aria-label="Reward item"></canvas></div><h2>'+item.rarity+' · '+item.name+'</h2><p>'+(item.duplicate?'Duplicate converted to 15 Battle Points':item.kind==='egg'?'Hatch your egg in Character → Dragon':'Added to your collection')+'</p>'+(d.evolved?evolutionArt(d.name,d.previous):face(d.name))+'<h3>'+(d.evolved?'Evolved into '+stages[d.stage]:d.name+' grows stronger')+'</h3><p>+'+d.xp+' dragon XP · +'+h.reward.xp+' Battle Points · +'+h.reward.coins+' coins</p></section>');
+ const canvas=$('#loot-item');const draw=()=>{if(canvas?.isConnected)lootPortrait(canvas,item.kind,item.kind==='egg'?item.name:item.id,state.rpg.gender)};draw();texturesReady.then(draw);
 }
 function transition(){const r=run();if(!r||!r.cleared||$('.game')?.classList.contains('animating'))return;$('.game').classList.add('animating');const q=current(),context=shotContext(state,r,q),last=r.step===7;
  $('.game').classList.toggle('victory',last);
