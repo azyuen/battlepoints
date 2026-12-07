@@ -6,7 +6,7 @@ const palettes=[
  ['#deebdb','#a5cdd0','#7096af','#6b8197','#404b68'],['#a4bd71','#698f57','#456f50','#636c56','#344c45'],
  ['#c4a1cf','#9b7aa5','#666482','#6a6179','#413f59'],['#adc2b2','#839da0','#627885','#68737c','#3c4b56'],
  ['#a397b3','#7c728e','#5e596c','#5a526b','#353449']];
-export const islands=[[165,115,85,35],[78,52,48,19],[286,49,61,22],[57,154,48,20],[290,155,47,17],[382,100,45,17],[403,32,35,14]];
+export const islands=[[148,139,78,32],[87,61,53,20],[310,60,65,23],[82,235,52,20],[285,235,53,20],[365,166,51,19],[392,105,40,15]];
 function rand(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
 function box(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
 function line(c,x,y,X,Y,col){let n=Math.max(Math.abs(X-x),Math.abs(Y-y));for(let i=0;i<=n;i++)box(c,x+(X-x)*i/n,y+(Y-y)*i/n,1,1,col)}
@@ -24,7 +24,7 @@ function castle(c,x,y,s=1){
  box(c,-2,-17,1,3,'#544e43');box(c,-2,-15,3,1,'#544e43');c.restore();
 }
 export function atlas(canvas){
- const c=canvas.getContext('2d'),w=460,h=195;c.canvas.width=w;c.canvas.height=h;let r=rand(19);
+ const c=canvas.getContext('2d'),w=460,h=290;c.canvas.width=w;c.canvas.height=h;let r=rand(19);
  box(c,0,0,w,h,'#284b54');
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let a=Math.sin(x/26+y/15)+Math.cos(x/17-y/23)+Math.sin(x/58-y/9);if(Math.abs(a%0.78)<.08)box(c,x,y,1,1,'#30545a');}
  for(let i=0;i<780;i++)box(c,r()*w,r()*h,1+r()*4,1,r()>.6?'#42646a':'#264750');
@@ -46,7 +46,7 @@ export function atlas(canvas){
  else if(id===5)turret(c,x,y,7,13);
  }
  // Compass rose and the chart's ruled border.
- const x=424,y=163;for(let i=0;i<12;i++){box(c,x-Math.floor(i/4),y-13+i,Math.floor(i/4)+1,1,'#d9c68c');box(c,x+1,y-13+i,Math.floor(i/4),1,'#82918a');box(c,x-Math.floor(i/4),y+13-i,Math.floor(i/4)*2+1,1,'#94a69c')}
+ const x=424,y=263;for(let i=0;i<12;i++){box(c,x-Math.floor(i/4),y-13+i,Math.floor(i/4)+1,1,'#d9c68c');box(c,x+1,y-13+i,Math.floor(i/4),1,'#82918a');box(c,x-Math.floor(i/4),y+13-i,Math.floor(i/4)*2+1,1,'#94a69c')}
  line(c,x-12,y,x+12,y,'#beae85');c.fillStyle='#dbd1ab';c.font='7px monospace';c.fillText('N',x-2,y-16);
 }
 const body=['...............11...','.......1......121...','..1...121...111211..','..21.1221..12222221.','..122221..1222322221','...12221112222242221','....122222222222111.','..11122222223331....','112222222223331.....','..1111222222331.....','......121..121......','......11...11.......'];
