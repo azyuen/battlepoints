@@ -394,10 +394,13 @@ export function campPortrait(canvas,loadout){
  const previous={...config};Object.assign(config,loadout);
  try{
   canvas.width=360;canvas.height=190;const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
-  c.save();c.translate(88,164);c.scale(1.65,1.65);wizard(c,0,0,0,0,false);c.restore();
-  const size=[112,122,134,148,162][config.growth-1],scale=size/dragonSizes[config.growth-1];
-  c.save();c.fillStyle='#080b1577';c.beginPath();c.ellipse(268,164,size*.34,5,0,0,TAU);c.fill();
-  c.translate(268,164-size/2);c.scale(scale,scale);ally(c,0,0,0,0);c.restore();
+  const n=config.growth,size=[65,88,120,155,185][n-1],scale=size/dragonSizes[n-1];
+  const dragonX=n===5?220:268,heroX=n===5?105:88;
+  const drawDragon=()=>{c.save();c.fillStyle='#080b1577';c.beginPath();c.ellipse(dragonX,164,size*.34,5,0,0,TAU);c.fill();
+   c.translate(dragonX,164-size/2);c.scale(scale,scale);ally(c,0,0,0,0);c.restore();};
+  if(n===5)drawDragon();
+  c.save();c.translate(heroX,164);c.scale(1.65,1.65);wizard(c,0,0,0,0,false);c.restore();
+  if(n!==5)drawDragon();
  }finally{Object.assign(config,previous)}
 }
 export function dragonIcon(canvas,element,growth){
