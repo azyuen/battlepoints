@@ -394,4 +394,13 @@ export function dragonIcon(canvas,element,growth){
  ctx.save();ctx.translate(64,64);const scale=110/dragonSizes[growth-1];ctx.scale(scale,scale);
  ally(ctx,0,0,0,0);ctx.restore();
 }
-export const texturesReady=Promise.allSettled([wizardAtlas,staffAtlas,bookIdle,bookActive,...dragonAtlases].map(img=>img.decode()));
+// Wait for the actual image load as well as decode (some WebKit versions reject decode early).
+function imageReady(img){
+ return new Promise(resolve=>{
+  if(img.complete){resolve(!!img.naturalWidth);return}
+  img.addEventListener('load',()=>resolve(true),{once:true});
+  img.addEventListener('error',()=>resolve(false),{once:true});
+ }).then(async loaded=>{if(loaded&&typeof img.decode==='function'){try{await img.decode()}catch{}}return loaded});
+}
+export const wizardReady=imageReady(wizardAtlas);
+export const texturesReady=Promise.all([wizardReady,...[staffAtlas,bookIdle,bookActive,...dragonAtlases].map(imageReady)]);
