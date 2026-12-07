@@ -24,39 +24,32 @@ function crucible(c,x,y,w,h){
  oval(c,x+w/2,y,w/2+2,5,ink);oval(c,x+w/2,y-1,w/2-2,3,heat);
  rect(c,x+5,y+8,w-10,3,brass);rect(c,x+9,y+h-6,w-18,2,gold);
 }
+// Fine-line painted industrial scenery, in logical world coordinates.
+function line(c,x,y,X,Y,color,w=.55){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+function metal(c,x,y,w,h,a,b){const g=c.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,a);g.addColorStop(.45,b);g.addColorStop(.72,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(x,y,w,h)}
+function finePipe(c,pts,w=3){c.save();c.lineJoin='round';c.lineCap='round';for(const [color,weight,offset] of [['#211f24',w+1,0],['#916044',w,0],['#d4a36c',w*.35,-.55],['#f4c58a',.35,-.85]]){c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x+offset,y+offset):c.moveTo(x+offset,y+offset));c.strokeStyle=color;c.lineWidth=weight;c.stroke()}c.restore()}
+function archPath(c,x,y,w,h){c.beginPath();c.moveTo(x,y+h);c.lineTo(x,y+w/2);c.arc(x+w/2,y+w/2,w/2,Math.PI,TAU);c.lineTo(x+w,y+h);c.closePath()}
 export function paintFoundry(c,m){
- const g=c.createLinearGradient(0,0,0,144);g.addColorStop(0,'#19272f');g.addColorStop(.57,'#3e4040');g.addColorStop(1,'#9b4e30');rect(c,0,0,512,144,g);
- // Distant furnace banks, overhead smoke vents and silhouettes of a second assembly line.
- for(let i=0;i<8;i++){const x=i*73-12,y=38+(i*19)%28;
-  rect(c,x,y,39,85-y,'#263238');poly(c,'#263238',[[x-5,y],[x+20,y-13],[x+44,y]]);
-  rect(c,x+9,y-24,9,25,'#263238');rect(c,x+7,y-25,13,3,'#41494a');
-  for(let j=0;j<3;j++){rect(c,x+6+j*10,y+15,5,13,'#151f26');rect(c,x+7+j*10,y+20,3,7,'#a85c35');}
- }
- rect(c,0,90,512,4,'#222d32');rect(c,0,94,512,7,'#503b31');rect(c,0,96,512,2,'#d26a34');
- for(let x=0;x<512;x+=23){stroke(c,x,89,x+12,100,'#303b40',2)}
- // Long horizontal gantry, irregular supports, diagonal trusses, hanging crane hooks.
- rect(m,0,8,512,7,ink);rect(m,0,9,512,2,edge);rect(m,0,14,512,2,brass);
- for(let x=-16;x<512;x+=40){stroke(m,x,16,x+20,34,iron,3);stroke(m,x+20,34,x+40,16,iron,3)}
- rect(m,0,33,512,3,steel);rect(m,0,33,512,1,edge);
- for(const x of [7,143,327,485]){
-  rect(m,x,15,13,104,ink);rect(m,x+2,16,9,103,steel);rect(m,x+3,17,2,98,edge);rect(m,x+8,16,2,102,iron);
-  for(let y=22;y<117;y+=23){rect(m,x-2,y,17,4,iron);rect(m,x,y,13,1,brass);rect(m,x+2,y+1,2,2,gold)}
- }
- // Large spaced industrial machines rather than repeated doors.
+ const g=c.createLinearGradient(0,0,0,144);g.addColorStop(0,'#252b39');g.addColorStop(.55,'#4b4b55');g.addColorStop(1,'#806052');c.fillStyle=g;c.fillRect(0,0,512,144);
+ for(let x=12;x<512;x+=48){archPath(c,x,20,22,69);c.fillStyle='#353944';c.fill();c.strokeStyle='#655d5c';c.lineWidth=.7;c.stroke();archPath(c,x+3,24,16,61);const v=c.createLinearGradient(0,24,0,85);v.addColorStop(0,'#a68a76');v.addColorStop(1,'#514953');c.fillStyle=v;c.fill();line(c,x+11,25,x+11,85,'#514b50',.9);for(let y=39;y<85;y+=12)line(c,x+3,y,x+19,y,'#5e5557',.7)}
+ for(let x=0;x<512;x+=34){metal(c,x,0,2.5,112,'#343541','#65616a');line(c,x+3,5,x+30,43,'#454650',1)}
+ for(const y of [47,81]){metal(c,0,y,512,2,'#32323a','#70615b');line(c,0,y-8,512,y-8,'#65606a',.65);for(let x=0;x<512;x+=8)line(c,x,y-8,x,y,'#5b5660',.55)}
+ for(let x=20;x<512;x+=91){c.fillStyle='#393944';c.fillRect(x,69,29,40);for(let j=0;j<4;j++)line(c,x+4+j*6,72,x+4+j*6,104,'#61514c',.7)}
+ metal(m,0,5,512,5,'#302e34','#63514a');line(m,0,6,512,6,'#ad8260',.55);line(m,0,10,512,10,'#b38a65',.6);
+ for(let x=0;x<512;x+=30){line(m,x,0,x+15,5,'#9a7258',.65);line(m,x+15,5,x+30,0,'#9a7258',.65);m.fillStyle='#d3a875';m.fillRect(x,7,.8,.8)}
+ for(const x of [7,143,327,485]){metal(m,x,10,5,109,'#38333a','#a17a60');line(m,x+.5,11,x+.5,118,'#c19a76',.55);for(let y=15;y<117;y+=22){metal(m,x-1,y,7,2,'#4c3e3b','#a17a60');}}
  for(const x of [45,236,403]){
-  tube(m,[[x+8,18],[x+8,45],[x+32,45],[x+32,62]],7);
-  plate(m,x,53,49,52,iron);oval(m,x+24,74,19,18,ink);oval(m,x+24,74,16,15,copper);
-  glow(m,x+24,78,22);oval(m,x+24,74,12,11,heat);oval(m,x+24,76,7,6,lava);
-  for(let j=0;j<5;j++)rect(m,x+11+j*6,62,2,25,ink);
-  rect(m,x+4,103,42,3,steel);rect(m,x+5,104,39,1,edge);
+ finePipe(m,[[x-10,17],[x-10,44],[x+24,44],[x+24,59]],4);
+ const body=m.createLinearGradient(x,0,x+49,0);body.addColorStop(0,'#3b3030');body.addColorStop(.24,'#a16b48');body.addColorStop(.48,'#76503d');body.addColorStop(.8,'#b18156');body.addColorStop(1,'#3b3030');
+ archPath(m,x,42,49,64);m.fillStyle=body;m.fill();m.strokeStyle='#2c2629';m.lineWidth=.8;m.stroke();
+ archPath(m,x+8,54,33,44);m.fillStyle='#2b2224';m.fill();archPath(m,x+10,56,29,40);const fire=m.createLinearGradient(0,56,0,96);fire.addColorStop(0,'#9c422a');fire.addColorStop(.6,'#ed8b3c');fire.addColorStop(1,'#ffe5a0');m.fillStyle=fire;m.fill();
+ for(let j=0;j<5;j++){const X=x+12+j*6;line(m,X,67,X,96,'#4d3028',1.1);line(m,X+.7,67,X+.7,96,'#c1814d',.35)}
+ for(const y of [67,101]){line(m,x+2,y,x+47,y,'#d4a16d',.6);for(let j=0;j<8;j++){m.fillStyle='#e3b480';m.fillRect(x+4+j*6,y+1,.65,.65)}}
  }
- for(const x of [113,192,360,464]){
-  tube(m,[[x,36],[x,69],[x+10,69]],5);
-  plate(m,x-8,76,25,24,copper);rect(m,x-4,82,16,5,ink);rect(m,x-3,83,10,2,heat);
- }
- for(const x of [167,292,447]){rect(m,x-9,18,18,7,ink);rect(m,x-7,19,14,3,brass);for(let y=25;y<55;y+=4){rect(m,x,y,2,3,steel);rect(m,x+1,y,1,2,gold)}ring(m,x+2,56,4,5,brass,2)}
- rect(m,0,110,512,3,iron);rect(m,0,110,512,1,edge);
- for(let i=0;i<75;i++)rect(c,(i*71)%512,(i*i*17)%108,1,1,'#59605a');
+ for(const x of [113,192,360,464]){finePipe(m,[[x,18],[x,67],[x+10,67],[x+10,101]],2.8);for(let y=28;y<65;y+=14){metal(m,x-2,y,4,1.7,'#72503e','#d6a575')}}
+ for(const x of [80,210,310,450]){line(m,x,10,x,19,'#b58a65',.65);const glow=m.createRadialGradient(x,24,1,x,24,22);glow.addColorStop(0,'#ffbd6648');glow.addColorStop(1,'#ffbd6600');m.fillStyle=glow;m.fillRect(x-22,2,44,44);m.beginPath();m.ellipse(x,23,8,3,0,Math.PI,TAU);m.fillStyle='#a87950';m.fill();m.beginPath();m.ellipse(x,23,7,1.5,0,0,TAU);m.fillStyle='#ffe0a1';m.fill()}
+ for(const x of [167,292,447]){for(let y=11;y<53;y+=3)ring(m,x,y,1,1.6,'#b18a60',.55);ring(m,x+1,55,2.6,3.4,'#d5a66c',.85)}
+ for(let x=0;x<512;x+=11){line(m,x,104,x,116,'#776453',.65);line(m,x,104,x+11,104,'#9a8068',.55);line(m,x,110,x+11,110,'#6c5b51',.55)}
 }
 export function foundryAtmosphere(c,t,far,near){
  c.save();
@@ -68,12 +61,9 @@ export function foundryAtmosphere(c,t,far,near){
  c.restore();
 }
 export function foundryFloor(c,x,y,w,t=0){
- rect(c,x,y,w,30,ink);rect(c,x,y,w,4,steel);rect(c,x,y,w,1,edge);rect(c,x,y+4,w,1,brass);
- for(let i=0;i<w;i+=26){rect(c,x+i+1,y+1,22,2,iron);rect(c,x+i+3,y+1,2,1,gold)}
- rect(c,x,y+8,w,4,copper);rect(c,x,y+10,w,1,heat);
- for(let i=0;i<w;i+=24){stroke(c,x+i,y+13,x+i+11,y+24,steel,3);stroke(c,x+i+11,y+24,x+i+22,y+13,steel,3)}
- for(let i=0;i<w;i+=36){rect(c,x+i,y+5,4,17,iron);rect(c,x+i+1,y+6,1,15,edge)}
- rect(c,x,y+25,w,5,'#7d3e2e');for(let i=0;i<w;i+=12)rect(c,x+i,y+26+Math.sin(i+t*3),9,1,heat);
+ metal(c,x,y,w,30,'#302d34','#5e4840');metal(c,x,y,w,4,'#534e4c','#a08b72');line(c,x,y,x+w,y,'#e4bb87',.6);line(c,x,y+5,x+w,y+5,'#b78b64',.65);
+ for(let i=0;i<w;i+=19){line(c,x+i,y,x+i+3,y+4,'#3b3535',.55);c.fillStyle='#d1a477';c.fillRect(x+i+5,y+2,.7,.7)}
+ for(let i=0;i<w;i+=32){c.beginPath();c.arc(x+i+16,y+25,14,Math.PI,TAU);c.strokeStyle='#a07a58';c.lineWidth=.8;c.stroke();line(c,x+i+2,y+25,x+i+2,y+30,'#a07a58',.8);line(c,x+i+30,y+25,x+i+30,y+30,'#a07a58',.8);glow(c,x+i+16,y+29,10)}
 }
 function gauge(c,x,y,t,charge){
  oval(c,x,y,17,17,ink);oval(c,x,y,15,15,brass);oval(c,x,y,12,12,'#ead5a7');
@@ -90,10 +80,9 @@ function gate(c,x,y,open){
  rect(c,x-25,y-40,50,3,gold);rect(c,x-25,y+39,50,3,steel);
 }
 function belt(c,x,y,t,charge){
- plate(c,x,y,100,17,iron);
- for(let i=0;i<7;i++)gear(c,x+9+i*13,y+9,5,t*(.15+charge*2),brass,ink);
- rect(c,x,y-2,100,4,steel);for(let i=0;i<11;i++){const X=x+mod(i*9+t*(3+charge*22),96);rect(c,X,y-2,4,2,edge)}
- for(let i=0;i<3;i++){const X=x+mod(i*29+t*(2+charge*15),80);plate(c,X,y-12,15,10,copper)}
+ metal(c,x,y,100,15,'#302d32','#746052');line(c,x,y,x+100,y,'#d2a777',.7);line(c,x,y+15,x+100,y+15,'#c19b72',.7);
+ for(let i=0;i<7;i++){const X=x+8+i*14;ring(c,X,y+7,4.6,4.6,'#bd946c',.8);ring(c,X,y+7,2.8,2.8,'#5c473e',.8);const a=t*(.2+charge*2);line(c,X,y+7,X+Math.cos(a)*2,y+7+Math.sin(a)*2,'#e3ba85',.65)}
+ for(let i=0;i<3;i++){const X=x+mod(i*29+t*(2+charge*15),80);poly(c,'#bd8450',[[X,y-2],[X+3,y-8],[X+13,y-8],[X+16,y-2]]);line(c,X+3,y-8,X+13,y-8,'#ffe0a1',.65)}
 }
 function press(c,x,y,t,charge){
  plate(c,x-28,24,56,13,iron);for(const side of [-1,1]){rect(c,x+side*24-3,36,6,80,steel);rect(c,x+side*24-2,37,1,77,edge)}
