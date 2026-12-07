@@ -11,7 +11,7 @@ import {atlas,islands,portrait} from './art.mjs';
 import {clock} from './clock.mjs';
 import {dragons,realms,skills,tower,matches,errorTag,planFeedback} from './content.mjs';
 import {time,mod,actions,lifts,routes} from './math.mjs';
-import {KEY,fresh,record,validate,newRun,observe,rank,claim,priorities} from './state.mjs';
+import {KEY,LEGACY_KEY,fresh,record,validate,newRun,observe,rank,claim,priorities} from './state.mjs';
 import {observatory} from './observatory.mjs';
 import {practice} from './practice.mjs';
 import {adaptive,challenge} from './adaptive.mjs';
@@ -22,7 +22,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const iconPaths={atlas:'M2 5l6-2 6 2 6-2v14l-6 2-6-2-6 2z M8 3v14m6-12v14',journal:'M3 3h13l3 3v13H3z M7 7h7M7 11h8M7 15h5',collection:'M11 2l8 5v9l-8 5-8-5V7z M3 7l8 5 8-5m-8 5v9',pack:'M5 7h12l2 12H3z M8 7V5a3 3 0 016 0v2',tower:'M4 3h3v3h3V3h3v3h3V3h3v6l-2 2v9H6v-9L4 9z'};
 const icon=n=>'<svg class="icon" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="'+iconPaths[n]+'"/></svg>';
 let state=fresh(),loadIssue='',storageOK=true,lastSaved=null;
-try{const raw=lastSaved=localStorage.getItem(KEY);if(raw)state=validate(JSON.parse(raw))}catch{loadIssue='Saved data could not be loaded. Import a backup from Player profile.';storageOK=false}
+try{lastSaved=localStorage.getItem(KEY);const raw=lastSaved??localStorage.getItem(LEGACY_KEY);if(raw)state=validate(JSON.parse(raw))}catch{loadIssue='Saved data could not be loaded. Import a backup from Player profile.';storageOK=false}
 let page='atlas',film=null,feedback='',review=null,viewClock=null,activeSince=0,noticeTimer=0;
 const run=()=>state.run;
 const book={tower,observatory};

@@ -1,9 +1,10 @@
+import {inventory,validateInventory,species} from './rpg.mjs';
 import {validBattle} from './combat.mjs';
 import {relics} from './loot.mjs';
 import {dragons,skills} from './content.mjs';
 import {dungeons,mastery} from './dungeons.mjs';
-export const KEY='dragonbound.atlas.v1';
-export const fresh=()=>({version:1,name:'Explorer',dragon:'Ember',xp:0,coins:0,crystals:0,inventory:[],eggs:[],equipped:'',history:[],skills:{},priority:[],seconds:0,run:null});
+export const LEGACY_KEY='dragonbound.atlas.v1',KEY='dragonbound.atlas.v2';
+export const fresh=()=>({version:2,rpg:inventory(),name:'Explorer',dragon:'Ember',xp:0,coins:0,crystals:0,inventory:[],eggs:[],equipped:'',history:[],skills:{},priority:[],seconds:0,run:null});
 export const record=()=>({attempted:0,first:0,independent:0,incorrect:0,hints:0,errors:{},contexts:[],last:'',difficulty:1});
 export function rank(s){
  if(!s?.attempted)return 'Not assessed';
@@ -37,7 +38,7 @@ const str=v=>typeof v==='string'&&v.length<500;
 const ints=v=>Number.isSafeInteger(v)&&v>=0;
 const arr=(v,test)=>Array.isArray(v)&&v.every(test);
 export function validate(s){
- if(!obj(s)||s.version!==1||!Object.hasOwn(dragons,s.dragon)||!str(s.name)||!str(s.equipped)||
+ if(!obj(s)||![1,2].includes(s.version)||!species.includes(s.dragon)||!str(s.name)||!str(s.equipped)||
  ![s.xp,s.coins,s.crystals,s.seconds].every(ints)||!arr(s.inventory,str)||!arr(s.eggs,str)||
  !arr(s.priority,i=>ints(i)&&i<skills.length)||!arr(s.history,h=>obj(h)&&[h.id,h.date,h.dungeon,h.rarity].every(str))||
  !obj(s.skills)||!Object.entries(s.skills).every(([k,v])=>skills[k]&&obj(v)&&[v.attempted,v.first,v.independent,v.incorrect,v.hints,v.difficulty].every(ints)&&str(v.last)&&arr(v.contexts,str)&&obj(v.errors)&&Object.values(v.errors).every(ints)))throw Error('This file does not contain a supported Dragonbound save.');
@@ -69,6 +70,8 @@ export function validate(s){
    if(!Object.entries(r.draft).every(([key,v])=>key==='order'?arr(v,a=>choices.includes(a))&&new Set(v).size===v.length:
      ['lift','route','0','1','2','3'].includes(key)&&(str(v)||Number.isFinite(v))))throw Error('Invalid puzzle setting.');
  }
+ if(s.version===1){s.rpg=inventory();s.version=2;if(r?.battle)r.gatePassed=true}
+ validateInventory(s.rpg);if(Object.keys(s.rpg.dragons).length&&!Object.hasOwn(s.rpg.dragons,s.dragon))throw Error("Equipped dragon is missing.");
  return s;
 }
 export const nextFocus=s=>[0,3,2,1,...skills.map((_,i)=>i)].filter((v,i,a)=>a.indexOf(v)===i);
