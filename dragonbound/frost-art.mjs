@@ -25,7 +25,7 @@ function expeditionScene(c,s){
   c.restore();
  }
  if(step===7&&u>.83){rect(c,155,100,27,16,p[1]);rect(c,152,95,32,5,p[5]);gem(c,168,88,7,p[4],p[3])}
- for(let i=0;i<5;i++){const f=(u-.03-i*.035)/.34;if(f>=0&&f<=1){const x=102+(target-102)*f,y=90+(id==='lake'?23:-16)*f-7*Math.sin(f*Math.PI);oval(c,x,y,3,2,p[4]);sparkle(c,x-1,y,p[5])}}
+ s.target=[target,id==='lake'?113:74];if(!s.party)for(let i=0;i<5;i++){const f=(u-.03-i*.035)/.34;if(f>=0&&f<=1){const x=102+(target-102)*f,y=90+(id==='lake'?23:-16)*f-7*Math.sin(f*Math.PI);oval(c,x,y,3,2,p[4]);sparkle(c,x-1,y,p[5])}}
  return {x:68+(failed?-16*s.back:(target-68)*cross),y:118-(id==='lake'?25*Math.sin(cross*Math.PI):0),pose:failed?'land':cross>0?(id==='lake'?'jump':'walk'):u>.03&&u<.52?'attack':'idle'};
 }
 
@@ -72,7 +72,7 @@ export function frostScene(c,s){
  poly(c,p[2],[[x-9,116],[x-8,68],[x,54],[x+9,67],[x+10,116]]);
  gem(c,x,82,8,power>.1?p[4]:p[3],p[1])}
  }
- if(u>.03&&u<.56){for(let i=0;i<5;i++){
+ if(!s.party&&u>.03&&u<.56){for(let i=0;i<5;i++){
  const f=(u-.035-i*.037)/.34;if(f<0||f>1)continue;
  const x=102+53*f,y=90-8*f-7*Math.sin(Math.PI*f);oval(c,x,y,3,2,p[4]);sparkle(c,x-1,y-1,p[5]);
  }}

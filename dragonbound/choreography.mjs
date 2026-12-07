@@ -92,7 +92,7 @@ const entrances={
 function castAtEntrance(c,s,h){
  const {draw,target,pose}=entrances[s.id],u=s.u;
  draw(c,s,s.failed?0:ease(u,.47,.80));
- spellPuffs(c,u,s.p,...target);
+ s.target=target;if(!s.party)spellPuffs(c,u,s.p,...target);
  if(!s.failed&&u>.38&&u<.6){
   const radius=(u-.38)*42;
   for(let i=0;i<5;i++)sparkle(c,target[0]+Math.cos(i*1.26)*radius,target[1]+Math.sin(i*1.26)*radius,s.p[5]);
@@ -125,7 +125,7 @@ function clockworkGate(c,s,h){
  const walk=ease(u,.84,1);
  h.x+=failed?0:57*walk;h.pose=walk>0?'walk':u>.04&&u<.49?'attack':'idle';
  // Each puff leaves the muzzle, curls towards the lock, then breaks into sparks.
- spellPuffs(c,u,p,167,90);
+ if(!s.party)spellPuffs(c,u,p,167,90);
  if(!failed&&u>.38&&u<.63){const r=(u-.38)*50;for(let i=0;i<6;i++)sparkle(c,170+Math.cos(i)*r,91+Math.sin(i)*r,p[5])}
 }
 function tower(c,s,h){
@@ -134,7 +134,7 @@ function tower(c,s,h){
  const speed=t*.35+u*2;gear(c,153,75,17,speed,p[5],p[1]);gear(c,179,59,12,-speed*1.42,p[3],p[0]);
  if(step===4){gem(c,154,45,10,p[4],p[3]);for(let i=0;i<5;i++){
  const ht=(1-u)*(12+i%3*5);poly(c,p[4],[[135+i*8,79],[141+i*8,79],[136+i*8,79+ht]])}
- h.pose=u>.08&&u<.8?'attack':'idle';if(h.pose==='attack')breath(c,h.x+32,h.y-28,145,76,p,t,s.level);
+ h.pose=u>.08&&u<.8?'attack':'idle';if(!s.party&&h.pose==='attack')breath(c,h.x+32,h.y-28,145,76,p,t,s.level);
  }else if(step===2||step===5){
  const x=142+Math.sin(t*1.8)*27;chain(c,140,18,24,p);stroke(c,140,23,x,85,p[5],2);oval(c,x,87,8,10,p[5]);oval(c,x,87,5,7,p[2]);h.x+=u*89;h.y-=arc(u)*18;h.pose=u?'run':'idle';
  }else if(step===3){const y=117-u*38;chain(c,100,17,y,p);chain(c,145,17,y,p);ledge(c,96,y,54,p,s.id);h.x+=ease(u,0,.42)*53;h.y-=u*38;h.pose=u<.45?'walk':'idle';
@@ -170,7 +170,7 @@ function foundry(c,s,h){
  }else{
  poly(c,p[1],[[127,56],[170,56],[162,81],[136,81]]);rect(c,125,55,47,4,p[5]);rect(c,130,55,36,2,p[4]);
  if(u>.12){rect(c,157,77,4,23,p[5]);rect(c,157,98,37*u,4,p[4]);for(let i=0;i<13;i++)rect(c,158+(i-6)*2,99-(i*7+t*22)%19,1,2,p[4])}
- if(step===0){h.pose='attack';if(u)breath(c,h.x+35,90,136,66,p,t,s.level)}else{gem(c,185,96-u*10,5+u*4,p[4],p[2]);h.pose='walk';h.x+=u*40}
+ if(step===0){h.pose='attack';if(u&&!s.party)breath(c,h.x+35,90,136,66,p,t,s.level)}else{gem(c,185,96-u*10,5+u*4,p[4],p[2]);h.pose='walk';h.x+=u*40}
  }
 }
 function citadel(c,s,h){
@@ -212,7 +212,7 @@ export function encounter(c,s){
   directors[s.id](c,{...s,u:s.failed?0:ease(s.u,.43,1)},h);
   if(s.u>.04&&s.u<.43){h.x=68;h.y=118;h.pose='attack'}
   gem(c,x,y,4,s.u>.38&&!s.failed?s.p[4]:s.p[3],s.p[1]);
-  spellPuffs(c,s.u,s.p,x,y);
+  s.target=[x,y];if(!s.party)spellPuffs(c,s.u,s.p,x,y);
  }else directors[s.id](c,s,h);
  if(s.failed){const lift={tower:3,observatory:8,foundry:5,citadel:-5,skybridge:20,palace:0}[s.id];
  h.x=72-24*s.back;h.y=117-lift*arc(s.back);h.pose=s.id==='skybridge'?'glide':'land'}

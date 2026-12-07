@@ -13,3 +13,4 @@ B · Extracted the Lab renderer and atlas catalogue into shared modules used by 
 C · Schema 2 validates owned and equipped items, tracks XP per species and imports v1 into a separate slot. 43 tests pass.
 D · Added starter selection, gender, animated hatching, sprite equipment/dragon collection, gated workshop and persistent independent growth. 43 regressions pass.
 E · Completion settles dragon XP, loot and history together. Each fifth clear guarantees a remaining egg. Same-tier duplicates prefer undiscovered gear, then convert to 15 Battle Points. 43 tests pass.
+F · Dungeon canvases composite the Lab party at triple resolution. Existing dungeon machinery and terrain react to one dragon cast. Environmental impacts suppress target seals and damage text. 43 regressions pass.
