@@ -1,4 +1,4 @@
-import {party} from './effects.mjs';
+import {party,texturesReady} from './effects.mjs';
 import {loadout} from './rpg.mjs';
 import {clamp,ease,rect,oval,gem} from './pixel.mjs';
 import {companion} from './companion.mjs';
@@ -41,7 +41,7 @@ function draw(canvas,s,mode,u,t){
  for(const [x,y,size] of [[2,136,12],[9,139,8],[249,139,10],[256,136,15]])gem(c,x,y,size,p[2],p[0]);
  c.restore();
 }
-export function preview(canvas,id,state){draw(canvas,{id,name:state.dragon,party:loadout(state),step:0,level:1,variant:0},'idle',0,.5)}
+export function preview(canvas,id,state){const paint=()=>draw(canvas,{id,name:state.dragon,party:loadout(state),step:0,level:1,variant:0},'idle',0,.5);paint();texturesReady.then(()=>{if(canvas.isConnected)paint()})}
 // A single visible-time clock owns completion, skip and cancellation.
 export function playback(canvas,s,mode='idle',done,caption){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68,5 +68,6 @@ export function playback(canvas,s,mode='idle',done,caption){
  }
  function visibility(){cancelAnimationFrame(raf);previous=null;if(!document.hidden&&live)raf=requestAnimationFrame(frame)}
  document.addEventListener('visibilitychange',visibility);frame(performance.now());
+ texturesReady.then(()=>{if(live&&canvas.isConnected){lastPaint=-Infinity;if(reduced&&mode==='idle')draw(canvas,s,mode,0,0)}});
  return {stop,finish};
 }
