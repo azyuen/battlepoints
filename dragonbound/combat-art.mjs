@@ -62,11 +62,15 @@ export function arena(canvas,state,b,mode,done,score=b.cast?.score||0,onImpact){
     }
    }
    const impact=attack?Math.sin(Math.PI*ease(fx,.51,.9)):0;
-   c.save();c.translate(180+(counter?0:impact*score),mode==='intro'?(1-ease(fx,0,.75))*-32+24:24);
-   if(frostDungeons[b.id]){c.translate(-180,-24);frostScene(c,{id:b.id,p,t,u:0,step:7,party:true})}else combatGuardian(c,b.id,b.phase,{p,t,u:attack?fx*.6:.15,visual:null});
+   const lethal=mode==='cast'&&b.hp<=0&&b.phase===enemies[b.id].hp.length-1;
+   const defeated=mode==='won'?1:lethal?ease(fx,3/5.2,.94):0;
+   c.save();c.globalAlpha=1-defeated;c.translate(180+(counter?0:impact*score),mode==='intro'?(1-ease(fx,0,.75))*-32+24:24);
+   if(defeated<1){if(frostDungeons[b.id]){c.translate(-180,-24);frostScene(c,{id:b.id,p,t,u:0,step:7,party:true})}else combatGuardian(c,b.id,b.phase,{p,t,u:attack?fx*.6:.15,visual:null});
    const scars=Math.floor(4*(1-b.hp/enemies[b.id].hp[b.phase]));
    for(let i=0;i<scars;i++){const x=-9+i*5,y=32+(i%2)*7;stroke(c,x,y,x+3,y+5,p[0],2);stroke(c,x+3,y+5,x,y+9,p[4])}
+   }
    c.restore();
+   if(defeated>0&&defeated<1){for(let i=0;i<20;i++){c.save();c.globalAlpha=1-defeated;sparkle(c,180+Math.cos(i*2.4)*defeated*48,65+Math.sin(i*2.4)*defeated*45,p[4]);c.restore()}}
    if(!impacted&&mode==='cast'&&fx*5.2>=3){impacted=true;onImpact?.()}
    c.save();c.scale(.4,.4);party(c,loadout(state),attack&&!counter?fx*5.2:0,{x:440,y:190,damage:b.cast?.damage||0});c.restore();
    const charged=b.answers.filter(a=>a.ok).length;
