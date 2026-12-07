@@ -1,6 +1,6 @@
 import {rect,poly,stroke,oval,gem,gear} from './pixel.mjs';
 import {paintTide,tideAtmosphere} from './tide-art.mjs';
-import {paintFoundry,foundryAtmosphere} from './foundry-art.mjs';
+import {paintFoundry,foundryAtmosphere,drawFoundryBackdrop} from './foundry-art.mjs';
 
 const width=512,height=144;
 const TAU=Math.PI*2;
@@ -144,6 +144,7 @@ function drawPlanes(c,id,sheets,offsets){
  }else sheets.forEach((sheet,i)=>c.drawImage(sheet,-offsets[i],0));
 }
 export function chronosiaHall(c,id,p,pan,t){
+ if(id==='foundry'&&drawFoundryBackdrop(c,pan))return;
  const far=Math.round(pan*.26)%240,near=Math.round(pan*.55)%240;
  drawPlanes(c,id,mural(id,p),[far,near]);
  if(id==='observatory'){tideAtmosphere(c,t,far,near)}else if(id==='palace'){
