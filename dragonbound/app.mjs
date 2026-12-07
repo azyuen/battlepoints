@@ -1,3 +1,4 @@
+import {wizardReady} from './effects.mjs';
 import {nursery,camp,face,paint} from './camp.mjs';
 import {awardLoot,stageOf,stages,thresholds,names,species,equip,hatch,locked} from './rpg.mjs';
 import {battleView} from './combat-view.mjs';
@@ -208,4 +209,5 @@ document.addEventListener('click',e=>{
  else if(a==='name'){state.name=$('#name').value.trim()||'Explorer';if(!devAllowed())developerMode=false;save();render();notify('Explorer name saved')}
  else if(a==='export')download('dragonbound-save.json',state);else if(a==='records')download('dragonbound-learning.json',learningReport());
 });
-render();
+app.innerHTML='<p class="panel pad" role="status">Preparing your adventurer…</p>';
+wizardReady.then(()=>render());
