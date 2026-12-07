@@ -17,6 +17,7 @@ const assets=[
   "./dragonbound/cinema.mjs",
   "./dragonbound/chronosia-art.mjs",
   "./dragonbound/hall-backdrops.mjs",
+  "./dragonbound/machinery-art.mjs",
   "./dragonbound/vendor/phaser.min.js",
   "./dragonbound/clock.mjs",
   "./dragonbound/combat-art.mjs",
@@ -71,7 +72,7 @@ const assets=[
   "./phaser-demo/volt-atlas.png",
   "./phaser-demo/wizard-atlas.png"
 ];
-const optionalArt=['./dragonbound/tide-observatory-enemies.png',...['tower','tide','foundry'].flatMap(k=>[1,2,3].map(n=>'./dragonbound/assets/'+k+'-hall-'+n+'.webp'))];
+const optionalArt=['./dragonbound/assets/tower-machinery.webp','./dragonbound/assets/tide-machinery.webp','./dragonbound/tide-observatory-enemies.png',...['tower','tide','foundry'].flatMap(k=>[1,2,3].map(n=>'./dragonbound/assets/'+k+'-hall-'+n+'.webp'))];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))).then(async()=>{const cache=await caches.open(cacheName);await Promise.allSettled(optionalArt.map(path=>cache.add(new Request(path,{cache:'reload'}))))return self.skipWaiting()}));
 });

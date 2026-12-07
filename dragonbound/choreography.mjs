@@ -1,3 +1,4 @@
+import {towerProp} from './machinery-art.mjs';
 import {towerEnemy} from './tower-enemies.mjs';
 import {tideEncounter} from './tide-art.mjs';
 import {foundryEncounter} from './foundry-art.mjs';
@@ -147,9 +148,9 @@ function tower(c,s,h){
  const {p,t,step,failed}=s,u=failed?0:s.u;
  const hit=ease(u,3/6.4,.76),move=ease(u,.76,.8);
  const gold='#c8a36a',ice='#a8e8f5',dark='#14283d';
- if(step===0){s.target=[171,86];clockworkGate(c,{...s,u},h);return}
+ if(step===0){s.target=[171,86];if(towerProp(c,step,hit,t)){h.x+=move*57;h.pose=move?'walk':u?'attack':'idle';}else clockworkGate(c,{...s,u},h);return}
  if(step===6){
- s.target=[177,79];const x=177,y=79;
+ s.target=[177,79];if(towerProp(c,step,hit,t)){h.pose=u?'attack':'idle';return}const x=177,y=79;
  for(const side of [-1,1]){const xx=x+side*31;rect(c,xx-5,35,10,84,'#263e58');rect(c,xx-4,35,2,84,'#7999b0');gem(c,xx,39,5,gold,dark)}
  c.save();c.globalAlpha=1-hit;oval(c,x,y,29,37,'#193c58');c.beginPath();c.ellipse(x,y,27,35,0,0,Math.PI*2);c.strokeStyle=gold;c.lineWidth=2;c.stroke();
  for(let i=0;i<8;i++){const a=i*Math.PI/4+hit*2;const xx=x+Math.cos(a)*23,yy=y+Math.sin(a)*29;gem(c,xx,yy,3,ice,gold);stroke(c,xx,yy,x,y,'#487c9c',1)}
@@ -159,12 +160,12 @@ function tower(c,s,h){
  }
  if(step===1){
  s.target=[132,110];
- for(let i=0;i<6;i++){const k=ease(hit,i*.08,.55+i*.08),x=99+i*11,y=142-23*k;
+ if(!towerProp(c,step,hit,t))for(let i=0;i<6;i++){const k=ease(hit,i*.08,.55+i*.08),x=99+i*11,y=142-23*k;
  rect(c,x,y,11,8,dark);rect(c,x,y,10,3,'#719db4');rect(c,x,y,10,1,ice);
  if(k>0&&k<1)sparkle(c,x+5,y-3,ice)}
  h.x+=move*96;h.pose=move?'walk':u?'attack':'idle';
  }else if(step===3){
- s.target=[179,55];const y=119-42*hit;
+ s.target=[179,55];if(towerProp(c,step,hit,t)){h.pose=u?'attack':'idle';return}const y=119-42*hit;
  // A suspended counterweighted barrier blocks the corridor until raised.
  for(const x of [142,212]){rect(c,x-5,15,10,104,'#263e58');rect(c,x-4,15,2,104,'#7799ad');rect(c,x-7,15,14,5,gold)}
  rect(c,139,17,78,9,dark);rect(c,139,17,78,2,gold);
@@ -180,7 +181,7 @@ function tower(c,s,h){
  s.target=[174,88];
  // The frost wraith guards the barrier; it vanishes with the existing ice-break spell.
  if(hit<.98){c.save();c.globalAlpha=1-hit;towerEnemy(c,'wraith',failed?'attack':hit>0?'hit':'idle',174+hit*12,115,t);c.restore()}
- for(let i=0;i<7;i++){const x=151+i*7,ht=30+(i%3)*8,dy=hit*hit*(25+i*3);
+ if(!towerProp(c,step,hit,t))for(let i=0;i<7;i++){const x=151+i*7,ht=30+(i%3)*8,dy=hit*hit*(25+i*3);
  if(hit<.98){c.save();c.globalAlpha=1-hit;poly(c,'#447eaa',[[x,119-dy],[x+3,119-ht-dy],[x+9,119-dy]]);poly(c,ice,[[x+3,119-ht-dy],[x+5,119-8-dy],[x,119-dy]]);c.restore()}}
  h.x+=move*91;h.pose=move?'walk':u?'attack':'idle';
  }else{

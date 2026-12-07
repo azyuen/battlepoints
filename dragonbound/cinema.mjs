@@ -1,3 +1,4 @@
+import {machineryReady} from './machinery-art.mjs';
 import {backdropsReady,paintedHallActive} from './hall-backdrops.mjs';
 import {towerEnemiesReady} from './tower-enemies.mjs';
 import {hasHall} from './chronosia-art.mjs';
@@ -52,7 +53,7 @@ function draw(canvas,s,mode,u,t){
  if(fade>0){c.save();c.globalAlpha=fade;rect(c,0,-2,256,144,'#081322');c.restore()}
  c.restore();
 }
-export function preview(canvas,id,state){const paint=()=>draw(canvas,{id,name:state.dragon,party:loadout(state),step:0,level:1,variant:0},'idle',0,.5);paint();Promise.all([texturesReady,towerEnemiesReady,backdropsReady]).then(()=>{if(canvas.isConnected)paint()})}
+export function preview(canvas,id,state){const paint=()=>draw(canvas,{id,name:state.dragon,party:loadout(state),step:0,level:1,variant:0},'idle',0,.5);paint();Promise.all([texturesReady,towerEnemiesReady,backdropsReady,machineryReady]).then(()=>{if(canvas.isConnected)paint()})}
 // A single visible-time clock owns completion, skip and cancellation.
 export function playback(canvas,s,mode='idle',done,caption){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -79,6 +80,6 @@ export function playback(canvas,s,mode='idle',done,caption){
  }
  function visibility(){cancelAnimationFrame(raf);previous=null;if(!document.hidden&&live)raf=requestAnimationFrame(frame)}
  document.addEventListener('visibilitychange',visibility);frame(performance.now());
- Promise.all([texturesReady,towerEnemiesReady,backdropsReady]).then(()=>{if(live&&canvas.isConnected){lastPaint=-Infinity;if(reduced&&mode==='idle')draw(canvas,s,mode,0,0)}});
+ Promise.all([texturesReady,towerEnemiesReady,backdropsReady,machineryReady]).then(()=>{if(live&&canvas.isConnected){lastPaint=-Infinity;if(reduced&&mode==='idle')draw(canvas,s,mode,0,0)}});
  return {stop,finish};
 }

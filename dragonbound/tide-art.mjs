@@ -1,3 +1,4 @@
+import {prop} from './machinery-art.mjs';
 // Tide Observatory: a sealed, submerged lunar research station.
 // Raster artwork at the existing 256px world resolution. Static planes are
 // composited by the Chronosia Phaser renderer; moving details stay in world space.
@@ -82,6 +83,7 @@ function pearl(c,x,y,r,energy){
  for(let i=0;i<7;i++)rect(c,x-r+3+i*2,y+Math.sin(i*.8)*3,2,1,'#9ceade');
 }
 function armillary(c,x,y,t,charge=0){
+ if(prop(c,'tide','arm',x,119,48,70,charge))return;
  pedestal(c,x,y+24);pearl(c,x,y,13,charge>.3);
  ring(c,x,y,28,25,navy,4);ring(c,x,y,27,24,bronze,3);ring(c,x,y,27,24,gold,1);
  const a=t*.5+charge*7;ring(c,x,y,31,7+7*Math.abs(Math.sin(a)),bronze,4,a*.55);
@@ -89,6 +91,7 @@ function armillary(c,x,y,t,charge=0){
  for(let i=0;i<4;i++){const b=a+i*TAU/4;gem(c,x+Math.cos(b)*26,y+Math.sin(b)*23,3,charge?aqua:gold,bronze)}
 }
 function iris(c,x,y,t,open){
+ if(prop(c,'tide','iris',x,119,73,82,open))return;
  oval(c,x,y,34,39,navy);oval(c,x,y,31,36,bronze);oval(c,x,y,28,33,'#143c52');
  ring(c,x,y,29,34,gold,2);ring(c,x,y,25,30,'#588c88');
  for(let i=0;i<8;i++){const a=i*TAU/8;const X=x+Math.cos(a)*30,Y=y+Math.sin(a)*35;gem(c,X,Y,2,open?aqua:gold,navy)}
@@ -154,19 +157,20 @@ export function tideEncounter(c,s,h){
  if(step===0){armillary(c,130,69,t,hit);iris(c,204,79,t,hit);s.target=[130,69];h.x+=move*92;h.pose=move?'walk':u?'attack':'idle'}
  else if(step===1||step===3){
   const x=step===1?174:182,y=step===1?101:77;
+  if(!prop(c,'tide',step===1?'wheel':'lift',x,119,step===1?42:65,step===1?43:83,hit)){
   pedestal(c,x,104);ring(c,x,y,19,17,bronze,3);ring(c,x,y,18,16,gold);
   for(let i=0;i<6;i++){const a=t*.9+hit*6+i*TAU/6;stroke(c,x,y,x+Math.cos(a)*15,y+Math.sin(a)*14,gold,2)}
-  pearl(c,x,y,6,hit>0);s.target=[x,y];
+  pearl(c,x,y,6,hit>0);}s.target=[x,y];
   for(let i=0;i<6;i++){const X=110+i*12,Y=119-(step===3?hit*22:hit*Math.sin(i/5*Math.PI)*9);
-   rect(c,X,Y-4,11,4,'#345c6b');rect(c,X,Y-4,10,1,aqua)}
+   if(!prop(c,'tide','platform',X+5,Y,12,7)) {rect(c,X,Y-4,11,4,'#345c6b');rect(c,X,Y-4,10,1,aqua)}}
   h.x+=move*83;h.y-=step===3?Math.sin(move*Math.PI)*20:Math.sin(move*Math.PI)*8;h.pose=move?'walk':u?'attack':'idle';
  }else if(step===2)ward(c,s,'jelly',178,h,hit,move);
  else if(step===4){armillary(c,215,63,t,hit);ward(c,s,'ray',165,h,hit,move)}
  else if(step===5)ward(c,s,'crab',180,h,hit,move);
  else{
-  pedestal(c,179,100);const a=hit*14;
+  if(!prop(c,'tide','pearl',179,119,66,76,hit)) {pedestal(c,179,100);const a=hit*14;
   for(const side of [-1,1]){const X=179+side*(10+a);poly(c,'#316b79',[[X,99],[X+side*17,84],[X+side*13,68],[X,79],[X-side*7,91]]);stroke(c,X,96,X+side*11,77,gold,2)}
-  pearl(c,179,86-hit*18,9,hit>0);s.target=[179,86];h.x+=move*67;h.pose=move?'walk':u?'attack':'idle';
+  pearl(c,179,86-hit*18,9,hit>0);}s.target=[179,86];h.x+=move*67;h.pose=move?'walk':u?'attack':'idle';
  }
  if(!failed&&hit>0&&hit<1){const [x,y]=s.target;for(let i=0;i<8;i++)sparkle(c,x+Math.cos(i*TAU/8)*hit*25,y+Math.sin(i*TAU/8)*hit*20,aqua)}
 }
