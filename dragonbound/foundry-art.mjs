@@ -74,26 +74,40 @@ export function foundryFloor(c,x,y,w,t=0){
  for(let i=0;i<w;i+=19){line(c,x+i,y,x+i+3,y+4,'#3b3535',.55);c.fillStyle='#d1a477';c.fillRect(x+i+5,y+2,.7,.7)}
  for(let i=0;i<w;i+=32){c.beginPath();c.arc(x+i+16,y+25,14,Math.PI,TAU);c.strokeStyle='#a07a58';c.lineWidth=.8;c.stroke();line(c,x+i+2,y+25,x+i+2,y+30,'#a07a58',.8);line(c,x+i+30,y+25,x+i+30,y+30,'#a07a58',.8);glow(c,x+i+16,y+29,10)}
 }
+const spriteAtlas=typeof Image==='undefined'?[]:['enemies','machinery'].map(n=>{const im=new Image();im.src=new URL('./assets/foundry-'+n+'.webp',import.meta.url).href;return im});
+const enemyRows=[[0,270],[290,550],[560,820],[830,1260]], machineRows=[[0,175],[180,330],[345,440],[450,625],[630,785],[790,1000]];
+function atlasFrame(c,type,row,col,x,y,w,h){
+ const im=spriteAtlas[type];if(!im?.complete||!im.naturalWidth)return false;
+ const rows=type?machineRows:enemyRows, xs=type?[40,330,620,910,1190]:[0,400,800,1199], [top,bottom]=rows[row], left=xs[col],right=xs[col+1];
+ const sw=right-left,sh=bottom-top,scale=Math.min(w/sw,h/sh),dw=sw*scale,dh=sh*scale;
+ c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,left,top,sw,sh,x-dw/2,y-dh,dw,dh);c.restore();return true;
+}
+const frameIndex=v=>Math.max(0,Math.min(3,Math.round(v*3)));
 function gauge(c,x,y,t,charge){
+ if(atlasFrame(c,1,1,frameIndex(charge),x,y+27,55,54))return;
  oval(c,x,y,17,17,ink);oval(c,x,y,15,15,brass);oval(c,x,y,12,12,'#ead5a7');
  for(let i=0;i<9;i++){const a=Math.PI*.8+i*Math.PI*1.4/8;stroke(c,x+Math.cos(a)*9,y+Math.sin(a)*9,x+Math.cos(a)*11,y+Math.sin(a)*11,iron)}
  const a=2.6+charge*3.7+Math.sin(t*1.8)*.045;stroke(c,x,y,x+Math.cos(a)*9,y+Math.sin(a)*9,copper,2);oval(c,x,y,2,2,ink);
 }
 function valve(c,x,y,t,charge){
+ if(atlasFrame(c,1,1,frameIndex(charge),x,118,57,70))return;
  plate(c,x-12,y+12,24,117-y-12,iron);tube(c,[[x-24,y+9],[x-24,y],[x-12,y]],5);
  gauge(c,x,y,t,charge);gear(c,x,y+25,7,t*.3+charge*4,brass,ink);
 }
 function gate(c,x,y,open){
+ if(atlasFrame(c,1,0,frameIndex(open),x,118,82,86))return;
  plate(c,x-25,y-39,50,80,iron);rect(c,x-19,y-31,38,70,ink);glow(c,x,y+10,22);rect(c,x-17,y-29,34,66,'#654335');
  for(const sign of [-1,1]){c.save();c.beginPath();c.rect(x-18,y-30,36,68);c.clip();const X=x+(sign<0?-18:0)+sign*open*19;plate(c,X,y-30,18,68,copper);for(let j=0;j<5;j++)rect(c,X+4,y-20+j*11,10,2,ink);c.restore()}
  rect(c,x-25,y-40,50,3,gold);rect(c,x-25,y+39,50,3,steel);
 }
 function belt(c,x,y,t,charge){
+ if(atlasFrame(c,1,2,frameIndex(charge),x+50,118,106,42))return;
  metal(c,x,y,100,15,'#302d32','#746052');line(c,x,y,x+100,y,'#d2a777',.7);line(c,x,y+15,x+100,y+15,'#c19b72',.7);
  for(let i=0;i<7;i++){const X=x+8+i*14;ring(c,X,y+7,4.6,4.6,'#bd946c',.8);ring(c,X,y+7,2.8,2.8,'#5c473e',.8);const a=t*(.2+charge*2);line(c,X,y+7,X+Math.cos(a)*2,y+7+Math.sin(a)*2,'#e3ba85',.65)}
  for(let i=0;i<3;i++){const X=x+mod(i*29+t*(2+charge*15),80);poly(c,'#bd8450',[[X,y-2],[X+3,y-8],[X+13,y-8],[X+16,y-2]]);line(c,X+3,y-8,X+13,y-8,'#ffe0a1',.65)}
 }
 function press(c,x,y,t,charge){
+ if(atlasFrame(c,1,3,frameIndex(charge),x,118,96,91))return;
  plate(c,x-28,24,56,13,iron);for(const side of [-1,1]){rect(c,x+side*24-3,36,6,80,steel);rect(c,x+side*24-2,37,1,77,edge)}
  const ram=charge<.65?ease(charge,0,.45):1-ease(charge,.65,1);
  rect(c,x-6,36,12,21+ram*27,ink);rect(c,x-3,36,6,22+ram*27,edge);plate(c,x-17,54+ram*27,34,14,brass);
@@ -101,6 +115,8 @@ function press(c,x,y,t,charge){
  if(ram>.8)for(let i=0;i<10;i++)sparkle(c,x+Math.cos(i)*25,y-8-Math.sin(i)*10,heat);
 }
 export function foundryEnemy(c,kind,pose,x,y,t){
+ const row=kind==='mite'?0:kind==='drone'?1:2,col=pose==='hit'?2:pose==='attack'?1:0;
+ if(atlasFrame(c,0,row,col,x+(col===2?4:col===1?-3:0),y-(row===1?16+Math.sin(t*3)*3:0),row===2?90:75,row===2?75:58))return;
  const hit=pose==='hit',attack=pose==='attack';c.save();c.translate(x+(hit?5:attack?-4:0),y);
  const core=hit?light:lava;
  if(kind==='mite'){
@@ -142,13 +158,14 @@ export function foundryEncounter(c,s,h){
  else if(step===3){press(c,175,101,t,hit);s.target=[175,75];h.x+=move*78;}
  else if(step===4){ward(c,s,h,'drone',hit,move);return}
  else if(step===5){ward(c,s,h,'automaton',hit,move);return}
- else{crucible(c,156,98,48,19);const y=85-hit*22;glow(c,180,y,27);gem(c,180,y,11,light,heat);
+ else{if(atlasFrame(c,1,5,frameIndex(hit),180,118,85,90)){s.target=[180,85];h.x+=move*65;h.pose=move?'walk':u?'attack':'idle';return;}crucible(c,156,98,48,19);const y=85-hit*22;glow(c,180,y,27);gem(c,180,y,11,light,heat);
   for(const side of [-1,1]){const X=180+side*(17+hit*17);plate(c,X-7,62,14,38,iron);stroke(c,X,70,X,91,gold,2)}
   s.target=[180,85];h.x+=move*65;}
  h.pose=move?'walk':u?'attack':'idle';
  if(!failed&&hit>0&&hit<1){const [x,y]=s.target;for(let i=0;i<9;i++)sparkle(c,x+Math.cos(i*TAU/9)*hit*25,y+Math.sin(i*TAU/9)*hit*19,light)}
 }
 export function brassColossus(c,{t,u=0,pose}){
+ if(atlasFrame(c,0,3,pose==='hit'?2:pose==='attack'?1:0,0,89,112,104))return;
  const hit=pose==='hit',attack=pose==='attack';c.save();c.translate(hit?4:attack?-5:0,Math.sin(t*2)*1);
  // Heavy furnace golem with a glowing boiler and asymmetric hammer arm.
  for(const side of [-1,1]){plate(c,side*14-9,61,18,25,iron);plate(c,side*14-12,80,24,9,steel)}
