@@ -1,3 +1,7 @@
+import {party} from './effects.mjs';
+import {loadout} from './rpg.mjs';
+import {frostScene} from './frost-art.mjs';
+import {frostDungeons} from './fractions.mjs';
 import {landscape,palettes,motes} from './scenery.mjs';
 import {enemies} from './combat.mjs';
 import {combatGuardian} from './guardian-art.mjs';
@@ -37,10 +41,10 @@ function spell(c,id,phase,p,t,u,score,counter){
   if(phase===2)dial(c,135,31,10,t*200,p);
  }
 }
-export function arena(canvas,state,b,mode,done,score=b.cast?.score||0){
- canvas.width=256;canvas.height=126;const c=canvas.getContext('2d'),p=palettes[b.id],reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const animated=['intro','cast','counter','preview'].includes(mode),duration=reduced?450:mode==='intro'?1250:mode==='counter'?1100:score===5?2200:1450;
- let raf,elapsed=0,prev=null,last=-100,live=true;
+export function arena(canvas,state,b,mode,done,score=b.cast?.score||0,onImpact){
+ canvas.width=768;canvas.height=378;const c=canvas.getContext('2d'),p=palettes[b.id],reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const animated=['intro','cast','counter','preview'].includes(mode),duration=reduced?450:mode==='intro'?1250:mode==='counter'?1100:3100;
+ let impacted=false,raf,elapsed=0,prev=null,last=-100,live=true;
  function stop(){live=false;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',visibility)}
  function finish(){if(!live)return;stop();done?.()}
  function frame(now){
@@ -50,7 +54,7 @@ export function arena(canvas,state,b,mode,done,score=b.cast?.score||0){
   const u=animated?Math.min(1,elapsed/duration):0;
   if(elapsed-last>=45||u===1){
    last=elapsed;const t=reduced?0:elapsed/1000,fx=reduced?.63:u,counter=mode==='counter',attack=['cast','counter','preview'].includes(mode);
-   c.imageSmoothingEnabled=false;rect(c,0,0,256,126,p[0]);landscape(c,b.id,0,b.id==='tower'&&mode==='cast'&&score===5&&fx>.35&&fx<.65?.35:t);
+   c.setTransform(3,0,0,3,0,0);c.imageSmoothingEnabled=false;rect(c,0,0,256,126,p[0]);landscape(c,b.id,0,b.id==='tower'&&mode==='cast'&&score===5&&fx>.35&&fx<.65?.35:t);
    if(b.id==='palace'&&b.phase>0){
     for(let i=0;i<8;i++){const x=17+i*31,y=15+Math.sin(t*.6+i)*6+(i%3)*9;
      if(b.phase===1){gem(c,x,y,5+i%4,p[4],p[2]);stroke(c,x,y+8,x+5,y+15,p[3])}
@@ -59,12 +63,12 @@ export function arena(canvas,state,b,mode,done,score=b.cast?.score||0){
    }
    const impact=attack?Math.sin(Math.PI*ease(fx,.51,.9)):0;
    c.save();c.translate(180+(counter?0:impact*score),mode==='intro'?(1-ease(fx,0,.75))*-32+24:24);
-   combatGuardian(c,b.id,b.phase,{p,t,u:attack?fx*.6:.15,visual:null});
+   if(frostDungeons[b.id]){c.translate(-180,-24);frostScene(c,{id:b.id,p,t,u:0,step:7,party:true})}else combatGuardian(c,b.id,b.phase,{p,t,u:attack?fx*.6:.15,visual:null});
    const scars=Math.floor(4*(1-b.hp/enemies[b.id].hp[b.phase]));
    for(let i=0;i<scars;i++){const x=-9+i*5,y=32+(i%2)*7;stroke(c,x,y,x+3,y+5,p[0],2);stroke(c,x+3,y+5,x,y+9,p[4])}
    c.restore();
-   const flight=(b.id==='skybridge'||b.id==='palace'&&b.phase===2)&&attack&&!counter;
-   companion(c,58+(flight?Math.sin(fx*Math.PI)*65:counter?-impact*8:0),111-(flight?Math.sin(fx*Math.PI)*32:0),state.dragon,flight?'dive':attack?'attack':'idle',t,state.xp>=120?1:0,state.equipped);
+   if(!impacted&&mode==='cast'&&fx*5.2>=3){impacted=true;onImpact?.()}
+   c.save();c.scale(.4,.4);party(c,loadout(state),attack&&!counter?fx*5.2:0,{x:440,y:190,damage:b.cast?.damage||0});c.restore();
    const charged=b.answers.filter(a=>a.ok).length;
    for(let i=0;i<charged;i++){
     const a=t*.6+i*1.2,x=57+Math.cos(a)*24,y=71+Math.sin(a)*8;
@@ -75,7 +79,7 @@ export function arena(canvas,state,b,mode,done,score=b.cast?.score||0){
     else if(b.id==='skybridge')stroke(c,x,y,x+4,y-6,p[5],2);
     else gem(c,x,y,4,p[4],p[2]);
    }
-   if(attack)spell(c,b.id,b.phase,p,t,fx,counter?3:score,counter);
+   if(counter)spell(c,b.id,b.phase,p,t,fx,counter?3:score,counter);
    motes(c,b.id,t,1+charged);
   }
   if(animated&&u>=1){finish();return}if(!reduced||animated)raf=requestAnimationFrame(frame);

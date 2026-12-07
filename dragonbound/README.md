@@ -54,3 +54,7 @@ Observatory invariant: the 18 L tank rules out Deep. The 23:58 Spire launch uses
 These are informal learning estimates. A correct answer following a hint or retry is recorded separately from independent evidence. Mastery requires at least seven independent successes, evidence in two contexts, and at least 85% first-attempt accuracy. Device testing and playtesting with a child remain important for timing and pacing.
 
 For the browser regression, serve the repository on a fresh localhost port and open `/dragonbound/tests/browser.html`. Leave the tab visible until it reports PASS. It plays both dungeons, tests a 390 px layout, drags the clock hand, restores a backup, tests guided practice and opens Dragonbound through the site root. The runner refuses an existing Dragonbound save.
+
+## Version 2 preview
+
+The branch integrates the Effects Lab, twelve Mastery Gates, dragon equipment, XP and collectible treasure. See [the architecture, test results and release checklist](../docs/dragonbound-2.md) for the version 2 playing order, save migration, current balancing and deployment procedure. The earlier combat and reward figures above describe the production v1 baseline.

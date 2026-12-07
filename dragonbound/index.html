@@ -14,33 +14,26 @@
  }catch{}
  }
  const suffix=current.startsWith('__')?'':'?v='+current;
- const modules=['combat.mjs','combat-view.mjs','combat-art.mjs','instruments.mjs','spells.mjs','mastery.mjs','encounters.mjs','frost-art.mjs','fractions.mjs','adaptive.mjs', 'app.mjs', 'art.mjs', 'bosses.mjs', 'choreography.mjs', 'cinema.mjs', 'clock.mjs', 'companion.mjs', 'content.mjs', 'dungeons.mjs', 'guardian-art.mjs', 'loot.mjs', 'math.mjs', 'observatory.mjs', 'pixel.mjs', 'practice.mjs', 'reasoning.mjs', 'scenery.mjs', 'solution-art.mjs', 'state.mjs'];
+ const modules=['dragon-cuts.mjs','camp.mjs','rpg.mjs','catalogue.mjs','effects.mjs','combat.mjs','combat-view.mjs','combat-art.mjs','instruments.mjs','spells.mjs','mastery.mjs','encounters.mjs','frost-art.mjs','fractions.mjs','adaptive.mjs', 'app.mjs', 'art.mjs', 'bosses.mjs', 'choreography.mjs', 'cinema.mjs', 'clock.mjs', 'companion.mjs', 'content.mjs', 'dungeons.mjs', 'guardian-art.mjs', 'loot.mjs', 'math.mjs', 'observatory.mjs', 'pixel.mjs', 'practice.mjs', 'reasoning.mjs', 'scenery.mjs', 'solution-art.mjs', 'state.mjs'];
  const imports=Object.fromEntries(modules.map(name=>['./'+name,'./'+name+suffix]));
  const map=document.createElement('script');map.type='importmap';map.textContent=JSON.stringify({imports});document.head.append(map);
  const css=document.createElement('link');css.rel='stylesheet';css.href='./style.css'+suffix;document.head.append(css);
  const entry=document.createElement('script');entry.type='module';entry.src='./app.mjs'+suffix;document.body.append(entry);
  }
  addEventListener('DOMContentLoaded',boot,{once:true});
- let checking=false;
- async function check(){
- if(checking||document.hidden||current.startsWith('__'))return;
- checking=true;
- try{
- const response=await fetch('./version.json?t='+Date.now(),{cache:'no-store'});
- if(!response.ok)return;
- const {version}=await response.json();
- if(!/^[a-f0-9]{40}$/.test(version)||version===current)return;
- const url=new URL(location.href);
- if(url.searchParams.get('build')===version)return;
- if(document.body?.classList.contains('playing')){
- if(!document.getElementById('update-game')){
- const button=document.createElement('button');button.id='update-game';button.textContent='Update available · Reload';button.style.cssText='position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:12px;z-index:20;background:#e4c389;color:#202b30;padding:10px;border-radius:6px';button.onclick=()=>{url.searchParams.set('build',version);location.replace(url.href)};document.body.append(button);
- }return;
+ if('serviceWorker' in navigator){
+ const sw=navigator.serviceWorker;
+ sw.register('../service-worker.js').then(reg=>{
+  function offer(){
+   if(!reg.waiting||!sw.controller||document.getElementById('update-game'))return;
+   const button=document.createElement('button');button.id='update-game';button.textContent='Game update · Reload';
+   button.onclick=()=>{button.disabled=true;sw.addEventListener('controllerchange',()=>location.reload(),{once:true});reg.waiting?.postMessage('activate-update')};
+   document.body.append(button);
+  }
+  reg.addEventListener('updatefound',()=>{const next=reg.installing;next?.addEventListener('statechange',offer)});
+  addEventListener('focus',()=>reg.update().catch(()=>{}));offer();
+ }).catch(()=>{});
  }
- url.searchParams.set('build',version);location.replace(url.href);
- }catch{}finally{checking=false}
- }
- addEventListener('pageshow',check);addEventListener('focus',check);document.addEventListener('visibilitychange',check);setInterval(check,60000);
- if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.filter(r=>r.scope===new URL('../',location.href).href).map(r=>r.unregister()))).catch(()=>{});
+
 })();
 </script></head><body><header><div class="bar"><button class="brand" data-nav="atlas"><img src="./crest.svg" alt=""><span>Dragonbound<small>THE SEVEN REALMS</small></span></button><nav aria-label="Main navigation"></nav><button data-nav="profile" class="avatar" aria-label="Player profile">♜</button></div></header><main id="app"></main><footer><span>DRAGONBOUND</span><button data-nav="parent">Parent dashboard ↗</button></footer><dialog id="modal"><div id="sheet"></div><button id="close">Close</button></dialog><div id="notice" role="status"></div></body></html>

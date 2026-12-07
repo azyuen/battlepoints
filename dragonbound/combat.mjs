@@ -1,3 +1,4 @@
+import {damage as spellDamage,rewardDragon} from './rpg.mjs';
 import {available,challenge,correct,spells,forms} from './spells.mjs';
 import {observe} from './state.mjs';
 
@@ -9,10 +10,13 @@ export const enemies={
  skybridge:{name:'The Storm Drake',hp:[90],attacks:[['Tailwind dive',14],['Chain lightning',24],['Wing sweep',16]],weak:['intercept','velocity','energy']},
  palace:{name:'The Timekeeper',hp:[40,45,55],attacks:[['Fractured hour',15],['Prism rupture',19],['End of time',23]],weak:['rewind','geometry','intercept']}
 };
+for(const [id,name,hp] of [['grotto','Faceted Lynx',80],['glacier','Aurora Stag',90],['lake','Moonfin Ray',85],['orchard','Rime Owl',95],['mirror','Glass Moth',100],['crown','Eclipse Wyrm',120]]){
+ enemies[id]={name,hp:[hp],attacks:[['Crystal surge',14],['Frost ripple',18]],weak:['prism','shard']};
+}
 export const damageTable=[0,10,20,30,40,60];
-export const effects=['Spell dissipated','Weak spark','Small projectile','Magic blast','Powerful explosion','Critical strike'];
+export const effects=['Dragon spark','Weak spark','Small projectile','Magic blast','Powerful explosion','Critical strike'];
 export function createBattle(s,seed=Math.floor(Math.random()*4294967296)){
- const r=s.run;return r.battle={version:1,seed,id:r.dungeon,phase:0,round:1,hp:enemies[r.dungeon].hp[0],life:100,status:'intro',history:[],answers:[],elapsed:0,sim:!!r.simBoss};
+ const r=s.run;if(Object.keys(s.rpg.dragons).length&&(!r.gatePassed||r.step!==7))throw Error('Complete the Mastery Gate first.');return r.battle={version:1,seed,id:r.dungeon,phase:0,round:1,hp:enemies[r.dungeon].hp[0],life:100,status:'intro',history:[],answers:[],elapsed:0,sim:!!r.simBoss};
 }
 const strong=(s,id)=>{const v=s.skills[id];return !!v&&v.independent>=4&&v.independent/Math.max(1,v.attempted)>=.8};
 export const choices=(s,b)=>available(b.id,b.phase,strong(s,1),s.run.hardMode);
@@ -25,7 +29,7 @@ export function prepare(s,key){
  // Palace rounds cross instruments inside each phase. Other guardians deepen one selected spell.
  const rotation=b.id==='palace'?[key,...pool.filter(k=>k!==key),key]:Array(5).fill(key);
  b.cards=rotation.map((k,i)=>{
-  const skill=spells[k][1],level=Math.min(5,Math.max(1,s.skills[skill]?.difficulty||1));
+  const skill=spells[k][1],level=Math.min(5,Math.max(1,Math.min(Object.keys(s.rpg.dragons).length?2:5,s.skills[skill]?.difficulty||1)));
   let seed=(b.seed+Math.imul(b.round,2654435761)+Math.imul(i+1,2246822519))>>>0,q;
   for(let j=0;j<200;j++){
    q=challenge(k,seed,level,i);
@@ -33,7 +37,7 @@ export function prepare(s,key){
    seed=(seed+7919)>>>0;
   }
   (b.seen??=[]).push(JSON.stringify([q.prompt,q.items,q.routes]));
-  const timed=strong(s,skill)&&(s.run.hardMode||k==='frozen');
+  const timed=!Object.keys(s.rpg.dragons).length&&strong(s,skill)&&(s.run.hardMode||k==='frozen');
   return {key:k,seed,level,limit:timed?(['tiles','sequence','allocation','route','volume'].includes(q.kind)?40000:level>=3?35000:25000):0};
  });
  resetCard(b);return true;
@@ -57,9 +61,9 @@ export function seal(s,timedOut=false){
  b.status='feedback';
  if(b.answers.length===5){
   const score=b.answers.filter(a=>a.ok).length,critical=b.answers.every(a=>a.independent);
-  const damage=score===5&&!critical?40:damageTable[score],t=threat(b);
+  const damage=spellDamage(s,score),t=threat(b);
   const exposed=b.key===t.weak,retaliation=Math.max(0,t.damage+(r.hardMode?(5-score)*3:0)-(exposed?8:0));
-  b.cast={score,damage,critical,exposed,retaliation,attack:t.name};b.hp=Math.max(0,b.hp-damage);b.status='cast';
+  b.cast={beforeHP:b.hp,score,damage,critical,exposed,retaliation,attack:t.name};b.hp=Math.max(0,b.hp-damage);b.status='cast';
  }
  return true;
 }
@@ -79,6 +83,7 @@ function finish(s,won){
  }
  (s.battles??=[]).push(stats);
  if(won){
+  if(Object.hasOwn(s.rpg.dragons,s.dragon))rewardDragon(s);
   r.ledger??={};for(let i=0;i<7;i++)r.ledger[i]??={xp:10,coins:3,legacy:true};
   const multiplier=perfect?(r.hardMode?2:1.5):1;
   const base=10+Math.floor(6*ind/count)+level+stats.skills.length+(r.hardMode?3:0);
@@ -102,8 +107,8 @@ export function resolve(s){
 }
 export function restart(s){
  const r=s.run,b=r.battle;if(!b||!(b.status==='lost'||b.sim&&b.status==='won'))return false;
- if(!b.sim&&r.hardMode){r.step=6;r.clues=r.clues.slice(0,6);if(r.ledger)delete r.ledger[6]}
- delete r.battle;delete r.simBoss;r.cleared=false;r.draft={};return true;
+ if(!b.sim&&r.hardMode){delete r.gatePassed;r.step=6;r.clues=r.clues.slice(0,6);if(r.ledger)delete r.ledger[6]}
+ delete r.battle;if(!r.testBattle)delete r.simBoss;r.cleared=false;r.draft={};return true;
 }
 export function simulate(s,act,enabled){
  if(!enabled||s.name!=='Arkon_Den'||!s.run?.battle||['won','lost'].includes(s.run.battle.status))return false;
@@ -130,7 +135,7 @@ export function validBattle(r){
  typeof b.sim!=='boolean'||!Array.isArray(b.history)||!Array.isArray(b.answers)||b.answers.length>5||
  ![...b.history,...b.answers].every(a=>a&&typeof a.ok==='boolean'&&typeof a.independent==='boolean'&&typeof a.hint==='boolean'&&typeof a.prompt==='string'&&Object.hasOwn(spells,a.key))||
  !Number.isFinite(b.elapsed)||b.elapsed<0||b.seen&&!Array.isArray(b.seen))return false;
- if(b.cast&&(!int(b.cast.score,0,5)||!damageTable.includes(b.cast.damage)||!int(b.cast.retaliation,0,100)||!enemies[b.id].attacks.some(([name])=>name===b.cast.attack)))return false;
+ if(b.cast&&(!int(b.cast.score,0,5)||!int(b.cast.damage,0,1000)||!int(b.cast.retaliation,0,100)||!enemies[b.id].attacks.some(([name])=>name===b.cast.attack)))return false;
  if(['cast','counter'].includes(b.status)&&(!b.cast||b.answers.length!==5))return false;
  if(b.cards){
   if(!Array.isArray(b.cards)||b.cards.length!==5||!int(b.index,0,4)||!Object.hasOwn(spells,b.key)||

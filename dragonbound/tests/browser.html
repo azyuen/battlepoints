@@ -4,7 +4,7 @@
 import {fight,setInstrument} from './battle-driver.mjs';
 import {challenge,correct,spells} from '../spells.mjs';
 import {mountInstrument} from '../instruments.mjs';
-const frame=document.querySelector('iframe'),result=document.querySelector('#result'),key='dragonbound.atlas.v1';
+const frame=document.querySelector('iframe'),result=document.querySelector('#result'),key='dragonbound.atlas.v2';
 const doc=()=>frame.contentDocument,find=s=>doc().querySelector(s),state=()=>JSON.parse(frame.contentWindow.localStorage.getItem(key));
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function check(value,message){if(!value)throw Error(message)}
@@ -12,11 +12,11 @@ function click(s){const e=find(s);check(e&&!e.disabled,'Unavailable '+s);e.click
 const action=a=>click('[data-act="'+a+'"]');
 async function wait(s){for(let i=0;i<200&&!find(s);i++)await pause(25);check(find(s),'Timed out waiting for '+s)}
 async function reload(){frame.contentWindow.location.reload();await pause(80);await wait('[data-act=continue]');action('continue')}
-function start(id,hard=false){click('[data-realm="'+(['tower','foundry','observatory','citadel','skybridge','palace'].includes(id)?0:2)+'"]');action('dungeon-'+id);find('#hard-mode').checked=hard;click('[data-dragon=Frost]')}
+function start(id,hard=false){click('[data-realm="'+(['tower','foundry','observatory','citadel','skybridge','palace'].includes(id)?0:2)+'"]');action('dungeon-'+id);find('#hard-mode').checked=hard;click('[data-start]')}
 function dev(){click('[data-nav=profile]');if(!find('[data-act=dev-toggle]')){find('#name').value='Arkon_Den';action('name')}action('dev-toggle');click('[data-nav=atlas]')}
 async function test(){
  check(['localhost','127.0.0.1'].includes(location.hostname),'Use a fresh local origin');
- check(!localStorage.getItem(key),'Use a fresh test profile');frame.src='../../';await wait('[data-act=continue]');
+ check(!localStorage.getItem(key),'Use a fresh test profile');frame.src='../../';await wait('[data-starter=Frost]');find('#starter-gender').selectedIndex=1;click('[data-starter=Frost]');click('#close');await wait('[data-act=continue]');
  start('tower');check(!find('[data-act=dev-fill]'),'Developer name restriction');action('hint');action('demo');click('#close');
  const input=find('[data-field="0"]');input.value='wrong';input.dispatchEvent(new Event('input'));const answer=find('[data-act=answer]');answer.click();answer.click();
  check(state().run.set.answers.length===1,'Single submission');const before=state().run.set;await reload();
@@ -43,9 +43,10 @@ async function test(){
    check(doc().documentElement.scrollWidth<=frame.contentWindow.innerWidth,'Mobile overflow');
    action('watch');check(find('.animating'),'Cinematic started');action('skip');
   }
+  check(state().run.gatePassed&&state().run.battle,'Gate opens combat');fight(doc(),state);
   check(!state().run&&state().history.at(-1).dungeon===id,'Chest claim '+id);click('#close');
  }
- check(state().assessments.filter(a=>a.type!=='spell').length===1&&!state().encounters?.length&&state().battles.length===6,'Developer isolation');
+ check(state().assessments.filter(a=>a.type!=='spell').length===1&&!state().encounters?.length&&state().battles.length===12,'Developer isolation');
  check(state().history.length===12,'Duplicate chest');
  click('[data-nav=profile]');let backup;
  frame.contentWindow.URL.createObjectURL=blob=>{backup=blob;return 'about:blank'};
@@ -59,7 +60,7 @@ async function test(){
   const q=challenge(key,77107+i,level,i);let value=structuredClone(q.initial);
   mountInstrument(lab,q,value,v=>value=v);setInstrument(doc(),q);check(correct(q,value),'Instrument '+key+' '+q.kind);
  }
- result.textContent='PASS · 12 dungeons, six interactive boss victories, mobile entry, locked feedback, reloads, abandonment, developer isolation and chests.';
+ result.textContent='PASS · 12 dungeons, twelve interactive boss victories, mobile entry, locked feedback, reloads, abandonment, developer isolation and chests.';
 }
 test().catch(e=>result.textContent='FAIL · '+e.stack);
 </script>
