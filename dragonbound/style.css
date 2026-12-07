@@ -246,5 +246,5 @@ body:not(.playing) main:has(.tab-caption){padding-top:14px}
 .tab-caption{margin:0 0 10px}
 
 /* Keep branding below the translucent iOS top edge without moving the entire menu excessively. */
-body:not(.playing)>header{padding-top:calc(env(safe-area-inset-top,0px) + 18px)}
-@media(display-mode:standalone){body:not(.playing)>header{padding-top:calc(env(safe-area-inset-top,0px) + 18px)}}
+body:not(.playing)>header{padding-top:calc(env(safe-area-inset-top,0px) + 22px)}
+@media(display-mode:standalone){body:not(.playing)>header{padding-top:calc(env(safe-area-inset-top,0px) + 22px)}}
