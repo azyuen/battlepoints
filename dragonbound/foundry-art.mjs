@@ -60,7 +60,16 @@ export function foundryAtmosphere(c,t,far,near){
  for(let i=0;i<8;i++){const x=mod(i*79+t*3-far,330)-36,y=13+i%3*9+Math.sin(t+i)*3;c.globalAlpha=.09;oval(c,x,y,14+i%4*3,5,edge)}
  c.restore();
 }
+export let foundryBackdropActive=false;
+const hallImages=typeof Image==='undefined'?[]:[1,2,3].map(i=>{const im=new Image();im.src=new URL('./assets/foundry-hall-'+i+'.webp',import.meta.url).href;return im});
+export function drawFoundryBackdrop(c,pan){
+ const step=Math.max(0,Math.min(7,Math.round(pan/49))),index=step<3?0:step<6?1:2,im=hallImages[index];
+ foundryBackdropActive=!!(im?.complete&&im.naturalWidth);if(!foundryBackdropActive)return false;
+ const floor=[565,535,545][index],scale=119/floor,sw=256/scale,offset=(im.naturalWidth-sw)*((step-[0,3,6][index])/(index===2?1:2));
+ c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,Math.max(0,offset),0,sw,Math.min(im.naturalHeight,144/scale),0,0,256,Math.min(im.naturalHeight*scale,144));c.restore();return true;
+}
 export function foundryFloor(c,x,y,w,t=0){
+ if(foundryBackdropActive)return;
  metal(c,x,y,w,30,'#302d34','#5e4840');metal(c,x,y,w,4,'#534e4c','#a08b72');line(c,x,y,x+w,y,'#e4bb87',.6);line(c,x,y+5,x+w,y+5,'#b78b64',.65);
  for(let i=0;i<w;i+=19){line(c,x+i,y,x+i+3,y+4,'#3b3535',.55);c.fillStyle='#d1a477';c.fillRect(x+i+5,y+2,.7,.7)}
  for(let i=0;i<w;i+=32){c.beginPath();c.arc(x+i+16,y+25,14,Math.PI,TAU);c.strokeStyle='#a07a58';c.lineWidth=.8;c.stroke();line(c,x+i+2,y+25,x+i+2,y+30,'#a07a58',.8);line(c,x+i+30,y+25,x+i+30,y+30,'#a07a58',.8);glow(c,x+i+16,y+29,10)}
