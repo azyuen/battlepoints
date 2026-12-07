@@ -14,11 +14,34 @@ export function nursery(s,esc){
 export function camp(s,dev){
  const r=s.rpg,busy=locked(s),xp=r.dragons[s.dragon]||0,stage=stageOf(xp),next=thresholds[stage+1],floor=thresholds[stage];
  const level=1+Math.floor(s.xp/100),staffMult=balance.staff[tier('staff',r.equipped.staff)],bookMult=r.equipped.book<0?1:balance.book[tier('book',r.equipped.book)];
- const option=(id,label,selected)=>'<option value="'+id+'"'+(selected?' selected':'')+'>'+label+'</option>';
- const select=(kind,label,options)=>'<label class="field loadout-field"><span>'+label+'</span><select data-loadout="'+kind+'"'+(busy?' disabled':'')+'>'+options+'</select></label>';
- const gear=(kind,label)=>select(kind,label,(kind==='book'?option(-1,'No rune book',r.equipped.book===-1):'')+r.owned[kind].slice().sort((a,b)=>a-b).map(id=>option(id,names[kind][id]+' · '+tiers[tier(kind,id)],r.equipped[kind]===id)).join(''));
- const dragon=select('dragon','Dragon',Object.keys(r.dragons).map(n=>option(n,n+' · '+stages[stageOf(r.dragons[n])],s.dragon===n)).join('')+r.eggs.map(n=>option('egg:'+n,n+' · Hatch egg',false)).join(''));
+ const slot=(kind,label)=>'<button class="equipment-slot" data-picker="'+kind+'"'+(busy?' disabled':'')+'><small>'+label+'</small><b>'+itemLabel(s,kind,currentItem(s,kind))+'</b><span>Change ›</span></button>';
+ const gear=slot,dragon=slot('dragon','Dragon');
  const stat=(label,value)=>'<div><small>'+label+'</small><b>'+value+'</b></div>';
  const progress=(label,value,max,fill)=>'<div class="loadout-progress"><div><span>'+label+'</span><b>'+value+'</b></div><progress max="'+max+'" value="'+fill+'"></progress></div>';
  return '<div class="kicker">Expedition camp</div><h1>Character</h1><section class="panel loadout-showcase"><canvas class="party-preview" aria-label="Equipped wizard and dragon"></canvas><div class="loadout-captions"><div><b>'+names.costume[r.equipped.costume]+'</b><small>Explorer · Level '+level+'</small></div><div><b>'+s.dragon+'</b><small>'+stages[stage]+'</small></div></div></section><section class="panel loadout-equipment"><h2>Equipment</h2><div class="loadout-selects">'+gear('costume','Costume')+gear('staff','Staff')+gear('book','Rune book')+dragon+'</div>'+(busy?'<p>Equipment is locked during this battle.</p>':'')+'</section><section class="panel loadout-stats"><h2>Stats &amp; progression</h2><div class="loadout-stat-grid">'+stat('Explorer level',level)+stat('Dragon stage',(stage+1)+' / '+stages.length)+stat('Base power',Math.round(power(s)))+stat('Max spell damage',damage(s,5))+stat('Staff multiplier','×'+staffMult)+stat('Rune multiplier','×'+bookMult)+'</div>'+progress('Explorer XP',s.xp+' total XP · '+(100-s.xp%100)+' XP to next level',100,s.xp%100)+progress('Dragon XP',xp+' XP'+(next?' · '+(next-xp)+' XP to '+stages[stage+1]:' · Maximum evolution'),next?next-floor:1,next?xp-floor:1)+'</section>'+(dev&&!busy?'<details><summary>Developer workshop</summary><label>Dragon<select id="dev-species">'+species.map(n=>'<option>'+n+'</option>').join('')+'</select></label><label>Growth<select id="dev-stage">'+stages.map(n=>'<option>'+n+'</option>').join('')+'</select></label><button data-test="stage">Apply dragon and stage</button><button data-test="xp">Grant 500 dragon XP</button><button data-test="gear">Grant all equipment</button><button data-test="chest">Open test chest</button><label>Simulated guardian<select id="dev-boss">'+Object.entries(dungeons).map(([id,d])=>'<option value="'+id+'">'+d.title+'</option>').join('')+'</select></label>'+(!s.run?'<button data-test="boss">Start boss (with rewards)</button><button data-test="boss-sandbox">Start sandbox (no rewards)</button>':'')+'<button data-test="migration">Test legacy migration</button></details>':'');
 }
+
+export const currentItem=(s,k)=>k==='dragon'?s.dragon:String(s.rpg.equipped[k]);
+export function itemOptions(s,k){
+ if(k==='dragon')return [...Object.keys(s.rpg.dragons),...s.rpg.eggs.map(n=>'egg:'+n)];
+ if(!['costume','staff','book'].includes(k))return [];
+ return [...(k==='book'?['-1']:[]),...s.rpg.owned[k].slice().sort((a,b)=>a-b).map(String)];
+}
+export function itemLabel(s,k,id){
+ if(k==='dragon')return id.startsWith('egg:')?id.slice(4)+' · Egg':id+' · '+stages[stageOf(s.rpg.dragons[id]||0)];
+ return id==='-1'?'No rune book':names[k][Number(id)]+' · '+tiers[tier(k,Number(id))];
+}
+export function previewItem(s,k,id){
+ if(!itemOptions(s,k).includes(id))return null;
+ const p=structuredClone(s);
+ if(k==='dragon'){p.dragon=id.replace(/^egg:/,'');p.rpg.dragons[p.dragon]??=0;}else p.rpg.equipped[k]=Number(id);
+ return p;
+}
+export function picker(s,k,id){
+ const p=previewItem(s,k,id);if(!p)return '';
+ const metrics=x=>[Math.round(power(x)),damage(x,5),balance.staff[tier('staff',x.rpg.equipped.staff)],x.rpg.equipped.book<0?1:balance.book[tier('book',x.rpg.equipped.book)]];
+ const a=metrics(s),b=metrics(p),labels=['Base power','Max spell damage','Staff multiplier','Rune multiplier'];
+ const rows=labels.map((label,i)=>{const delta=Number((b[i]-a[i]).toFixed(2));return '<div><span>'+label+'</span><b>'+a[i]+' → '+b[i]+'</b><strong class="'+(delta>0?'gain':delta<0?'loss':'')+'">'+(delta>0?'+':'')+delta+'</strong></div>'}).join('');
+ return '<div class="kicker">Equipment</div><h2>Choose '+({costume:'costume',staff:'staff',book:'rune book',dragon:'dragon'}[k])+'</h2><div class="picker-items">'+itemOptions(s,k).map(v=>'<button data-pick-kind="'+k+'" data-pick-id="'+v+'" class="'+(v===id?'chosen':'')+'">'+itemLabel(s,k,v)+(v===currentItem(s,k)?' · Equipped':'')+'</button>').join('')+'</div><h3>'+itemLabel(s,k,id)+'</h3><canvas class="candidate-preview" aria-label="Proposed equipment preview"></canvas><div class="picker-stats">'+rows+'</div>'+(k==='costume'?'<p>Costumes are cosmetic; combat stats are unchanged.</p>':'')+'<button class="primary" data-equip-kind="'+k+'" data-equip-id="'+id+'"'+(id===currentItem(s,k)||locked(s)?' disabled':'')+'>'+(id.startsWith('egg:')?'Hatch and equip':'Equip')+'</button>';
+}
+export function paintCandidate(s,k,id){const p=previewItem(s,k,id),c=document.querySelector('.candidate-preview');if(p&&c){const draw=()=>{if(c.isConnected)campPortrait(c,loadout(p))};draw();texturesReady.then(draw)}}
