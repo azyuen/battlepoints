@@ -27,9 +27,9 @@ function draw(canvas,s,mode,u,t){
  if(s.id==='palace'&&wide)t=u<.23?t:u<.43?1.8:u<.68?1.8-(u-.43)*5:.55+(u-.68)*8;
  rect(c,-30,-20,318,201,p[0]);const towerTransition=s.id==='tower'&&wide&&s.step<7;
  const travel=towerTransition&&u>=.92?1:0;
- const fade=towerTransition?ease(u,.80,.92)*(1-ease(u,.92,1)):0;
+ const fade=towerTransition?ease(u,.80,.92)*(s.step===6?1:1-ease(u,.92,1)):0;
  landscape(c,s.id,s.id==='tower'?s.step*67+travel*67:0,t);
- const frame={...s,step:travel?Math.min(7,s.step+1):s.step===7&&s.party?0:s.step,p,u:travel?0:progress,t,idle:idle||!!travel,failed,back:u};
+ const frame={...s,step:travel?Math.min(6,s.step+1):s.step===7&&s.party?0:s.step,p,u:travel?0:progress,t,idle:idle||!!travel,failed,back:u};
  c.save();
  const h=frostDungeons[s.id]?frostScene(c,frame):frame.step===7?bossShot(c,frame):encounter(c,frame);
  c.restore();
