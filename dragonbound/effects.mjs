@@ -422,3 +422,14 @@ function imageReady(img){
 }
 export const wizardReady=imageReady(wizardAtlas);
 export const texturesReady=Promise.all([wizardReady,...[staffAtlas,bookIdle,bookActive,...dragonAtlases].map(imageReady)]);
+
+export function lootPortrait(canvas,kind,id,gender=0){
+ canvas.width=canvas.height=160;const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
+ const previous={...config};
+ try{
+ if(kind==='egg'){const colors=elements.find(e=>e[0]===id)||elements[0];c.save();c.translate(80,85);c.scale(.8,1);c.beginPath();c.ellipse(0,0,43,58,0,0,TAU);const g=c.createLinearGradient(-43,-58,43,58);g.addColorStop(0,colors[3]);g.addColorStop(1,colors[1]);c.fillStyle=g;c.fill();c.strokeStyle=colors[2];c.lineWidth=3;c.stroke();c.clip();for(let i=0;i<12;i++){c.fillStyle=colors[2];c.beginPath();c.ellipse(rand(i+8)*80-40,rand(i+30)*100-50,5,8,.4,0,TAU);c.fill()}c.restore();return}
+ if(kind==='staff'){config.staff=Number(id);c.translate(80,88);c.scale(1.65,1.65);drawStaff(c,0,0,0);return}
+ if(kind==='book'){config.book=Number(id);c.translate(80,80);c.scale(3.5,3.5);c.translate(32,28);drawBook(c,0,0);return}
+ if(kind==='costume'){Object.assign(config,{costume:Number(id),gender,staff:0,book:-1});c.translate(80,140);c.scale(1.45,1.45);wizard(c,0,0,0,0,false)}
+ }finally{Object.assign(config,previous)}
+}
