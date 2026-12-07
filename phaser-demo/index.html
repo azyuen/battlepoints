@@ -175,9 +175,15 @@ oval(hx+13,hy+5,young?13:16,9,lit);rect(c,hx+20+(young?0:3),hy+1,3,2,edge);
 oval(hx+3,hy-3,young?8:6,young?10:7,edge);oval(hx+4,hy-3,young?5:4,young?7:5,'#ffce68');rect(c,hx+5,hy-6,3,4,edge);rect(c,hx+2,hy-8,3,3,'#fff');
 if(!young)line(c,hx-4,hy-11,hx+9,hy-8,shadow,3);else{rect(c,hx-7,hy+7,5,3,'#ef9a83');line(c,hx+12,hy+10,hx+19,hy+9,shadow,1)}
 if(charge>0)glow(c,hx+24,hy+5,15,'#ffab4d',charge*.7);c.restore()}
-const emberAtlas=new Image();emberAtlas.src='./ember-atlas.png';
-function texturedEmber(c,x,y,t,charge){if(!emberAtlas.complete||!emberAtlas.naturalWidth)return false;const n=config.growth,sz=[60,82,112,158,190][n-1],sway=Math.sin(t*16)*charge*3;c.save();c.translate(x+sway,y);c.imageSmoothingEnabled=false;c.scale(1+Math.sin(t*2.5)*.009,1+Math.sin(t*2.5)*.012);if(charge>0)glow(c,0,0,sz*.7,'#ff8c42',charge*.6);c.drawImage(emberAtlas,(n-1)*200,0,200,200,-sz/2,-sz/2,sz,sz);if(n>=4){for(let j=0;j<n*2;j++){let f=(t*.7+j/(n*2))%1; c.globalAlpha=1-f;rect(c,-sz*.3+Math.sin(j*7+t)*sz*.35,sz*.3-f*sz,2,2,'#ffb34d')}}c.restore();return true;}
-function ally(c,x,y,t,charge=0){if(config.element===0&&texturedEmber(c,x,y,t,charge))return;if(config.element===0){if(config.growth<=2)emberBaby(c,x,y,t,charge);else emberDrake(c,x,y,t,charge);return;}
+const dragonAtlases=['ember','frost','terra'].map(name=>{const img=new Image();img.src='./'+name+'-atlas.png?v=20261207';return img});
+const dragonSizes=[60,82,112,158,190];
+const dragonMouths=[[[161,106],[388-200,96],[582-400,90],[789-600,100],[986-800,116]],[[149,99],[390-200,89],[588-400,75],[781-600,88],[989-800,106]],[[153,101],[384-200,90],[579-400,89],[785-600,100],[987-800,116]]];
+function dragonTextureReady(){const img=dragonAtlases[config.element];return !!(img&&img.complete&&img.naturalWidth===1000&&img.naturalHeight===200)}
+function dragonMouthOffset(sz){const p=dragonMouths[config.element][config.growth-1];return [(p[0]/200-.5)*sz,(p[1]/200-.5)*sz]}
+function texturedDragon(c,x,y,t,charge){if(!dragonTextureReady())return false;const n=config.growth,k=config.element,sz=dragonSizes[n-1],sway=reduced?0:Math.sin(t*16)*charge*3,col=elements[k][3];c.save();c.translate(x+sway,y);c.imageSmoothingEnabled=false;if(!reduced)c.scale(1+Math.sin(t*2.5)*.009,1+Math.sin(t*2.5)*.012);if(charge>0)glow(c,0,0,sz*.7,col,charge*.6);c.drawImage(dragonAtlases[k],(n-1)*200,0,200,200,-sz/2,-sz/2,sz,sz);
+if(n>=4&&!reduced){for(let j=0;j<n*2;j++){let f=(t*.7+j/(n*2))%1,px=-sz*.3+Math.sin(j*7+t)*sz*.35,py=sz*.3-f*sz;c.globalAlpha=1-f;if(k===0){rect(c,px,py,2,2,'#ffb34d')}else if(k===1){line(c,px-2,py,px+2,py,col,1);line(c,px,py-2,px,py+2,col,1)}else{poly(c,[[px-2,py],[px,py-3],[px+3,py],[px,py+2]],col)}}}
+c.restore();return true;}
+function ally(c,x,y,t,charge=0){if(texturedDragon(c,x,y,t,charge))return;if(config.element===0){if(config.growth<=2)emberBaby(c,x,y,t,charge);else emberDrake(c,x,y,t,charge);return;}
 const n=config.growth,k=config.element,e=elements[k],dark=config.element===0&&config.growth>=3?'#272435':e[1],mid=config.element===0&&config.growth>=4?'#633a3c':e[2],light=e[3],outline='#141c29',g=(n-1)/4,baby=n===1,terra=k===2,frost=k===1;
 const scale=[.77,.91,1.04,1.08,1.12][n-1], flap=Math.sin(t*(baby?9:terra?3.5:5.5))*(baby?7:13), bob=Math.sin(t*(terra?2.5:4))* (baby?5:3);
 c.save();c.translate(Math.round(x),Math.round(y+bob));c.scale(scale,scale);
@@ -234,8 +240,8 @@ if(n===5){c.save();c.globalAlpha=.6;if(k===0){for(let j=0;j<7;j++){let xx=-B-12-
 c.restore()}
 function doorPair(c,t){
  const charge=ease(span(t,.25,1.25)),fade=1-ease(span(t,1.8,2.2)),profile=staffProfile(),book=bookProfile(),col=profile.color,m=reduced?0:t;
- const grounded=config.element===0&&emberAtlas.complete&&emberAtlas.naturalWidth,n=config.growth,sz=[60,82,112,158,190][n-1],hx=65,dx=grounded?(n>=4?216-sz/2:104+sz/2):150,dy=grounded?285-sz/2:206;
- const ax=grounded?dx:dx+n*3,ay=grounded?dy:dy-n*5,mx=grounded?dx+sz*.35:ax+28,my=grounded?dy-sz*.18:ay-8;
+ const grounded=dragonTextureReady(),n=config.growth,sz=[60,82,112,158,190][n-1],hx=65,dx=grounded?(n>=4?216-sz/2:104+sz/2):150,dy=grounded?285-sz/2:206;
+ const ax=grounded?dx:dx+n*3,ay=grounded?dy:dy-n*5,mx=grounded?dx+dragonMouthOffset(sz)[0]:ax+28,my=grounded?dy+dragonMouthOffset(sz)[1]:ay-8;
  let tip;const drawWizard=()=>{c.save();c.translate(hx,285);c.scale(1.08,1.22);tip=wizard(c,0,0,t,charge*fade,false);c.restore()},drawDragon=()=>ally(c,ax,ay,t,charge*fade);
  if(grounded){c.save();c.fillStyle='#080b1577';c.beginPath();c.ellipse(dx,285,sz*.36,Math.max(4,sz*.045),0,0,TAU);c.fill();c.restore()}
  if(grounded&&n>=4){drawDragon();drawWizard()}else{drawWizard();drawDragon()}
@@ -293,11 +299,11 @@ function combatRune(c,x,y,r,t,b,a,reduce){
 function staffScene(c,t,reduce,h){
  const profile=staffProfile(),b=bookProfile(),col=profile.color,power=profile.power,hit=3;
  const charge=ease(span(t,.25,1.75)),fade=1-ease(span(t,2.8,3.45)),m=reduce?0:t;
- const X=430,Y=198,n=config.growth,sz=[60,82,112,158,190][n-1],grounded=config.element===0&&emberAtlas.complete&&emberAtlas.naturalWidth,hx=65,dx=grounded?(n>=4?216-sz/2:104+sz/2):150,dy=grounded?285-sz/2:206;
+ const X=430,Y=198,n=config.growth,sz=[60,82,112,158,190][n-1],grounded=dragonTextureReady(),hx=65,dx=grounded?(n>=4?216-sz/2:104+sz/2):150,dy=grounded?285-sz/2:206;
  dragon(c,480,285,t,h,0);
  // Match the opening-door formation and mouth anchors exactly.
  const ax=grounded?dx:dx+n*3,ay=grounded?dy:dy-n*5;
- const mouthX=grounded?dx+sz*.35:ax+28,mouthY=grounded?dy-sz*.18:ay-8;
+ const mouthX=grounded?dx+dragonMouthOffset(sz)[0]:ax+28,mouthY=grounded?dy+dragonMouthOffset(sz)[1]:ay-8;
  let tip;
  const drawWizard=()=>{c.save();c.translate(hx,285);c.scale(1.08,1.22);tip=wizard(c,0,0,t,charge*fade,false);c.restore()};
  const drawDragon=()=>ally(c,ax,ay,t,charge*fade);
