@@ -68,7 +68,7 @@ const assets=[
   "./phaser-demo/wizard-atlas.png"
 ];
 self.addEventListener('install',event=>{
- event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting()));
+ event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))).then(async()=>{try{const cache=await caches.open(cacheName);await cache.add(new Request('./dragonbound/tide-observatory-enemies.png',{cache:'reload'}))}catch{}return self.skipWaiting()}));
 });
 self.addEventListener('activate',event=>{
  event.waitUntil((async()=>{
@@ -80,7 +80,7 @@ self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);
  if(req.method!=='GET'||url.origin!==location.origin||!url.href.startsWith(self.registration.scope))return;
  const path='./'+url.pathname.slice(new URL(self.registration.scope).pathname.length);
- if(!assets.includes(path))return;
+ if(!assets.includes(path)&&path!=='./dragonbound/tide-observatory-enemies.png')return;
  event.respondWith((async()=>{
   const cache=await caches.open(cacheName);
   if(req.mode==='navigate'||path.endsWith('/version.json')){try{const fresh=await fetch(req,{cache:'no-store'});if(fresh.ok)return fresh;}catch{}}

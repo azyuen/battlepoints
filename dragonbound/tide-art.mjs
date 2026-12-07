@@ -97,7 +97,24 @@ function iris(c,x,y,t,open){
  c.restore();if(open<.8)gem(c,x,y,6,open?aqua:gold,navy);
 }
 function fin(c,pts,ink){poly(c,navy,pts);poly(c,ink,pts.map(([x,y],i)=>[x*.90,y*.90]));}
+const atlas=typeof Image==='undefined'?null:new Image();
+if(atlas)atlas.src=new URL('./tide-observatory-enemies.png',import.meta.url).href;
+const frames={
+ ray:[[0,0,378,283,193,270],[378,0,788,283,594,270],[788,0,1199,283,989,270]],
+ jelly:[[0,283,378,584,193,580],[378,283,788,584,594,580],[788,283,1199,584,989,580]],
+ crab:[[0,584,378,837,193,830],[378,584,788,837,594,830],[788,584,1199,837,989,830]],
+ leviathan:[[0,837,378,1312,193,1278],[378,837,788,1312,594,1278],[788,837,1199,1312,989,1278]]
+};
+function atlasEnemy(c,kind,pose,x,y,t){
+ if(!atlas||!atlas.complete||atlas.naturalWidth!==1199||atlas.naturalHeight!==1312)return false;
+ const [l,a,r,b,ax,ay]=frames[kind][pose==='attack'?1:pose==='hit'?2:0];
+ const scale={ray:.15,jelly:.15,crab:.17,leviathan:.205}[kind];
+ const hover=kind==='ray'||kind==='jelly'?8+Math.sin(t*3)*2:0;
+ c.save();c.imageSmoothingEnabled=false;c.drawImage(atlas,l,a,r-l,b-a,Math.round(x+(l-ax)*scale),Math.round(y-hover+(a-ay)*scale),(r-l)*scale,(b-a)*scale);c.restore();return true;
+}
+
 export function tideEnemy(c,kind,pose,x,y,t){
+ if(atlasEnemy(c,kind,pose,x,y,t))return;
  const attack=pose==='attack',hit=pose==='hit';c.save();c.translate(x+(hit?5:attack?-4:0),y);
  if(kind==='jelly'){
  c.translate(0,-15+Math.sin(t*3)*3);oval(c,0,2,17,4,'#12364a');
@@ -154,6 +171,7 @@ export function tideEncounter(c,s,h){
 // Large, left-facing sea dragon with a sinuous tail and luminous fins.
 // Local coordinates match the shared boss camera and party spell target.
 export function tideLeviathan(c,{t,u=0,pose}){
+ if(atlasEnemy(c,'leviathan',pose||(u>.2&&u<.62?'attack':'idle'),0,89,t))return;
  const hit=pose==='hit',attack=pose==='attack';c.save();c.translate(hit?4:attack?-7:0,Math.sin(t*1.8)*2);
  const nodes=Array.from({length:12},(_,i)=>[18+Math.sin(i*.46+t*.9)*12+i*.75,24+i*5]);
  for(let i=nodes.length-1;i>0;i--){const [x,y]=nodes[i],r=12-i*.62;
