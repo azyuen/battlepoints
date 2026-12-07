@@ -118,5 +118,6 @@ export function example(q){
  if(q.kind==='tiles')return 'One solution uses '+q.area+' connected squares with '+q.per+' exposed unit edges.';
  if(Array.isArray(s))return s.map(v=>v*q.scale).join(' × ')+' m';
  if(q.kind==='allocation')return s+' port, '+(q.budget-s)+' starboard';
+ if(q.key==='prism'||q.key==='shard')return s+'/'+q.ticks;
  const v=reading(q,s);return q.unit==='clock'?time(v):v+' '+q.unit;
 }

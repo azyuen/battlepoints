@@ -41,7 +41,7 @@ function draw(canvas,s,mode,u,t){
  for(const [x,y,size] of [[2,136,12],[9,139,8],[249,139,10],[256,136,15]])gem(c,x,y,size,p[2],p[0]);
  c.restore();
 }
-export function preview(canvas,id,name){draw(canvas,{id,name,step:0,level:1,variant:0},'idle',0,.5)}
+export function preview(canvas,id,state){draw(canvas,{id,name:state.dragon,party:loadout(state),step:0,level:1,variant:0},'idle',0,.5)}
 // A single visible-time clock owns completion, skip and cancellation.
 export function playback(canvas,s,mode='idle',done,caption){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;

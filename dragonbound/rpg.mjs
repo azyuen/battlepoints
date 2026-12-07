@@ -50,10 +50,14 @@ export function awardLoot(s,completion,random=Math.random){
  if(duplicate)s.xp+=balance.duplicatePoints;else r.owned[kind].push(id);
  return {kind,id,name:names[kind][id],rarity:['Common','Uncommon','Rare','Epic','Legendary'][rarity],duplicate};
 }
-export function settleDragon(s,receipt){
+export function rewardDragon(s){
+ if(s.run.dragonReward)return s.run.dragonReward;
  const name=s.dragon,previous=s.rpg.dragons[name];
  const xp=100+(s.run.hardMode?25:0)+(['palace','crown'].includes(s.run.dungeon)?50:0);
  s.rpg.dragons[name]+=xp;
- receipt.dragon={name,xp,stage:stageOf(previous+xp),evolved:stageOf(previous)!==stageOf(previous+xp)};
+ return s.run.dragonReward={name,xp,previous:stageOf(previous),stage:stageOf(previous+xp),evolved:stageOf(previous)!==stageOf(previous+xp)};
+}
+export function settleDragon(s,receipt){
+ receipt.dragon=rewardDragon(s);
  receipt.loot=awardLoot(s,s.history.length);
 }

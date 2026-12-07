@@ -1,3 +1,4 @@
+import {cuts} from './dragon-cuts.mjs';
 import {elements,tiers,staffNames,staffPower,staffFamilies,bookNames,bookEffects,costumeNames,runeFamilies} from './catalogue.mjs';
 export {elements,tiers,staffNames,staffPower,staffFamilies,bookNames,bookEffects,costumeNames,runeFamilies};
 const W=640,H=360,D=6.4,TAU=Math.PI*2;let reduced=false;
@@ -179,14 +180,16 @@ if(!young)line(c,hx-4,hy-11,hx+9,hy-8,shadow,3);else{rect(c,hx-7,hy+7,5,3,'#ef9a
 if(charge>0)glow(c,hx+24,hy+5,15,'#ffab4d',charge*.7);c.restore()}
 const dragonAtlases=['ember','frost','terra','volt','umbra','solara','axiom','abyss','astral','fae','hydra'].map(name=>{const img=new Image();img.src=new URL('../phaser-demo/'+name+'-atlas.png',import.meta.url);return img});
 const dragonSizes=[60,82,112,158,190];
-const dragonMouths=[[[161,106],[388-200,96],[582-400,90],[789-600,100],[986-800,116]],[[149,99],[390-200,89],[588-400,75],[781-600,88],[989-800,106]],[[153,101],[384-200,90],[579-400,89],[785-600,100],[987-800,116]]];
-const dragonCuts=[[0,320,665,1050,1500,2112],[0,310,640,1060,1535,2112],[0,322,650,1060,1535,2112],[0,303,620,1015,1500,2112],[0,330,655,1020,1480,2112],[0,290,610,1010,1470,2112],[0,320,650,1030,1480,2112],[0,297,600,1025,1510,2112]];
+const dragonMouths=[[[161,106],[388-200,96],[582-400,90],[789-600,100],[986-800,116]],[[149,99],[390-200,89],[588-400,75],[781-600,88],[989-800,106]],[[153,101],[384-200,90],[579-400,89],[785-600,100],[987-800,116]],...[[[161,102],[161,88],[170,91],[174,93],[177,112]],[[167,114],[181,91],[181,79],[181,93],[181,112]],[[156,100],[177,81],[172,91],[184,98],[170,107]],[[165,114],[177,95],[177,84],[184,102],[181,107]],[[163,102],[172,84],[174,98],[184,105],[184,98]],[[165,109],[179,105],[184,98],[184,93],[179,105]],[[167,128],[181,105],[181,109],[184,105],[184,114]],[[161,123],[179,100],[184,93],[174,98],[165,123]]]];
 const dragonFrames=new Map();
 function dragonTextureReady(){const img=dragonAtlases[config.element];return !!(img&&img.complete&&img.naturalWidth&&img.naturalHeight)}
 function dragonFrame(k,n){const key=k+':'+n;if(dragonFrames.has(key))return dragonFrames.get(key);const img=dragonAtlases[k];if(!img.complete||!img.naturalWidth)return null;
 if(img.naturalWidth===1000&&img.naturalHeight===200){const f={img,x:(n-1)*200,y:0,w:200,h:200,dx:0,dy:0,dw:1,dh:1};dragonFrames.set(key,f);return f}
-const cuts=dragonCuts[k-3]||[0,422,845,1267,1690,2112],x=Math.round(cuts[n-1]*img.naturalWidth/2112),end=Math.round(cuts[n]*img.naturalWidth/2112),w=end-x,h=img.naturalHeight;
-const cv=document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,x,0,w,h,0,0,w,h);let l=w,r=0,top=h,b=0;try{const data=ctx.getImageData(0,0,w,h).data;for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)if(data[(yy*w+xx)*4+3]>40){l=Math.min(l,xx);r=Math.max(r,xx);top=Math.min(top,yy);b=Math.max(b,yy)}}catch(e){l=0;r=w-1;top=0;b=h-1}if(r<l||b<top){l=0;r=w-1;top=0;b=h-1}const fw=r-l+1,fh=b-top+1,scale=.98/Math.max(fw,fh),dw=fw*scale,dh=fh*scale;const f={img,x:x+l,y:top,w:fw,h:fh,dx:(1-dw)/2,dy:1-dh,dw,dh};dragonFrames.set(key,f);return f}
+const boundaries=cuts[k-3],left=boundaries[n-2]||[[0,0],[0,723]],right=boundaries[n-1]||[[2172,0],[2172,723]];
+const x=Math.min(...left.map(p=>p[0])),end=Math.max(...right.map(p=>p[0])),w=end-x,h=img.naturalHeight;
+const cv=document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d',{willReadFrequently:true});
+ctx.save();ctx.beginPath();for(const [px,py] of [...left,...right.slice().reverse()])ctx.lineTo(px-x,py);ctx.closePath();ctx.clip();ctx.drawImage(img,-x,0);ctx.restore();
+let l=w,r=0,top=h,b=0;try{const data=ctx.getImageData(0,0,w,h).data;for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)if(data[(yy*w+xx)*4+3]>40){l=Math.min(l,xx);r=Math.max(r,xx);top=Math.min(top,yy);b=Math.max(b,yy)}}catch(e){l=0;r=w-1;top=0;b=h-1}if(r<l||b<top){l=0;r=w-1;top=0;b=h-1}const fw=r-l+1,fh=b-top+1,scale=.98/Math.max(fw,fh),dw=fw*scale,dh=fh*scale;const f={img:cv,x:l,y:top,w:fw,h:fh,dx:(1-dw)/2,dy:1-dh,dw,dh};dragonFrames.set(key,f);return f}
 
 function dragonMouthOffset(sz){const p=dragonMouths[config.element]?.[config.growth-1]||[170,110];return [(p[0]/200-.5)*sz,(p[1]/200-.5)*sz]}
 function texturedDragon(c,x,y,t,charge){if(!dragonTextureReady())return false;const n=config.growth,k=config.element,sz=dragonSizes[n-1],sway=reduced?0:Math.sin(t*16)*charge*3,col=elements[k][3];c.save();c.translate(x+sway,y);c.imageSmoothingEnabled=false;if(!reduced)c.scale(1+Math.sin(t*2.5)*.009,1+Math.sin(t*2.5)*.012);if(charge>0)glow(c,0,0,sz*.7,col,charge*.6);const f=dragonFrame(k,n);if(f)c.drawImage(f.img,f.x,f.y,f.w,f.h,(-.5+f.dx)*sz,(-.5+f.dy)*sz,f.dw*sz,f.dh*sz);
@@ -334,7 +337,10 @@ function staffScene(c,t,reduce,h,target){
  if(!target)dragon(c,480,285,t,h,0);
  // Match the opening-door formation and mouth anchors exactly.
  const ax=grounded?dx:dx+n*3,ay=grounded?dy:dy-n*5;
- const mouthX=grounded?dx+dragonMouthOffset(sz)[0]:ax+28,mouthY=grounded?dy+dragonMouthOffset(sz)[1]:ay-8;
+ const [ox,oy]=dragonMouthOffset(sz);
+ const sway=reduce?0:Math.sin(t*16)*charge*fade*3;
+ const mouthX=grounded?dx+sway+ox*(reduce?1:1+Math.sin(t*2.5)*.009):ax+28;
+ const mouthY=grounded?dy+oy*(reduce?1:1+Math.sin(t*2.5)*.012):ay-8;
  let tip;
  const drawWizard=()=>{c.save();c.translate(hx,285);c.scale(1.08,1.22);tip=wizard(c,0,0,t,charge*fade,false);c.restore()};
  const drawDragon=()=>ally(c,ax,ay,t,charge*fade);

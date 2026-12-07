@@ -1,4 +1,4 @@
-import {damage as spellDamage} from './rpg.mjs';
+import {damage as spellDamage,rewardDragon} from './rpg.mjs';
 import {available,challenge,correct,spells,forms} from './spells.mjs';
 import {observe} from './state.mjs';
 
@@ -63,7 +63,7 @@ export function seal(s,timedOut=false){
   const score=b.answers.filter(a=>a.ok).length,critical=b.answers.every(a=>a.independent);
   const damage=spellDamage(s,score),t=threat(b);
   const exposed=b.key===t.weak,retaliation=Math.max(0,t.damage+(r.hardMode?(5-score)*3:0)-(exposed?8:0));
-  b.cast={score,damage,critical,exposed,retaliation,attack:t.name};b.hp=Math.max(0,b.hp-damage);b.status='cast';
+  b.cast={beforeHP:b.hp,score,damage,critical,exposed,retaliation,attack:t.name};b.hp=Math.max(0,b.hp-damage);b.status='cast';
  }
  return true;
 }
@@ -83,6 +83,7 @@ function finish(s,won){
  }
  (s.battles??=[]).push(stats);
  if(won){
+  if(Object.hasOwn(s.rpg.dragons,s.dragon))rewardDragon(s);
   r.ledger??={};for(let i=0;i<7;i++)r.ledger[i]??={xp:10,coins:3,legacy:true};
   const multiplier=perfect?(r.hardMode?2:1.5):1;
   const base=10+Math.floor(6*ind/count)+level+stats.skills.length+(r.hardMode?3:0);
@@ -107,7 +108,7 @@ export function resolve(s){
 export function restart(s){
  const r=s.run,b=r.battle;if(!b||!(b.status==='lost'||b.sim&&b.status==='won'))return false;
  if(!b.sim&&r.hardMode){delete r.gatePassed;r.step=6;r.clues=r.clues.slice(0,6);if(r.ledger)delete r.ledger[6]}
- delete r.battle;delete r.simBoss;r.cleared=false;r.draft={};return true;
+ delete r.battle;if(!r.testBattle)delete r.simBoss;r.cleared=false;r.draft={};return true;
 }
 export function simulate(s,act,enabled){
  if(!enabled||s.name!=='Arkon_Den'||!s.run?.battle||['won','lost'].includes(s.run.battle.status))return false;

@@ -44,7 +44,8 @@ function popup(html){$('#sheet').innerHTML=html;if(!modal.open)modal.showModal()
 $('#close').onclick=()=>modal.close();
 let campTab='staff';
 function drawPortraits(){paint(state)}
-function revealDragon(title){popup('<section class="reveal"><div class="kicker">Dragon sanctuary</div><h2>'+title+'</h2><i class="egg"></i>'+face(state.dragon)+'<p>'+state.dragon+' · '+stage()+'</p></section>')}
+function evolutionArt(name,before){return '<div class="evolving">'+face(name).replace('data-face','data-stage="'+before+'" data-face')+face(name)+'</div>'}
+function revealDragon(title,previous){popup('<section class="reveal"><div class="kicker">Dragon sanctuary</div><h2>'+title+'</h2>'+(previous===undefined?'<i class="egg"></i>'+face(state.dragon):evolutionArt(state.dragon,previous))+'<p>'+state.dragon+' · '+stage()+'</p></section>')}
 function showScene(q,mode='idle',done,context){
  film?.stop();
  film=playback($('.game .scenery'),context||shotContext(state,run(),q),mode,done,$('.shot-caption'));
@@ -65,11 +66,11 @@ function realmPage(){
  return '<article class="panel realmstop '+(!open?'sealed':'')+'"><div class="realmthumb"><canvas class="scenery" data-preview="'+d.art+'" data-dungeon="'+kind+'" aria-label="'+d.title+'"></canvas></div><div class="pad"><div class="kicker">'+(active?'In progress':history.length?ranks[best]+' mastery':open?'Unexplored':'Sealed')+'</div><h2>'+d.title+'</h2><p>'+d.focus+'</p><p class="meta">'+(open?(history.length?'Completed '+history.length+' times':''):'Requires '+d.requires.filter(k=>!state.history.some(h=>h.dungeon===k)).map(k=>dungeons[k].title).join(', '))+'</p><button class="primary" data-act="dungeon-'+kind+'" '+(!open||(r&&!active)?'disabled':'')+'>'+(active?'Resume expedition →':!open?'Locked':r?'Expedition in progress':'Enter dungeon →')+'</button></div></article>';};
  if(page==='frostveil')app.innerHTML=button('← Atlas','pause','link')+heading('Realm III · Fractions','Frostveil','Follow the prism trail to the aurora spring.')+(r?button('Abandon current dungeon','quit','link'):'')+'<div class="realmtrail">'+card('grotto')+'<div class="sectiontitle">Choose your path</div>'+['glacier','lake','orchard','mirror','crown'].map(card).join('')+'</div>';
  else app.innerHTML='<button class="link" data-nav="atlas">← Atlas</button>'+heading('Realm I · Time & Measurement','Chronosia',Object.keys(dungeons).filter(k=>!frostDungeons[k]&&state.history.some(h=>h.dungeon===k)).length+' / 6 dungeons explored')+(r?button('Abandon current dungeon','quit','link'):'')+'<div class="realmtrail">'+card('tower')+'<div class="sectiontitle">Choose your path</div><div class="branchtrail">'+['observatory','foundry','citadel'].map(card).join('')+'</div><div class="trailconnector">◆</div>'+card('skybridge')+'<div class="trailconnector">◆</div>'+card('palace')+'</div>';
- document.querySelectorAll('[data-preview]').forEach(canvas=>preview(canvas,canvas.dataset.dungeon,state.dragon));
+ document.querySelectorAll('[data-preview]').forEach(canvas=>preview(canvas,canvas.dataset.dungeon,state));
 }
 function collection(){campTab='dragon';app.innerHTML=camp(state,campTab,developerMode&&devAllowed())}
 function journal(){const r=run();return '<h2>Adventure Journal</h2><p>Field notes · '+(r?'Current expedition':'Camp')+'</p>'+(r?.clues.length?'<ol>'+r.clues.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ol>':'<p class="empty">Discovered clues appear here.</p>')}
-function pack(){app.innerHTML=camp(state,campTab,developerMode&&devAllowed())}
+function pack(){app.innerHTML=camp(state,campTab,developerMode&&devAllowed())+'<details class="panel pad"><summary>Expedition records and relics</summary><p>'+state.xp+' Battle Points · '+state.coins+' coins · '+state.crystals+' crystals</p>'+state.inventory.map((item,i)=>button(esc(item)+(state.equipped===item?' · Equipped':''),'equip-'+i)).join('')+'</details>'}
 function profile(){app.innerHTML=heading('Expedition camp','Player Profile','Progress is saved on this browser.')+'<section class="panel pad layers"><label class="field">Explorer name<input id="name" maxlength="32" value="'+esc(state.name)+'"></label><p>Level '+level()+' · '+state.xp+' XP · '+stage()+'</p><div class="actions">'+(devAllowed()?button(developerMode?'Disable developer mode':'Enable developer mode','dev-toggle'):'')+button('Save name','name','primary')+button('Export save','export')+'<label class="field">Import save<input type="file" id="import" accept=".json,application/json"></label></div></section>';
  $('#import').onchange=async e=>{try{let file=e.target.files[0];if(!file)return;let candidate=validate(JSON.parse(await file.text()));popup('<h2>Restore this profile?</h2><p>'+esc(candidate.name)+' · '+candidate.xp+' XP. This replaces the profile on this browser.</p>'+button('Restore profile','restore','primary'));$('#sheet [data-act=restore]').onclick=e=>{e.stopPropagation();state=candidate;storageOK=true;loadIssue='';save();modal.close();go('profile');notify('Profile restored')}}catch(err){notify(err.message)}}}
 function download(name,obj){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -149,7 +150,7 @@ function readyAnimation(){
 function collectTreasure(r){
  tally();if(!claim(state))return;save();go('atlas');
  const h=state.history.at(-1),d=h.dragon,item=h.loot;
- popup('<section class="reveal"><div class="kicker">'+dungeons[r.dungeon].title+' cleared</div><span class="chest-lid">🗝</span><h2>'+item.rarity+' · '+item.name+'</h2><p>'+(item.duplicate?'Duplicate converted to 15 Battle Points':item.kind==='egg'?'Hatch your egg in the sanctuary':'Added to your inventory')+'</p>'+face(d.name)+'<h3>'+(d.evolved?'Evolved into '+stages[d.stage]:d.name+' grows stronger')+'</h3><p>+'+d.xp+' dragon XP · +'+h.reward.xp+' Battle Points · +'+h.reward.coins+' coins</p></section>');
+ popup('<section class="reveal"><div class="kicker">'+dungeons[r.dungeon].title+' cleared</div><div class="treasure" aria-label="Opening treasure chest"><i></i><b></b></div><h2>'+item.rarity+' · '+item.name+'</h2><p>'+(item.duplicate?'Duplicate converted to 15 Battle Points':item.kind==='egg'?'Hatch your egg in the sanctuary':'Added to your inventory')+'</p>'+(d.evolved?evolutionArt(d.name,d.previous):face(d.name))+'<h3>'+(d.evolved?'Evolved into '+stages[d.stage]:d.name+' grows stronger')+'</h3><p>+'+d.xp+' dragon XP · +'+h.reward.xp+' Battle Points · +'+h.reward.coins+' coins</p></section>');
 }
 function transition(){const r=run();if(!r||!r.cleared||$('.game')?.classList.contains('animating'))return;$('.game').classList.add('animating');const q=current(),context=shotContext(state,r,q),last=r.step===7;
  $('.game').classList.toggle('victory',last);
@@ -180,10 +181,11 @@ document.addEventListener('click',e=>{
  const a=el.dataset.test,old=stage();
  if(a==='stage'){state.dragon=$('#dev-species').value;state.rpg.eggs=state.rpg.eggs.filter(n=>n!==state.dragon);state.rpg.dragons[state.dragon]=thresholds[$('#dev-stage').selectedIndex]}
  if(a==='xp')state.rpg.dragons[state.dragon]+=500;
+ if(a==='boss'&&!run()){state.run=newRun(state,$('#dev-boss').value);Object.assign(state.run,{step:7,gatePassed:true,simBoss:true,testBattle:true});save();go('game');return}
  if(a==='gear')for(const k of ['book','costume','staff'])state.rpg.owned[k]=names[k].map((_,i)=>i);
  if(a==='chest'){const loot=awardLoot(state,state.history.length+1);notify('Test chest · '+loot.name)}
  if(a==='migration'){const sample=structuredClone(state);sample.version=1;delete sample.rpg;validate(sample);notify('Legacy migration passed on a copy.')}
- save();render();if(old!==stage())revealDragon('Dragon evolution');return
+ save();render();if(old!==stage())revealDragon('Dragon evolution',stages.indexOf(old));return
  }
  if(el.dataset.nav){if(el.dataset.nav==='pack')campTab='staff';go(el.dataset.nav);return}
  if(el.dataset.realm!==undefined){let i=+el.dataset.realm;if(i===0||i===2){go(i===2?'frostveil':'realm');return}popup('<div class="kicker">Realm '+(i+1)+' of 7</div><h2>'+realms[i][0]+'</h2><p>'+realms[i][1]+'</p>'+(i?'<p class="empty">The passage to this realm is sealed.</p>':button(run()?'Resume expedition':'The Frozen Clock Tower →','enter','primary')));return}
@@ -201,7 +203,7 @@ document.addEventListener('click',e=>{
  else if(a.startsWith('order')){const d=run().draft;let v=a.slice(5);d.order??=[];d.order=d.order.includes(v)?d.order.filter(x=>x!==v):[...d.order,v];save();game()}
  else if(a.startsWith('tick'))viewClock.set(viewClock.get()+Number(a.slice(4)));
  else if(a==='collection')go('collection');
- else if(a.startsWith('equip-')){state.equipped=state.inventory[Number(a.slice(6))];save();render()}
+ else if(a.startsWith('equip-')&&!locked(state)){state.equipped=state.inventory[Number(a.slice(6))];save();render()}
  else if(a==='name'){state.name=$('#name').value.trim()||'Explorer';if(!devAllowed())developerMode=false;save();render();notify('Explorer name saved')}
  else if(a==='export')download('dragonbound-save.json',state);else if(a==='records')download('dragonbound-learning.json',learningReport());
 });

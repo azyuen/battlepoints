@@ -1,11 +1,86 @@
-// Retire the Morning Quest worker and release its scope on returning devices.
-self.addEventListener('install', event => {
-  event.waitUntil(self.skipWaiting());
+// An installation only becomes available offline after the complete game is cached.
+const prefix='dragonbound-v2-'+self.registration.scope+'-';
+const cacheName=prefix+'__BUILD_VERSION__';
+const assets=[
+  "./",
+  "./index.html",
+  "./dragonbound/",
+  "./manifest.webmanifest",
+  "./dragonbound/adaptive.mjs",
+  "./dragonbound/app.mjs",
+  "./dragonbound/apple-touch-icon.png",
+  "./dragonbound/art.mjs",
+  "./dragonbound/bosses.mjs",
+  "./dragonbound/camp.mjs",
+  "./dragonbound/catalogue.mjs",
+  "./dragonbound/choreography.mjs",
+  "./dragonbound/cinema.mjs",
+  "./dragonbound/clock.mjs",
+  "./dragonbound/combat-art.mjs",
+  "./dragonbound/combat-view.mjs",
+  "./dragonbound/combat.mjs",
+  "./dragonbound/companion.mjs",
+  "./dragonbound/content.mjs",
+  "./dragonbound/crest.svg",
+  "./dragonbound/dragonbound-icon.png",
+  "./dragonbound/dungeons.mjs",
+  "./dragonbound/effects.mjs",
+  "./dragonbound/dragon-cuts.mjs",
+  "./dragonbound/encounters.mjs",
+  "./dragonbound/fractions.mjs",
+  "./dragonbound/frost-art.mjs",
+  "./dragonbound/guardian-art.mjs",
+  "./dragonbound/index.html",
+  "./dragonbound/instruments.mjs",
+  "./dragonbound/loot.mjs",
+  "./dragonbound/mastery.mjs",
+  "./dragonbound/math.mjs",
+  "./dragonbound/observatory.mjs",
+  "./dragonbound/pixel.mjs",
+  "./dragonbound/practice.mjs",
+  "./dragonbound/reasoning.mjs",
+  "./dragonbound/rpg.mjs",
+  "./dragonbound/scenery.mjs",
+  "./dragonbound/solution-art.mjs",
+  "./dragonbound/spells.mjs",
+  "./dragonbound/state.mjs",
+  "./dragonbound/style.css",
+  "./dragonbound/version.json",
+  "./phaser-demo/abyss-atlas.png",
+  "./phaser-demo/astral-atlas.png",
+  "./phaser-demo/axiom-atlas.png",
+  "./phaser-demo/ember-atlas.png",
+  "./phaser-demo/fae-atlas.png",
+  "./phaser-demo/frost-atlas.png",
+  "./phaser-demo/hydra-atlas.png",
+  "./phaser-demo/runebook-active-atlas.png",
+  "./phaser-demo/runebook-atlas.png",
+  "./phaser-demo/solara-atlas.png",
+  "./phaser-demo/staff-atlas.png",
+  "./phaser-demo/terra-atlas.png",
+  "./phaser-demo/umbra-atlas.png",
+  "./phaser-demo/volt-atlas.png",
+  "./phaser-demo/wizard-atlas.png"
+];
+self.addEventListener('install',event=>{
+ event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))));
 });
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const names = await caches.keys();
-    await Promise.all(names.filter(name => name.startsWith('battlepoints-')).map(name => caches.delete(name)));
-    await self.registration.unregister();
-  })());
+self.addEventListener('activate',event=>{
+ event.waitUntil((async()=>{
+  for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==cacheName)await caches.delete(key);
+  await self.clients.claim();
+ })());
 });
+self.addEventListener('fetch',event=>{
+ const req=event.request,url=new URL(req.url);
+ if(req.method!=='GET'||url.origin!==location.origin||!url.href.startsWith(self.registration.scope))return;
+ const path='./'+url.pathname.slice(new URL(self.registration.scope).pathname.length);
+ if(!assets.includes(path))return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(cacheName);
+  if(path.endsWith('/version.json')){try{return await fetch(req)}catch{}}
+  return await cache.match(req,{ignoreSearch:true})||fetch(req);
+ })());
+});
+
+self.addEventListener('message',event=>{if(event.data==='activate-update')event.waitUntil(self.skipWaiting())});

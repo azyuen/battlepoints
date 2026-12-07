@@ -25,11 +25,11 @@ export function battleView(root,s,{save,refresh,collect,developer}){
  if(stage==='won'||stage==='lost'){
   controls='<h2>'+(stage==='won'?'Guardian defeated':'Your dragon retreats')+'</h2><p>'+b.history.filter(a=>a.ok).length+' / '+b.history.length+' runes charged · '+(b.perfectSpells||0)+' critical spells</p>';
   if(b.sim)controls+='<p>Developer simulation complete. No chest or progression awarded.</p>'+btn('retry','Return to boss chamber',true);
-  else if(stage==='won')controls+='<p>'+(b.id==='palace'?'Chronos restored · Legendary vault and Temporal Rift ability':'The vault opens')+' · '+r.ledger[7].xp+' Battle Points (XP) · '+r.ledger[7].coins+' coins from combat</p>'+btn('collect','Open treasure chest →',true);
+  else if(stage==='won')controls+='<p>'+(b.id==='palace'?'Chronos restored · Legendary vault and Temporal Rift ability':'The vault opens')+(r.dragonReward?' · '+r.dragonReward.name+' gained '+r.dragonReward.xp+' XP':'')+' · '+r.ledger[7].xp+' Battle Points (XP) · '+r.ledger[7].coins+' coins from combat</p>'+btn('collect','Open treasure chest →',true);
   else controls+=btn('retry',r.hardMode?'Return to final passage →':'Retry boss →',true);
  }
  if(developer&&s.name==='Arkon_Den'&&!['won','lost'].includes(stage))controls+='<details class="debug-controls"><summary>Developer battle controls</summary><div>'+ (aim?btn('dev-fill','Fill instrument')+btn('dev-wrong','Set wrong answer')+btn('dev-inspect','Inspect generated values'):'')+btn('dev-phase','Next phase')+btn('dev-win','Simulate victory')+btn('dev-lose','Simulate defeat')+'<label>Spell charge <select id="test-power">'+Array.from({length:6},(_,i)=>'<option>'+i+'</option>').join('')+'</select> / 5</label>'+btn('preview','Preview animation')+btn('strike','Test damage')+'</div><output id="inspect"></output></details>';
- root.innerHTML='<div class="game battle"><div class="playbar"><button data-act="pause">☰ Atlas</button><span>Round '+b.round+(r.hardMode?' · HARD':'')+'</span><button data-act="quit">Quit</button></div><section class="panel"><div class="battle-hud">'+bar(s.dragon,b.life,100)+bar(title,b.hp,enemy.hp[b.phase])+'</div><canvas class="battle-arena" aria-label="'+enemy.name+' and your dragon"></canvas><div class="spell-room">'+controls+'</div></section></div>';
+ root.innerHTML='<div class="game battle"><div class="playbar"><button data-act="pause">☰ Atlas</button><span>Round '+b.round+(r.hardMode?' · HARD':'')+'</span><button data-act="quit">Quit</button></div><section class="panel"><div class="battle-hud">'+bar(s.dragon,b.life,100)+bar(title,stage==='cast'?b.cast.beforeHP??b.hp:b.hp,enemy.hp[b.phase])+'</div><canvas class="battle-arena" aria-label="'+enemy.name+' and your dragon"></canvas><div class="spell-room">'+controls+'</div></section></div>';
  const canvas=root.querySelector('.battle-arena');let film,raf,live=true,previous=null,lastSave=b.elapsed;
  function visible(){const bounds=root.querySelector('#instrument')?.getBoundingClientRect();return bounds?.height>0&&bounds.top>=0&&bounds.bottom<=window.innerHeight&&live&&!document.hidden&&document.hasFocus()&&!document.querySelector('dialog[open]')}
  function tick(now){
@@ -45,7 +45,10 @@ export function battleView(root,s,{save,refresh,collect,developer}){
  function suspend(){previous=null;save()}
  function update(){stop();save();refresh()}
  const animDone=stage==='intro'?()=>{b.status='ready';update()}:['cast','counter'].includes(stage)?()=>{resolve(s);update()}:null;
- film=arena(canvas,s,b,stage,animDone);
+ film=arena(canvas,s,b,stage,animDone,undefined,()=>{
+  const health=root.querySelector('.life:last-child');
+  health.querySelector('progress').value=b.hp;health.querySelector('b').textContent=b.hp+'/'+enemy.hp[b.phase];
+ });
  if(aim){mountInstrument(root.querySelector('#instrument'),current,b.draft,v=>{if(b.status==='aim'){b.draft=v;save()}});document.addEventListener('visibilitychange',suspend);window.addEventListener('blur',suspend);window.addEventListener('pagehide',suspend);raf=requestAnimationFrame(tick)}
  root.querySelectorAll('[data-boss]').forEach(el=>el.onclick=()=>{
   if(!live)return;const a=el.dataset.boss;

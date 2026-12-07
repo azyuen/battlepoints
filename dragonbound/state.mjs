@@ -63,6 +63,8 @@ export function validate(s){
      r.cleared!==(t.phase==='result'&&t.answers.filter(a=>a.ok).length>=t.required))
       throw Error('The saved question set is incomplete.');
    }
+   if(r.gateReward&&(!ints(r.gateReward.xp)||!ints(r.gateReward.coins)))throw Error('Invalid Mastery Gate reward.');
+   if(r.dragonReward&&(!species.includes(r.dragonReward.name)||!ints(r.dragonReward.xp)||![r.dragonReward.previous,r.dragonReward.stage].every(i=>ints(i)&&i<=4)))throw Error('Invalid dragon reward.');
    if(r.ledger!==undefined&&(!obj(r.ledger)||!Object.entries(r.ledger).every(([i,v])=>/^[0-7]$/.test(i)&&obj(v)&&ints(v.xp)&&ints(v.coins))))throw Error('Invalid pending chest rewards.');
    if(r.previousSets!==undefined&&(!obj(r.previousSets)||!Object.values(r.previousSets).every(v=>arr(v,x=>typeof x==='string'))))throw Error('Invalid recent questions.');
    if(r.reviewId!==undefined&&(!ints(r.reviewId)||r.reviewId>=skills.length))throw Error('Unknown commission in save.');

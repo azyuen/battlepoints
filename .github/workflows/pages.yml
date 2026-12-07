@@ -33,6 +33,8 @@ jobs:
           python3 - <<'PY'
           import os, pathlib, re
           version = os.environ['BUILD_VERSION']
+          worker = pathlib.Path('service-worker.js')
+          worker.write_text(worker.read_text().replace('__BUILD_VERSION__', version))
           root = pathlib.Path('dragonbound')
           for path in root.glob('*.mjs'):
               source = path.read_text()

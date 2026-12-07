@@ -41,10 +41,10 @@ function spell(c,id,phase,p,t,u,score,counter){
   if(phase===2)dial(c,135,31,10,t*200,p);
  }
 }
-export function arena(canvas,state,b,mode,done,score=b.cast?.score||0){
+export function arena(canvas,state,b,mode,done,score=b.cast?.score||0,onImpact){
  canvas.width=768;canvas.height=378;const c=canvas.getContext('2d'),p=palettes[b.id],reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const animated=['intro','cast','counter','preview'].includes(mode),duration=reduced?450:mode==='intro'?1250:mode==='counter'?1100:3100;
- let raf,elapsed=0,prev=null,last=-100,live=true;
+ let impacted=false,raf,elapsed=0,prev=null,last=-100,live=true;
  function stop(){live=false;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',visibility)}
  function finish(){if(!live)return;stop();done?.()}
  function frame(now){
@@ -67,6 +67,7 @@ export function arena(canvas,state,b,mode,done,score=b.cast?.score||0){
    const scars=Math.floor(4*(1-b.hp/enemies[b.id].hp[b.phase]));
    for(let i=0;i<scars;i++){const x=-9+i*5,y=32+(i%2)*7;stroke(c,x,y,x+3,y+5,p[0],2);stroke(c,x+3,y+5,x,y+9,p[4])}
    c.restore();
+   if(!impacted&&mode==='cast'&&fx*5.2>=3){impacted=true;onImpact?.()}
    c.save();c.scale(.4,.4);party(c,loadout(state),attack&&!counter?fx*5.2:0,{x:440,y:190,damage:b.cast?.damage||0});c.restore();
    const charged=b.answers.filter(a=>a.ok).length;
    for(let i=0;i<charged;i++){
