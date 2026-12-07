@@ -1,7 +1,7 @@
 import {rect,poly,stroke,oval,gear,gem,sparkle,ease} from './pixel.mjs';
 import {ledge,island} from './scenery.mjs';
 export const titles={
- tower:['Unseal the clockwork gate','Forge the ice crossing','Slip past the pendulum','Ride the bell lift','Kindle the reservoir','Race the bells','Release the hatchling'],
+ tower:['Unseal the clockwork gate','Restore the ice crossing','Defeat the clockwork guardian','Activate the bell lift','Shatter the frozen barrier','Defeat the sentinel','Open the inner sanctum'],
  observatory:['Lift the lunar sluice','Cross the spillway','Deflect the lunar surge','Explore the flooded dome','Light the star chart','Catch the night current','Recover the moonstone'],
  foundry:['Unseal the furnace','Ride the conveyor','Evade the drop hammer','Unseal the casting mould','Engage the pistons','Temper the crossing','Recover the forge core'],
  citadel:['Raise the inscribed seal','Raise the causeway','Pass the waking idol','Dive into the archive','Restore the mosaic','Raise the fallen columns','Open the drowned vault'],
@@ -19,7 +19,7 @@ function water(c,y,p,t){
  for(let i=0;i<35;i++)rect(c,(i*43+8*Math.sin(i+t))%270,y+3+i%20,i%7+2,1,p[i%3+2]);
 }
 function entry(c,s){
- const {id,p,step}=s,split=[1,3,5].includes(step)||id==='skybridge';
+ const {id,p,step}=s,split=(id==='tower'?step===1:[1,3,5].includes(step))||id==='skybridge';
  ledge(c,-45,119,split?144:346,p,id);if(split)ledge(c,165,119,135,p,id);
 }
 // Spell choreography uses world coordinates so the muzzle and target stay in frame.
@@ -133,20 +133,40 @@ function clockworkGate(c,s,h){
  if(!failed&&u>.38&&u<.63){const r=(u-.38)*50;for(let i=0;i<6;i++)sparkle(c,170+Math.cos(i)*r,91+Math.sin(i)*r,p[5])}
 }
 function tower(c,s,h){
- const {p,t,u,step,visual,failed}=s;
- if(step===0){clockworkGate(c,s,h);return}
- const speed=t*.35+u*2;gear(c,153,75,17,speed,p[5],p[1]);gear(c,179,59,12,-speed*1.42,p[3],p[0]);
- if(step===4){gem(c,154,45,10,p[4],p[3]);for(let i=0;i<5;i++){
- const ht=(1-u)*(12+i%3*5);poly(c,p[4],[[135+i*8,79],[141+i*8,79],[136+i*8,79+ht]])}
- h.pose=u>.08&&u<.8?'attack':'idle';if(!s.party&&h.pose==='attack')breath(c,h.x+32,h.y-28,145,76,p,t,s.level);
- }else if(step===2||step===5){
- const x=142+Math.sin(t*1.8)*27;chain(c,140,18,24,p);stroke(c,140,23,x,85,p[5],2);oval(c,x,87,8,10,p[5]);oval(c,x,87,5,7,p[2]);h.x+=u*89;h.y-=arc(u)*18;h.pose=u?'run':'idle';
- }else if(step===3){const y=117-u*38;chain(c,100,17,y,p);chain(c,145,17,y,p);ledge(c,96,y,54,p,s.id);h.x+=ease(u,0,.42)*53;h.y-=u*38;h.pose=u<.45?'walk':'idle';
- }else if(step===1){const n=visual?.kind==='spans'?visual.count:5,ratio=visual?.kind==='spans'?visual.count*visual.span/visual.length:1;
- for(let i=0;i<Math.floor(n*u);i++)rect(c,99+i*66*ratio/n,116,66*ratio/n,5,p[4]);
- h.x+=ease(u,.58,1)*105;h.y-=arc(ease(u,.58,1))*12;h.pose=u>.58?'run':'attack';
- }else{const lift=u*32;for(let i=0;i<5;i++)rect(c,141+i*7,80-lift,3,34,p[3]);gem(c,155,104-u*12,7,p[4],p[3]);h.pose='walk';h.x+=u*49}
- if(failed){h.x=78-u*24;h.pose='land'}
+ const {p,t,step,failed}=s,u=failed?0:s.u;
+ const hit=ease(u,.28,.48),move=ease(u,.72,1);
+ const gold='#c8a36a',ice='#a8e8f5',dark='#14283d';
+ if(step===0||step===6){s.target=[171,91];clockworkGate(c,{...s,u},h);return}
+ if(step===1){
+ s.target=[132,110];
+ for(let i=0;i<6;i++){const k=ease(hit,i*.08,.55+i*.08),x=99+i*11,y=142-23*k;
+ rect(c,x,y,11,8,dark);rect(c,x,y,10,3,'#719db4');rect(c,x,y,10,1,ice);
+ if(k>0&&k<1)sparkle(c,x+5,y-3,ice)}
+ h.x+=move*96;h.pose=move?'walk':u?'attack':'idle';
+ }else if(step===3){
+ s.target=[179,55];const y=119-29*hit;
+ rect(c,146,21,66,7,dark);rect(c,146,21,66,2,gold);
+ for(const x of [151,204]){rect(c,x,28,3,91,'#30485c');chain(c,x+5,29,y,p)}
+ gear(c,179,43,12,hit*4,gold,dark);gear(c,195,57,7,-hit*6,'#7799ad',dark);
+ gem(c,179,55,4,hit?ice:gold,dark);
+ rect(c,150,y,58,7,dark);rect(c,150,y,58,2,ice);
+ h.x+=move*83;h.y-=move*29;h.pose=move?'walk':u?'attack':'idle';
+ }else if(step===4){
+ s.target=[174,88];
+ for(let i=0;i<7;i++){const x=151+i*7,ht=30+(i%3)*8,dy=hit*hit*(25+i*3);
+ if(hit<.98){c.save();c.globalAlpha=1-hit;poly(c,'#447eaa',[[x,119-dy],[x+3,119-ht-dy],[x+9,119-dy]]);poly(c,ice,[[x+3,119-ht-dy],[x+5,119-8-dy],[x,119-dy]]);c.restore()}}
+ h.x+=move*91;h.pose=move?'walk':u?'attack':'idle';
+ }else{
+ // Temporary procedural guardian silhouette, grounded on the floor.
+ s.target=[179,91];const x=179+hit*13;
+ if(hit<.98){c.save();c.globalAlpha=1-hit;
+ oval(c,x,117,17,3,'#101b2b');rect(c,x-12,85,24,24,dark);rect(c,x-9,87,18,20,'#526f85');
+ for(const side of [-1,1]){rect(c,x+side*13-4,87,8,20,'#354e64');rect(c,x+side*7-4,107,8,12,dark);rect(c,x+side*7-4,116,10,3,gold)}
+ rect(c,x-9,73,18,13,dark);rect(c,x-7,75,14,9,'#66879b');rect(c,x-5,79,10,2,ice);gem(c,x,96,5,step===5?gold:ice,dark);c.restore()}
+ h.x+=move*92;h.pose=move?'walk':u?'attack':'idle';
+ }
+ if(u>.28&&u<.65){for(let i=0;i<8;i++){const a=i*Math.PI/4,r=hit*22;sparkle(c,s.target[0]+Math.cos(a)*r,s.target[1]+Math.sin(a)*r,ice)}}
+ if(!s.party)spellPuffs(c,u,p,...s.target);
 }
 function observatory(c,s,h){
  const {p,t,u,step}=s,waterline=107+Math.sin(t)*2-(step===1||step===5?u*17:0);
