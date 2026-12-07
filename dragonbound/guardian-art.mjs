@@ -1,5 +1,6 @@
 import {towerEnemy} from './tower-enemies.mjs';
 import {tideLeviathan} from './tide-art.mjs';
+import {brassColossus} from './foundry-art.mjs';
 import {rect,poly,oval,gear,gem,stroke,sparkle,ease} from './pixel.mjs';
 import {ledge} from './scenery.mjs';
 import {dial} from './solution-art.mjs';
@@ -33,14 +34,7 @@ function bell(c,{p,t,u,visual,pose}){
  }
 }
 function leviathan(c,s){tideLeviathan(c,s)}
-function colossus(c,{p,t,u}){
- for(const x of [-16,5]){gear(c,x+5,62,8,t,p[5],p[1]);armour(c,x,69,15,21,p)}
- armour(c,-23,25,46,40,p);armour(c,-14,6,27,20,p);rect(c,-11,15,18,3,p[5]);
- for(let i=0;i<5;i++)rect(c,-12+i*6,40,3,14,p[i%2?4:5]);
- for(const sign of [-1,1]){let x=sign*31,y=35+Math.sin(t*2+sign)*10;
- stroke(c,sign*18,32,x,y,p[2],7);gear(c,x,y,8,t,p[5],p[0]);stroke(c,x-2,y+7,x-4,y+22,p[3],6);armour(c,x-12,y+19,23,14,p)}
- if(u>.47)for(let i=0;i<14;i++){const a=(t*24+i*7)%35;rect(c,-15+i*2+Math.sin(a*.18)*4,23-a,2,3,p[3])}
-}
+function colossus(c,s){brassColossus(c,s)}
 function idol(c,{p,t,u}){
  const rise=(1-ease(u,0,.26))*16;c.save();c.translate(0,rise);
  for(let j=0;j<3;j++)armour(c,-24+j*2,51+j*12,48-j*4,15,p);
