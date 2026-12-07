@@ -38,12 +38,11 @@ window.addEventListener('storage',event=>{if(event.key===KEY&&event.newValue!==l
 function notify(s){$('#notice').textContent=s;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#notice').textContent='',4000)}
 function tally(){if(activeSince){let ms=Date.now()-activeSince;state.seconds+=Math.floor(ms/1000);activeSince+=Math.floor(ms/1000)*1000;save()}}
 document.addEventListener('visibilitychange',()=>{tally();activeSince=!document.hidden&&page==='game'?Date.now():0});window.addEventListener('pagehide',tally);setInterval(tally,15000);
-function go(to){tally();activeSince=0;film?.stop();film=null;page=to;feedback='';review=null;render();scrollTo(0,0)}
+function go(to){if(to==='collection')to='pack';tally();activeSince=0;film?.stop();film=null;page=to;feedback='';review=null;render();scrollTo(0,0)}
 function button(label,act,cls=''){return '<button class="'+cls+'" data-act="'+act+'">'+label+'</button>'}
 function heading(k,title,sub='',side=''){return '<div class="heading"><div><div class="eyebrow">'+k+'</div><h1>'+title+'</h1><p class="sub">'+sub+'</p></div>'+side+'</div>'}
 function popup(html){$('#sheet').innerHTML=html;if(!modal.open)modal.showModal();drawPortraits()}
 $('#close').onclick=()=>modal.close();
-let campTab='staff';
 function drawPortraits(){paint(state)}
 function evolutionArt(name,before){return '<div class="evolving">'+face(name).replace('data-face','data-stage="'+before+'" data-face')+face(name)+'</div>'}
 function revealDragon(title,previous){popup('<section class="reveal"><div class="kicker">Dragon sanctuary</div><h2>'+title+'</h2>'+(previous===undefined?'<i class="egg"></i>'+face(state.dragon):evolutionArt(state.dragon,previous))+'<p>'+state.dragon+' · '+stage()+'</p></section>')}
@@ -69,9 +68,8 @@ function realmPage(){
  else app.innerHTML='<button class="link" data-nav="atlas">← Atlas</button>'+heading('Realm I · Time & Measurement','Chronosia',Object.keys(dungeons).filter(k=>!frostDungeons[k]&&state.history.some(h=>h.dungeon===k)).length+' / 6 dungeons explored')+(r?button('Abandon current dungeon','quit','link'):'')+'<div class="realmtrail">'+card('tower')+'<div class="sectiontitle">Choose your path</div><div class="branchtrail">'+['observatory','foundry','citadel'].map(card).join('')+'</div><div class="trailconnector">◆</div>'+card('skybridge')+'<div class="trailconnector">◆</div>'+card('palace')+'</div>';
  document.querySelectorAll('[data-preview]').forEach(canvas=>preview(canvas,canvas.dataset.dungeon,state));
 }
-function collection(){campTab='dragon';app.innerHTML=camp(state,campTab,developerMode&&devAllowed())}
 function journal(){const r=run();return '<h2>Adventure Journal</h2><p>Field notes · '+(r?'Current expedition':'Camp')+'</p>'+(r?.clues.length?'<ol>'+r.clues.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ol>':'<p class="empty">Discovered clues appear here.</p>')}
-function pack(){app.innerHTML=camp(state,campTab,developerMode&&devAllowed())+'<details class="panel pad"><summary>Expedition records and relics</summary><p>'+state.xp+' Battle Points · '+state.coins+' coins · '+state.crystals+' crystals</p>'+state.inventory.map((item,i)=>button(esc(item)+(state.equipped===item?' · Equipped':''),'equip-'+i)).join('')+'</details>'}
+function pack(){app.innerHTML=camp(state,developerMode&&devAllowed())+'<details class="panel pad"><summary>Expedition records and relics</summary><p>'+state.xp+' Battle Points · '+state.coins+' coins · '+state.crystals+' crystals</p>'+state.inventory.map((item,i)=>button(esc(item)+(state.equipped===item?' · Equipped':''),'equip-'+i)).join('')+'</details>'}
 function profile(){app.innerHTML=heading('Expedition camp','Player Profile','Progress is saved on this browser.')+'<section class="panel pad layers"><label class="field">Explorer name<input id="name" maxlength="32" value="'+esc(state.name)+'"></label><p>Level '+level()+' · '+state.xp+' XP · '+stage()+'</p><div class="actions">'+(devAllowed()?button(developerMode?'Disable developer mode':'Enable developer mode','dev-toggle'):'')+button('Save name','name','primary')+button('Export save','export')+'<label class="field">Import save<input type="file" id="import" accept=".json,application/json"></label></div></section>';
  $('#import').onchange=async e=>{try{let file=e.target.files[0];if(!file)return;let candidate=validate(JSON.parse(await file.text()));popup('<h2>Restore this profile?</h2><p>'+esc(candidate.name)+' · '+candidate.xp+' XP. This replaces the profile on this browser.</p>'+button('Restore profile','restore','primary'));$('#sheet [data-act=restore]').onclick=e=>{e.stopPropagation();state=candidate;storageOK=true;loadIssue='';save();modal.close();go('profile');notify('Profile restored')}}catch(err){notify(err.message)}}}
 function download(name,obj){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -95,8 +93,8 @@ function evidencePanel(){
 function parent(){const list=priorities(state),seen=Object.entries(state.skills),strong=seen.filter(([,v])=>['Proficient','Mastered'].includes(rank(v))),recent=seen.sort((a,b)=>(b[1].introduced||b[1].last).localeCompare(a[1].introduced||a[1].last)).slice(0,3);
  app.innerHTML=heading('Parent dashboard','Learning Record','In-game estimates of independent performance. These observations are informal.')+'<div class="layers">'+combatReport()+evidencePanel()+'<div class="tilegrid"><div class="panel"><div class="kicker">Learning priorities</div><p>'+list.slice(0,3).map(i=>skills[i]).join(' · ')+'</p></div><div class="panel"><div class="kicker">Strengths</div><p>'+(strong.map(([k])=>skills[k]).join(', ')||'Gathering independent evidence')+'</p></div><div class="panel"><div class="kicker">Expedition time</div><h3>'+Math.floor(state.seconds/60)+' min</h3><p>'+state.history.length+' dungeons completed</p></div></div><section class="panel pad"><h3>Parent priorities</h3><p>Selected skills appear in watchmaker commissions during the next expedition.</p>'+skills.map((s,i)=>'<label class="check"><input type="checkbox" data-priority="'+i+'" '+(state.priority.includes(i)?'checked':'')+'>'+s+'</label>').join('')+'</section><section class="panel pad"><h3>Skill observations</h3><p>Recently introduced · '+(recent.map(([k])=>skills[k]).join(', ')||'None yet')+'</p><div class="tablewrap"><table><thead><tr><th>Skill</th><th>Estimate</th><th>First try</th><th>Independent</th><th>Hints</th><th>Revision notes</th></tr></thead><tbody>'+skills.map((s,i)=>{let v=state.skills[i]||record();return '<tr><td>'+s+'</td><td>'+rank(v)+'</td><td>'+v.first+' / '+v.attempted+'</td><td>'+v.independent+'</td><td>'+v.hints+'</td><td>'+Object.entries(v.errors).map(([k,n])=>esc(k)+' ×'+n).join(', ')+'</td></tr>'}).join('')+'</tbody></table></div></section><div class="panel pad"><h3>Expedition history</h3>'+state.history.map(h=>'<p>'+esc(h.date.slice(0,10))+' · '+esc(h.dungeon)+' · '+esc(h.rarity)+' chest · '+esc(h.mastery||'Not recorded')+' mastery'+(h.developer?' · Developer test':'')+'</p>').join('')+button('Export learning record','records')+'</div></div>';
  document.querySelectorAll('[data-priority]').forEach(e=>e.onchange=()=>{state.priority=e.checked?[...state.priority,+e.dataset.priority]:state.priority.filter(i=>i!==+e.dataset.priority);save();parent()})}
-function render(){document.body.classList.toggle('playing',page==='game');document.querySelector('nav').innerHTML=[['atlas','Atlas'],['journal','Journal'],['collection','Dragons'],['pack','Inventory']].map(([id,label])=>'<button class="'+(page===id?'on':'')+'" data-nav="'+id+'">'+icon(id)+label+'</button>').join('');
- if(!Object.keys(state.rpg.dragons).length&&page!=='profile'&&page!=='parent'){app.innerHTML=nursery(state,esc);return}if(page==='atlas')mapPage();else if(page==='realm'||page==='frostveil')realmPage();else if(page==='game')game();else if(page==='parent')parent();else if(page==='profile')profile();else if(page==='collection')collection();else if(page==='pack')pack();else app.innerHTML=heading('Field notes','Journal')+'<div class="panel pad">'+journal()+'</div>';drawPortraits();if(loadIssue)notify(loadIssue)}
+function render(){document.body.classList.toggle('playing',page==='game');document.querySelector('nav').innerHTML=[['atlas','Atlas'],['journal','Journal'],['pack','Inventory']].map(([id,label])=>'<button class="'+(page===id?'on':'')+'" data-nav="'+id+'">'+icon(id)+label+'</button>').join('');
+ if(!Object.keys(state.rpg.dragons).length&&page!=='profile'&&page!=='parent'){app.innerHTML=nursery(state,esc);return}if(page==='atlas')mapPage();else if(page==='realm'||page==='frostveil')realmPage();else if(page==='game')game();else if(page==='parent')parent();else if(page==='profile')profile();else if(page==='pack')pack();else app.innerHTML=heading('Field notes','Journal')+'<div class="panel pad">'+journal()+'</div>';drawPortraits();if(loadIssue)notify(loadIssue)}
 function numberLine({start,end,ticks,mark}){
  const x=i=>20+240*i/ticks;
  return '<svg viewBox="0 0 280 54" role="img" aria-label="Endpoints at '+start+' and '+end+'. Mark at tick '+mark+' after the left bank, across '+ticks+' equal gaps." style="width:min(100%,360px)"><path d="M20 24h240" stroke="#9acabf"/>'+Array.from({length:ticks+1},(_,i)=>'<path d="M'+x(i)+' 18v12" stroke="#9acabf"/>').join('')+'<circle cx="'+x(mark)+'" cy="24" r="5" fill="#ffd38e"/><g fill="#ddebe6" text-anchor="middle" font-size="12"><text x="20" y="46">'+start+'</text><text x="260" y="46">'+end+'</text></g></svg>';
@@ -171,14 +169,20 @@ function begin(kind='tower'){
  if(run()){go('game');return}
  popup('<div class="kicker">Before departure</div><h2>'+dungeons[kind].title+'</h2>'+face(state.dragon)+'<p>'+state.dragon+' travels with you.</p><label class="check"><input id="hard-mode" type="checkbox"> Hard mode</label><button class="primary" data-start="'+kind+'">Enter dungeon →</button>')
 }
+document.addEventListener('change',e=>{
+ const el=e.target.closest('select[data-loadout]');if(!el||page!=='pack')return;
+ const kind=el.dataset.loadout,value=el.value;
+ if(kind==='dragon'&&value.startsWith('egg:')){
+  const name=value.slice(4);
+  if(hatch(state,name)){equip(state,'dragon',name);save();render();revealDragon('A new companion');return}
+ }else if(equip(state,kind,kind==='dragon'?value:Number(value))){save();render();return}
+ render();
+});
 document.addEventListener('click',e=>{
  let el=e.target.closest('button');if(!el)return;
  if(el.dataset.starter&&!Object.keys(state.rpg.dragons).length&&species.slice(0,3).includes(el.dataset.starter)){
  state.name=$('#starter-name').value.trim()||'Explorer';state.rpg.gender=$('#starter-gender').selectedIndex;state.dragon=el.dataset.starter;state.rpg.dragons[state.dragon]=0;save();go('atlas');revealDragon('Your egg has hatched');return
  }
- if(el.dataset.tab){campTab=el.dataset.tab;go('pack');return}
- if(el.dataset.wear){equip(state,el.dataset.wear,el.dataset.wear==='dragon'?el.dataset.id:Number(el.dataset.id));save();render();return}
- if(el.dataset.hatch&&hatch(state,el.dataset.hatch)){equip(state,'dragon',el.dataset.hatch);save();render();revealDragon('A new companion');return}
  if(el.dataset.test&&devAllowed()&&developerMode&&!locked(state)){
  const a=el.dataset.test,old=stage();
  if(a==='stage'){state.dragon=$('#dev-species').value;state.rpg.eggs=state.rpg.eggs.filter(n=>n!==state.dragon);state.rpg.dragons[state.dragon]=thresholds[$('#dev-stage').selectedIndex]}
@@ -189,7 +193,7 @@ document.addEventListener('click',e=>{
  if(a==='migration'){const sample=structuredClone(state);sample.version=1;delete sample.rpg;validate(sample);notify('Legacy migration passed on a copy.')}
  save();render();if(old!==stage())revealDragon('Dragon evolution',stages.indexOf(old));return
  }
- if(el.dataset.nav){if(el.dataset.nav==='pack')campTab='staff';go(el.dataset.nav);return}
+ if(el.dataset.nav){go(el.dataset.nav);return}
  if(el.dataset.realm!==undefined){let i=+el.dataset.realm;if(i===0||i===2){go(i===2?'frostveil':'realm');return}popup('<div class="kicker">Realm '+(i+1)+' of 7</div><h2>'+realms[i][0]+'</h2><p>'+realms[i][1]+'</p>'+(i?'<p class="empty">The passage to this realm is sealed.</p>':button(run()?'Resume expedition':'The Frozen Clock Tower →','enter','primary')));return}
  if(el.dataset.start){if(run()||!unlocked(state,el.dataset.start))return;state.run=newRun(state,el.dataset.start);state.run.hardMode=!!$('#hard-mode')?.checked;save();modal.close();go('game');return}
  let a=el.dataset.act;if(!a)return;
