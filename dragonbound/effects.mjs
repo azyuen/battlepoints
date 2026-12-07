@@ -402,11 +402,12 @@ export function campPortrait(canvas,loadout){
   c.restore();
  }finally{Object.assign(config,previous)}
 }
-export function dragonIcon(canvas,element,growth){
+export function dragonIcon(canvas,element,growth,evolution=false){
  const ctx=canvas.getContext('2d');canvas.width=canvas.height=128;
- Object.assign(config,{element,growth});
- ctx.save();ctx.translate(64,64);const scale=110/dragonSizes[growth-1];ctx.scale(scale,scale);
- ally(ctx,0,0,0,0);ctx.restore();
+ const previous={...config};Object.assign(config,{element,growth});
+ try{const size=dragonSizes[growth-1],scale=evolution?110/dragonSizes[4]:110/size;
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(64,evolution?120-size*scale/2:64);ctx.scale(scale,scale);
+ ally(ctx,0,0,0,0);ctx.restore();}finally{Object.assign(config,previous)}
 }
 // Wait for the actual image load as well as decode (some WebKit versions reject decode early).
 // Never block startup on WebKit image decoding or a stalled offline request.
