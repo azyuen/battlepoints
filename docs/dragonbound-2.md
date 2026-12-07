@@ -11,3 +11,4 @@ The Effects Lab embeds its renderer and controls in one document. Its wizard atl
 B extract shared graphics and catalogue. C add isolated versioned save and ownership. D add egg selection, equipment and dragon growth. E settle chests once per run. F connect environmental casting. G put existing final assessment before equipment-based combat. H verify mobile and desktop, migrations, release and preview. Each milestone adds its result below.
 B · Extracted the Lab renderer and atlas catalogue into shared modules used by the Lab and game. Syntax and 41 regressions pass.
 C · Schema 2 validates owned and equipped items, tracks XP per species and imports v1 into a separate slot. 43 tests pass.
+D · Added starter selection, gender, animated hatching, sprite equipment/dragon collection, gated workshop and persistent independent growth. 43 regressions pass.
