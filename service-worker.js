@@ -34,6 +34,7 @@ const assets=[
   "./dragonbound/frozen-clock-enemies.png",
   "./dragonbound/tower-enemies.mjs",
   "./dragonbound/tide-art.mjs",
+  "./dragonbound/foundry-art.mjs",
   "./dragonbound/guardian-art.mjs",
   "./dragonbound/index.html",
   "./dragonbound/instruments.mjs",
