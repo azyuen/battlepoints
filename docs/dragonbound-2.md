@@ -35,3 +35,8 @@ Schema 2 copies v1 learner fields and run state. Inventory stores owned IDs, equ
 
 ### Deployment and rollback
 Preview uses a separate private origin. For production, review the branch against current main, rerun Node and rendered regression on a fresh origin, export a v1 profile and verify the migration, then merge only after approval. The existing Pages workflow stamps the release and publishes the root. Check the Home Screen launch, available-update button, legacy evidence, a chest and an offline reload. To roll back, revert the merge and redeploy the previous release. Preserve both storage keys and export any preview-era learning first; the old application reads v1 and cannot interpret v2 progress.
+
+## Private preview handoff
+[Play Dragonbound 2.0](https://dragonbound-seven-realms-playtest.maifun.chatgpt.site/). A fresh player can hatch immediately. To try existing educational records, export the production profile, then use Player Profile → Import save in the preview. The preview runs in its own origin.
+
+[Draft pull request](https://github.com/azyuen/battlepoints/pull/1). The deployed build passed an additional browser update test: Chromium installed a second worker, surfaced the reload control, switched versions and preserved the serialized profile byte for byte.
