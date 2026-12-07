@@ -1,5 +1,5 @@
 import {wizardReady} from './effects.mjs';
-import {nursery,camp,face,paint} from './camp.mjs';
+import {nursery,camp,face,paint,picker,currentItem,previewItem,paintCandidate} from './camp.mjs';
 import {awardLoot,stageOf,stages,thresholds,names,species,equip,hatch,locked} from './rpg.mjs';
 import {battleView} from './combat-view.mjs';
 import {enemies} from './combat.mjs';
@@ -170,17 +170,12 @@ function begin(kind='tower'){
  if(run()){go('game');return}
  popup('<div class="kicker">Before departure</div><h2>'+dungeons[kind].title+'</h2>'+face(state.dragon)+'<p>'+state.dragon+' travels with you.</p><label class="check"><input id="hard-mode" type="checkbox"> Hard mode</label><button class="primary" data-start="'+kind+'">Enter dungeon →</button>')
 }
-document.addEventListener('change',e=>{
- const el=e.target.closest('select[data-loadout]');if(!el||page!=='pack')return;
- const kind=el.dataset.loadout,value=el.value;
- if(kind==='dragon'&&value.startsWith('egg:')){
-  const name=value.slice(4);
-  if(hatch(state,name)){equip(state,'dragon',name);save();render();revealDragon('A new companion');return}
- }else if(equip(state,kind,kind==='dragon'?value:Number(value))){save();render();return}
- render();
-});
+function openPicker(k,id=currentItem(state,k)){if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;popup(picker(state,k,id));paintCandidate(state,k,id)}
 document.addEventListener('click',e=>{
  let el=e.target.closest('button');if(!el)return;
+ if(el.dataset.picker){openPicker(el.dataset.picker);return}
+ if(el.dataset.pickKind){openPicker(el.dataset.pickKind,el.dataset.pickId);return}
+ if(el.dataset.equipKind){const k=el.dataset.equipKind,id=el.dataset.equipId;if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;let ok=false;if(k==='dragon'&&id.startsWith('egg:')){const n=id.slice(4);ok=hatch(state,n)&&equip(state,k,n)}else ok=equip(state,k,k==='dragon'?id:Number(id));if(ok){save();modal.close();render();if(id.startsWith('egg:'))revealDragon('A new companion');else notify('Equipment updated')}return}
  if(el.dataset.starter&&!Object.keys(state.rpg.dragons).length&&species.slice(0,3).includes(el.dataset.starter)){
  state.name=$('#starter-name').value.trim()||'Explorer';state.rpg.gender=$('#starter-gender').selectedIndex;state.dragon=el.dataset.starter;state.rpg.dragons[state.dragon]=0;save();go('atlas');revealDragon('Your egg has hatched');return
  }
