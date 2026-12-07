@@ -63,7 +63,7 @@ const assets=[
   "./phaser-demo/wizard-atlas.png"
 ];
 self.addEventListener('install',event=>{
- event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))));
+ event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',event=>{
  event.waitUntil((async()=>{
@@ -78,7 +78,8 @@ self.addEventListener('fetch',event=>{
  if(!assets.includes(path))return;
  event.respondWith((async()=>{
   const cache=await caches.open(cacheName);
-  if(path.endsWith('/version.json')){try{return await fetch(req)}catch{}}
+  if(req.mode==='navigate'||path.endsWith('/version.json')){try{const fresh=await fetch(req,{cache:'no-store'});if(fresh.ok)return fresh;}catch{}}
+  if(url.searchParams.has('v') && !cacheName.endsWith(url.searchParams.get('v'))){return fetch(req,{cache:'no-store'});}
   return await cache.match(req,{ignoreSearch:true})||fetch(req);
  })());
 });
