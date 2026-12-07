@@ -106,26 +106,34 @@ const mechanisms={observatory:[4,160,59],foundry:[3,151,61],citadel:[4,159,67],s
 
 function clockworkGate(c,s,h){
  const {p,u,failed}=s, open=failed?0:ease(u,.49,.84);
- // Full-height gatehouse, with recessed arch and sliding metal-bound leaves.
- const wall=c.createLinearGradient(125,0,256,0);wall.addColorStop(0,'#182a3b');wall.addColorStop(.45,'#3a5265');wall.addColorStop(1,'#192b3e');
- rect(c,128,-8,132,127,wall);
- for(let y=-8;y<119;y+=9)for(let x=128-(y%18===1?10:0);x<260;x+=22){const l=Math.max(128,x),e=Math.min(260,x+21);if(e<=l)continue;rect(c,l,y,e-l,1,'#132536');rect(c,l,y+1,e-l,1,'#526a7b')}
- for(let dx=-37;dx<=37;dx++){
- const crown=Math.sqrt(1-(dx/37)**2),top=72-Math.round(crown*35);
- rect(c,171+dx,top,1,119-top,'#172838');
- rect(c,171+dx,top+2,1,119-top-2,'#526d80');
- rect(c,171+dx,top+4,1,2,'#a3c1cb');
- if(Math.abs(dx)>28)continue;
- const inside=72-Math.round(27*Math.sqrt(1-(dx/28)**2));
- rect(c,171+dx,inside,1,119-inside,'#091522');
- const timber=Math.abs(dx)-Math.round(open*29);
- if(timber<0)continue;
- rect(c,171+dx,inside,1,118-inside,timber%7===0?'#221d23':timber%7===1?'#a27b56':timber%7===2?'#805b42':'#503b32');
- for(const y of [77,103]){rect(c,171+dx,y,1,5,'#725c43');rect(c,171+dx,y,1,1,'#e3c18a');if(timber%7===3)rect(c,171+dx,y+2,1,1,'#f0d5a0')}
+ // Pointed portal framed by masonry piers, with no rectangular overlay.
+ const x=171,base=119, gold='#d4ad70', shadow='#101e31';
+ const arch=(w,top)=>{c.beginPath();c.moveTo(x-w,base);c.lineTo(x-w,67);c.quadraticCurveTo(x-w,43,x,top);c.quadraticCurveTo(x+w,43,x+w,67);c.lineTo(x+w,base);c.closePath()};
+ arch(37,23);c.fillStyle='#172b43';c.fill();c.strokeStyle='#0b192b';c.lineWidth=5;c.stroke();
+ arch(34,27);c.strokeStyle='#52728e';c.lineWidth=4;c.stroke();
+ arch(29,34);c.strokeStyle='#9ab8ca';c.lineWidth=2;c.stroke();
+ arch(26,39);c.fillStyle='#081322';c.fill();
+ c.save();arch(26,39);c.clip();
+ const passage=c.createLinearGradient(0,40,0,119);passage.addColorStop(0,'#081322');passage.addColorStop(1,'#294760');rect(c,145,39,52,80,passage);
+ for(const side of [-1,1]){
+ c.save();c.translate(side*open*27,0);
+ const left=side<0?145:171;
+ const wood=c.createLinearGradient(left,0,left+26,0);wood.addColorStop(0,'#382c32');wood.addColorStop(.5,'#75513e');wood.addColorStop(1,'#302832');
+ rect(c,left,36,26,83,wood);
+ for(let j=0;j<26;j+=6){rect(c,left+j,36,1,83,'#261f29');rect(c,left+j+1,36,1,83,'#946b4c')}
+ rect(c,left+2,36,2,83,gold);rect(c,left+23,36,2,83,gold);
+ for(const y of [73,108]){rect(c,left,y,26,4,'#755438');rect(c,left,y,26,1,gold);for(let j=4;j<26;j+=8)rect(c,left+j,y+2,1,1,'#ffe0a0')}
+ stroke(c,left+3,103,left+23,78,gold,1);
+ c.restore();
  }
- for(const x of [135,201]){rect(c,x,72,6,47,'#25394a');rect(c,x+1,72,2,47,'#708d9d');for(let y=76;y<117;y+=9)rect(c,x,y,6,1,'#142637')}
- if(open<.94){for(const side of [-1,1]){const x=171+side*(5+Math.round(open*22));gem(c,x,91,4,p[5],p[1]);gem(c,x,91,2,p[4],p[3])}}
- gem(c,171,39,5,p[5],p[1]);
+ c.restore();
+ for(const xx of [134,202]){
+ rect(c,xx-4,65,8,54,'#253d56');rect(c,xx-3,65,2,54,'#7798b1');
+ for(let y=69;y<119;y+=9)rect(c,xx-4,y,8,1,shadow);
+ rect(c,xx-6,115,12,4,'#57768f');rect(c,xx-6,64,12,3,'#7192a9');
+ }
+ if(open<.92){c.save();c.globalAlpha=1-open;gem(c,x,86,7,gold,shadow);gem(c,x,86,4,'#a9edff','#3984bc');c.restore()}
+ gem(c,x,31,4,gold,'#284f76');
  const walk=ease(u,.84,1);
  h.x+=failed?0:57*walk;h.pose=walk>0?'walk':u>.04&&u<.49?'attack':'idle';
  // Each puff leaves the muzzle, curls towards the lock, then breaks into sparks.
