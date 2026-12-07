@@ -249,18 +249,76 @@ function palace(c,s,h){
  h.x+=u<.5?u*70:65+u*30;h.pose='jump';h.y-=arc(u)*17;
  }else{h.x+=u*35;h.pose=step===4?'attack':'walk';for(let i=0;i<4;i++){const k=ease(u,i*.1,.6+i*.1);gem(c,135+i*13,109-k*23,4,p[4],p[2])}}
 }
+// The dragon strikes the moving room mechanism before the passage responds.
+const targets={
+ observatory:[[171,85],[143,91],[153,100],[160,59],[160,59],[146,88],[181,98]],
+ foundry:[[171,83],[152,105],[145,74],[151,61],[152,71],[153,101],[185,96]],
+ citadel:[[171,85],[136,115],[163,79],[158,110],[159,67],[145,115],[159,77]],
+ skybridge:[[170,75],[145,110],[159,47],[148,95],[155,104],[166,115],[184,106]],
+ palace:[[171,86],[140,115],[175,87],[119,87],[159,68],[147,115],[159,68]]
+};
+// The last seal in each hall releases a different relic when the dragon hits it.
+function relicSeal(c,s,h){
+ const {id,p,t}=s,hit=s.failed?0:ease(s.u,3/6.4,.80),x=177,y=81;
+ s.target=[x,y];
+ const relicY=y-hit*13;
+ if(id==='observatory'){
+  water(c,108,p,t);
+  for(const side of [-1,1]){
+   const angle=side*(.5+hit*.8);
+   c.save();c.translate(x,99);c.rotate(angle);
+   poly(c,p[3],[[0,0],[-8,-8],[-6,-27],[0,-32],[6,-23],[6,-5]]);
+   stroke(c,0,-2,0,-27,p[4]);c.restore();
+  }
+  oval(c,x,relicY,6,6,p[4]);oval(c,x-2,relicY-2,2,2,'#fff7e5');
+ }else if(id==='foundry'){
+  rect(c,x-25,101,50,18,p[1]);rect(c,x-27,100,54,3,p[5]);
+  for(const side of [-1,1]){
+   const jaw=x+side*(9+hit*14);
+   rect(c,jaw-6,66,12,35,p[2]);rect(c,jaw-5,68,3,31,p[3]);gear(c,jaw,97,6,hit*side*2,p[5],p[0]);
+  }
+  gear(c,x,relicY,8,t*.6+hit*3,p[5],p[1]);gem(c,x,relicY,5,p[4],p[5]);
+ }else if(id==='citadel'){
+  rect(c,x-26,91,52,27,p[2]);rect(c,x-27,90,54,4,p[3]);
+  for(const side of [-1,1]){
+   const xx=x+side*(12+hit*11);rect(c,xx-12,75,24,16,p[1]);
+   stroke(c,xx-7,82,xx,76,p[3]);stroke(c,xx,76,xx+7,82,p[3]);
+  }
+  gem(c,x,relicY,7,p[4],p[3]);
+ }else if(id==='skybridge'){
+  for(let i=0;i<3;i++){
+   c.save();c.globalAlpha=(1-hit)*.85;
+   c.beginPath();c.ellipse(x,y+i*7,20-i*3,5,-.22,0,Math.PI*2);c.strokeStyle=p[4];c.stroke();c.restore();
+  }
+  island(c,x,109,25,p);oval(c,x,relicY,6,8,p[5]);stroke(c,x-3,relicY+2,x+3,relicY-3,p[4]);
+ }else{
+  for(let i=0;i<8;i++){
+   const angle=i*Math.PI/4+t*.25+hit*2;
+   const xx=x+Math.cos(angle)*(19+hit*13),yy=y+Math.sin(angle)*(19+hit*13);
+   c.save();c.globalAlpha=1-hit;gear(c,xx,yy,4,angle,p[5],p[1]);c.restore();
+  }
+  gem(c,x,relicY,9,p[4],p[3]);
+ }
+ if(hit>0&&hit<1)for(let i=0;i<7;i++)sparkle(c,x+Math.cos(i)*hit*29,y+Math.sin(i)*hit*22,p[4]);
+ h.x+=ease(s.u,.68,.85)*60;h.pose=hit?'walk':'idle';
+}
 const directors={tower,observatory,foundry,citadel,skybridge,palace};
 export function encounter(c,s){
  entry(c,s);const h={x:68,y:118,pose:'idle'};const mechanism=mechanisms[s.id];
  if(s.id==='tower')tower(c,s,h);
  else if(entrances[s.id]&&s.step===0)castAtEntrance(c,s,h);
+ else if(s.step===6)relicSeal(c,s,h);
  else if(mechanism&&s.step===mechanism[0]){
   const [,x,y]=mechanism;
-  directors[s.id](c,{...s,u:s.failed?0:ease(s.u,.43,1)},h);
+  directors[s.id](c,{...s,u:s.failed?0:ease(s.u,3/6.4,.83)},h);
   if(s.u>.04&&s.u<.43){h.x=68;h.y=118;h.pose='attack'}
   gem(c,x,y,4,s.u>.38&&!s.failed?s.p[4]:s.p[3],s.p[1]);
   s.target=[x,y];if(!s.party)spellPuffs(c,s.u,s.p,x,y);
- }else directors[s.id](c,s,h);
+ }else{
+  s.target=targets[s.id][s.step];
+  directors[s.id](c,{...s,u:s.failed?0:ease(s.u,3/6.4,.83)},h);
+  if(!s.party)spellPuffs(c,s.u,s.p,...s.target);
+ }
  if(s.failed){const lift={tower:3,observatory:8,foundry:5,citadel:-5,skybridge:20,palace:0}[s.id];
  h.x=72-24*s.back;h.y=117-lift*arc(s.back);h.pose=s.id==='skybridge'?'glide':'land'}
  if(s.idle)h.pose=s.id==='skybridge'&&s.step===2?'glide':'idle';

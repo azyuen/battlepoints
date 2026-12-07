@@ -1,3 +1,4 @@
+import {hasHall} from './chronosia-art.mjs';
 import {party,texturesReady} from './effects.mjs';
 import {loadout} from './rpg.mjs';
 import {clamp,ease,rect,oval,gem} from './pixel.mjs';
@@ -25,20 +26,22 @@ function draw(canvas,s,mode,u,t){
  c.setTransform(3,0,0,3,0,0);c.imageSmoothingEnabled=false;c.save();c.translate(0,-2);
  // The palace clock halts, rewinds, then restarts. Pause/reduced-motion use the same pose path.
  if(s.id==='palace'&&wide)t=u<.23?t:u<.43?1.8:u<.68?1.8-(u-.43)*5:.55+(u-.68)*8;
- rect(c,-30,-20,318,201,p[0]);const towerTransition=s.id==='tower'&&wide&&s.step<7;
- const travel=towerTransition&&u>=.92?1:0;
- const fade=towerTransition?ease(u,.80,.92)*(s.step===6?1:1-ease(u,.92,1)):0;
- landscape(c,s.id,s.id==='tower'?s.step*67+travel*67:0,t);
- const frame={...s,step:travel?Math.min(6,s.step+1):s.step===7&&s.party?0:s.step,p,u:travel?0:progress,t,idle:idle||!!travel,failed,back:u};
+ rect(c,-30,-20,318,201,p[0]);const hall=hasHall(s.id),transition=(hall||s.id==='tower')&&wide&&s.step<7;
+ const travel=transition&&u>=.92?1:0;
+ const fade=transition?ease(u,.80,.92)*(s.step===6?1:1-ease(u,.92,1)):0;
+ landscape(c,s.id,s.id==='tower'?(s.step+travel)*67:hall?(s.step+travel)*49:0,t);
+ const frame={...s,step:travel?Math.min(6,s.step+1):s.step===7&&s.party&&!hall?0:s.step,p,u:travel?0:progress,t,idle:idle||!!travel,failed,back:u};
  c.save();
  const h=frostDungeons[s.id]?frostScene(c,frame):frame.step===7?bossShot(c,frame):encounter(c,frame);
  c.restore();
  if(s.party){
- const [x,y]=frame.target||[164,82];c.save();c.translate(0,4);c.scale(.4,.4);
- party(c,s.party,wide&&!travel?u*6.4:0,{x:x/.4,y:(y-4)/.4,environment:true});c.restore();
+ const [x,y]=frame.target||[164,82];c.save();const move=hall&&frame.step<7&&wide&&!travel?ease(u,.60,.80):0;
+ const dx=(h.x-68)*move,dy=(h.y-118)*move;
+ c.translate(dx,4+dy);c.scale(.4,.4);
+ party(c,s.party,wide&&!travel?u*6.4:0,{x:(x-dx)/.4,y:(y-4-dy)/.4,environment:true});c.restore();
  }else companion(c,h.x,h.y,s.name,h.pose,t,s.stage,s.item);
- if(wide&&!towerTransition&&s.visual&&s.step!==7&&!['clock','fraction'].includes(s.visual.kind)&&u>.38){
- c.save();if(s.step===0&&s.id!=='tower')c.translate(-141,-32);c.globalAlpha=ease(u,.38,.47);rect(c,153,46,61,50,p[0]);rect(c,154,47,59,48,p[1]);rect(c,155,48,57,1,p[3]);
+ if(wide&&(!transition||hall&&!travel&&u<.78)&&s.visual&&s.step!==7&&!['clock','fraction'].includes(s.visual.kind)&&u>.38){
+ c.save();if(hall||s.step===0&&s.id!=='tower')c.translate(-141,-32);c.globalAlpha=ease(u,.38,.47);rect(c,153,46,61,50,p[0]);rect(c,154,47,59,48,p[1]);rect(c,155,48,57,1,p[3]);
  instrument(c,s.visual,ease(u,.44,.88),p);c.restore();
  }
  motes(c,s.id,t,s.level);

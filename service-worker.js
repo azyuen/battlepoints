@@ -15,6 +15,8 @@ const assets=[
   "./dragonbound/catalogue.mjs",
   "./dragonbound/choreography.mjs",
   "./dragonbound/cinema.mjs",
+  "./dragonbound/chronosia-art.mjs",
+  "./dragonbound/vendor/phaser.min.js",
   "./dragonbound/clock.mjs",
   "./dragonbound/combat-art.mjs",
   "./dragonbound/combat-view.mjs",

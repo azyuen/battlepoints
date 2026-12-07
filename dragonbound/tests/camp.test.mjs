@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fresh} from '../state.mjs';
 import {species,names,equip,hatch} from '../rpg.mjs';
-globalThis.Image=class { complete=true; naturalWidth=0; };
+globalThis.Image=class extends EventTarget { complete=true; naturalWidth=0; };
 const {camp,itemOptions,previewItem,picker}=await import('../camp.mjs');
 const options=(s,k)=>itemOptions(s,k);
 test('inventory only renders acquired items and dragons, including owned eggs',()=>{

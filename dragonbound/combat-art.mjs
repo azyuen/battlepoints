@@ -54,7 +54,7 @@ export function arena(canvas,state,b,mode,done,score=b.cast?.score||0,onImpact){
   const u=animated?Math.min(1,elapsed/duration):0;
   if(elapsed-last>=45||u===1){
    last=elapsed;const t=reduced?0:elapsed/1000,fx=reduced?.63:u,counter=mode==='counter',attack=['cast','counter','preview'].includes(mode);
-   c.setTransform(3,0,0,3,0,0);c.imageSmoothingEnabled=false;rect(c,0,0,256,126,p[0]);landscape(c,b.id,0,b.id==='tower'&&mode==='cast'&&score===5&&fx>.35&&fx<.65?.35:t);
+   c.setTransform(3,0,0,3,0,0);c.imageSmoothingEnabled=false;rect(c,0,0,256,126,p[0]);landscape(c,b.id,frostDungeons[b.id]||b.id==='tower'?0:343,b.id==='tower'&&mode==='cast'&&score===5&&fx>.35&&fx<.65?.35:t);
    if(b.id==='palace'&&b.phase>0){
     for(let i=0;i<8;i++){const x=17+i*31,y=15+Math.sin(t*.6+i)*6+(i%3)*9;
      if(b.phase===1){gem(c,x,y,5+i%4,p[4],p[2]);stroke(c,x,y+8,x+5,y+15,p[3])}
