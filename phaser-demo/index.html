@@ -58,31 +58,55 @@ const tiers=['Common','Uncommon','Rare','Epic','Legendary'];
  const staffNames=['Apprentice Staff','Worn Oak Staff','Cedar Staff','Crystal Rod','Mage’s Staff','Gale Staff','Ember Staff','Frostbite Staff','Stonecaller Staff','Lifebloom Staff','Shadow Staff','Radiant Staff','Arcane Staff','Tidecaller Staff','Thunder Staff','Bone Staff','Void Staff','Starfall Staff','Celestial Staff','Inferno Staff','Frostfire Staff','Chronos Staff','Dragonroot Staff','Astral Scepter','Archmage’s Staff'];
  const staffPower=[1,1,2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,5,5,5,5,5];
  const staffColors=['#a77b51','#b38b59','#67c3e9','#4a9dff','#55b9ff','#b3d9ff','#ff8c39','#85deff','#b3a38c','#83cf65','#bb7ff8','#ffe180','#d991ff','#65ddff','#88b9ff','#e7d8be','#a666ff','#ffdf99','#ffe6ad','#ff7635','#ffad67','#ffe2a0','#8fc879','#c49aff','#e8a4ff'];
- const staffAtlas=new Image();staffAtlas.src='./staff-atlas.png?v=1';
- function drawStaff(c,p){const k=config.staff,power=staffPower[k],color=staffColors[k],gx=23,gy=-29,scale=.72,tipX=gx-5,tipY=gy-53;
+ const staffAtlas=new Image();staffAtlas.src='./staff-atlas.png?v=2';
+ function drawStaff(c,p,gx=23,gy=-29){const k=config.staff,power=staffPower[k],color=staffColors[k],scale=.72,tipX=gx+10,tipY=gy-44;
  c.save();c.imageSmoothingEnabled=false;
  if(p>0)glow(c,tipX,tipY,10+power*4,color,p*.75);
  if(staffAtlas.complete&&staffAtlas.naturalWidth===480&&staffAtlas.naturalHeight===640){
  c.drawImage(staffAtlas,(k%5)*96,Math.floor(k/5)*128,96,128,gx-44*scale,gy-80*scale,96*scale,128*scale);
  }else{
  // Distinct tinted placeholder until the production PNG is uploaded.
- line(c,gx+3,0,gx-4,tipY+9,power>3?'#caa66f':'#78513c',4);
- line(c,gx+3,0,gx-4,tipY+9,'#d0a377',1);
+ line(c,gx-10,gy+30,gx+10,tipY+9,power>3?'#caa66f':'#78513c',4);
+ line(c,gx-10,gy+30,gx+10,tipY+9,'#d0a377',1);
  if(k<3){circle(c,tipX,tipY,5+k,'#aa7b51',3);if(k===0)rect(c,tipX+6,tipY+3,5,3,'#79bc62');}
  else{if(k%3===0)poly(c,[[tipX,tipY-9],[tipX+7,tipY],[tipX,tipY+9],[tipX-7,tipY]],color,'#263349');else{circle(c,tipX,tipY,5+power,color,2);glow(c,tipX,tipY,7,color,.8);rect(c,tipX-2,tipY-2,4,4,color);}
  if(power>=4)for(let i=0;i<power;i++){const a=i*TAU/power+k;rect(c,tipX+Math.cos(a)*12,tipY+Math.sin(a)*12,2,2,color);}}
- }c.restore();}
+ if(!(staffAtlas.complete&&staffAtlas.naturalWidth===480&&staffAtlas.naturalHeight===640)){rect(c,gx-3,gy-4,7,8,'#573a35');rect(c,gx-2,gy-3,5,6,'#d6ab89');line(c,gx-1,gy,gx+3,gy,'#9a6857',1);}}c.restore();}
  const growthNames=['Hatchling','Fledgling','Drake','Ascendant','Ancient'];
 const wizardAtlas=new Image();wizardAtlas.src='./wizard-atlas.png?v=15';
 const costumeNames=["Rogue","Forest Ranger","Paladin","Archmage","Dragon Knight","Bear","Royal Knight","Sakura","Shadow","Antler Druid","Frost Wolf","Inventor","Ronin","Void Knight","Winged Paladin","Kitsune","Moon Mage","Flower Druid","Lion Knight","Rose Sorcerer"];
-function wizard(c,x,y,t,p,walk){if(wizardAtlas.complete&&wizardAtlas.naturalWidth){const k=config.costume,rows=8,row=Math.floor(k/5)*2+config.gender,col=k%5,fw=wizardAtlas.naturalWidth/5,fh=wizardAtlas.naturalHeight/rows,dw=80*fw/fh,ax=Math.round(col*fw),ay=Math.round(row*fh),aw=Math.round((col+1)*fw)-ax,ah=Math.round((row+1)*fh)-ay;c.save();c.translate(x,y);c.fillStyle='#080b1577';c.beginPath();c.ellipse(0,1,22,5,0,0,TAU);c.fill();c.imageSmoothingEnabled=false;c.drawImage(wizardAtlas,ax,ay,aw,ah,-dw/2,-80,dw,80);drawStaff(c,p);const color=elements[config.element][3];if(p>.15){const bx=-18,by=-30-p*15;rect(c,bx-7,by-5,14,10,'#c8a777');line(c,bx,by-5,bx,by+5,'#785e64',1);glow(c,bx,by,12,color,p*.5)}c.restore();return;}const robe=robes[config.costume%robes.length],col=elements[config.element][3],stride=walk?Math.sin(t*17)*5:0;c.save();c.translate(x,y);
+// One hand anchor for every costume/gender frame, in atlas reference pixels.
+ const wizardGrips=[
+ [[163,111],[360,111],[557,112],[750,111],[944,111]],
+ [[166,303],[365,303],[563,303],[753,303],[948,302]],
+ [[170,505],[360,505],[559,505],[754,505],[951,505]],
+ [[171,695],[365,695],[565,695],[758,695],[951,695]],
+ [[170,895],[360,895],[562,895],[757,895],[955,895]],
+ [[170,1089],[365,1089],[562,1089],[754,1089],[954,1089]],
+ [[165,1286],[360,1286],[560,1286],[751,1286],[954,1286]],
+ [[170,1479],[365,1479],[563,1479],[755,1479],[955,1479]]
+ ];
+ const wizardFrames=new Map();
+ function wizardFrame(row,col,ax,ay,aw,ah){
+ const key=row*5+col;if(wizardFrames.has(key))return wizardFrames.get(key);
+ const cv=document.createElement('canvas');cv.width=aw;cv.height=ah;
+ const ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(wizardAtlas,ax,ay,aw,ah,0,0,aw,ah);
+ const [rx,ry]=wizardGrips[row][col],sx=wizardAtlas.naturalWidth/1003,sy=wizardAtlas.naturalHeight/1568;
+ const gx=rx*sx-ax,gy=ry*sy-ay;
+ // Erase the little built-in vertical wooden shaft below the closed fist.
+ // Keep the original hand and the rest of the costume.
+ ctx.clearRect(Math.floor(gx-6*sx),Math.floor(gy+10*sy),Math.ceil(14*sx),Math.ceil(47*sy));
+ const frame={cv,gx,gy};wizardFrames.set(key,frame);return frame;
+ }
+ function wizard(c,x,y,t,p,walk){if(wizardAtlas.complete&&wizardAtlas.naturalWidth){const k=config.costume,rows=8,row=Math.floor(k/5)*2+config.gender,col=k%5,fw=wizardAtlas.naturalWidth/5,fh=wizardAtlas.naturalHeight/rows,dw=80*fw/fh,ax=Math.round(col*fw),ay=Math.round(row*fh),aw=Math.round((col+1)*fw)-ax,ah=Math.round((row+1)*fh)-ay;c.save();c.translate(x,y);c.fillStyle='#080b1577';c.beginPath();c.ellipse(0,1,22,5,0,0,TAU);c.fill();c.imageSmoothingEnabled=false;const frame=wizardFrame(row,col,ax,ay,aw,ah);c.drawImage(frame.cv,-dw/2,-80,dw,80);drawStaff(c,p,-dw/2+frame.gx*dw/aw,-80+frame.gy*80/ah);const color=elements[config.element][3];if(p>.15){const bx=-18,by=-30-p*15;rect(c,bx-7,by-5,14,10,'#c8a777');line(c,bx,by-5,bx,by+5,'#785e64',1);glow(c,bx,by,12,color,p*.5)}c.restore();return;}const robe=robes[config.costume%robes.length],col=elements[config.element][3],stride=walk?Math.sin(t*17)*5:0;c.save();c.translate(x,y);
 c.fillStyle='#080b1588';c.beginPath();c.ellipse(0,3,23,5,0,0,TAU);c.fill();
 rect(c,-11+stride,-9,9,12,'#202231');rect(c,3-stride,-9,9,12,'#202231');
 poly(c,[[-10,-40],[-19,-5+stride*.2],[18,-5-stride*.2],[10,-40]],robe[1],'#151a29');
 poly(c,[[-9,-38],[-3,-36],[-7,-7],[0,-7],[3,-36],[9,-38],[13,-7],[-14,-7]],robe[2]);poly(c,[[-8,-41],[-20,-35],[-24,-20+Math.sin(t*5)*2],[-12,-23]],robe[1],'#151a29');
 rect(c,-10,-23,23,4,'#302a32');rect(c,-2,-23,5,4,robe[2]);
 poly(c,[[-15,-42],[-14,-55],[-5,-64],[9,-59],[15,-47],[8,-40]],robe[1],'#151a29');poly(c,[[-5,-55],[8,-53],[11,-45],[1,-42],[-5,-47]],'#d6ab89');rect(c,6,-51,3,2,'#292536');poly(c,[[-15,-42],[-12,-55],[-5,-64],[9,-59],[1,-57],[-7,-49],[-7,-42]],robe[1]);line(c,-7,-43,-7,-52,robe[2],2);
-drawStaff(c,p);poly(c,[[10,-35],[20,-31],[23,-23],[13,-23]],robe[1],'#151a29');rect(c,20,-29,6,6,'#d6ab89');
+poly(c,[[10,-35],[20,-31],[23,-23],[13,-23]],robe[1],'#151a29');drawStaff(c,p,23,-26);
  const bx=-13-p*12,by=-18-p*24;rect(c,bx-5,by-5,12,12,'#372b3a');rect(c,bx-3,by-4,8,10,robe[2]);if(p>.15){poly(c,[[bx-10,by-7],[bx,by-4],[bx+10,by-7],[bx+10,by+4],[bx,by+7],[bx-10,by+4]],'#e0cda7','#584536');for(let i=0;i<config.book;i++)line(c,bx-8,by-4+i*2,bx-2,by-2+i*2,'#785e64');if(config.book>2)glow(c,bx,by,20,col,p*.6)}
 c.restore()}
 function emberDrake(c,x,y,t,charge=0){const n=config.growth,sz=n===5?.65:n===4?.56:.49;c.save();c.translate(x,y+Math.sin(t*3)*3);c.scale(-sz,sz);c.translate(0,65);const hit=0,freeze=0;const wing=Math.sin(t*3.2)*9*(1-freeze),tail=Math.sin(t*3)*8*(1-freeze);
@@ -186,7 +210,7 @@ if(n===5){c.save();c.globalAlpha=.6;if(k===0){for(let j=0;j<7;j++){let xx=-B-12-
 c.restore()}
 function doorPair(c,t){const advance=0,charge=ease(span(t,.25,1.25)),cast=ease(span(t,1.25,1.65)),fade=1-ease(span(t,1.8,2.2));const grounded=config.element===0&&emberAtlas.complete&&emberAtlas.naturalWidth,n=config.growth,sz=[60,82,112,158,190][n-1],hx=65,dx=grounded?(n>=4?216-sz/2:104+sz/2):150,dy=grounded?285-sz/2:206;
 c.save();c.globalAlpha=1;if(grounded){c.save();c.fillStyle='#080b1577';c.beginPath();c.ellipse(dx,285,sz*.36,Math.max(4,sz*.045),0,0,TAU);c.fill();c.restore()}const drawWizard=()=>{c.save();c.translate(hx,285);c.scale(1.08,1.22);wizard(c,0,0,t,charge*fade,false);c.restore()},drawDragon=()=>ally(c,grounded?dx:dx+n*3,grounded?dy:dy-n*5,t,charge*fade);if(grounded&&n>=4){drawDragon();drawWizard()}else{drawWizard();drawDragon()}c.restore();
-if(t>.25&&t<1.35){for(let i=0;i<12;i++){let f=(t*2+i/12)%1;let x=lerp(hx+19,dx,f),y=lerp(190,dy-24,f)-12*Math.sin(f*Math.PI);glow(c,x,y,8,'#82eaff',charge*.5);rect(c,x,y,2,2,'#c5ffff')}}
+if(t>.25&&t<1.35){for(let i=0;i<12;i++){let f=(t*2+i/12)%1;let x=lerp(hx+36,dx,f),y=lerp(189,dy-24,f)-12*Math.sin(f*Math.PI);glow(c,x,y,8,'#82eaff',charge*.5);rect(c,x,y,2,2,'#c5ffff')}}
 if(t>1.2&&t<2.12){let p=span(t,1.2,2.12),n=config.growth,col=elements[config.element][3],mx=grounded?dx+sz*.35:dx+config.growth*3+28,my=grounded?dy-sz*.18:dy-config.growth*5-8;if(n<=2){for(let i=0;i<(n===1?5:18);i++){let f=clamp(p*1.5-i*(n===1?.12:.035));let x=lerp(mx,320,f),y=lerp(my,174,f)-18*Math.sin(f*Math.PI);glow(c,x,y,12+n*3,col,.75);circle(c,x,y,n===1?3+i%2:2,col,2)}}else{let X=lerp(mx,320,ease(p)),Y=lerp(my,174,ease(p));line(c,mx,my,X,Y,col,n*2);line(c,mx,my,X,Y,'#ffffff',2);glow(c,X,Y,25+n*7,col,.8);if(n>=4)seal(c,320,174,18+n*6,t,col,p);if(n===5)seal(c,320,174,56,-t,col,p)}}
 if(t>1.25&&t<2.35&&n>=4){const p=span(t,1.25,2.35),col=elements[config.element][3],mx=grounded?dx+sz*.35:dx+28,my=grounded?dy-sz*.18:dy-8;for(let j=0;j<(n===5?30:18);j++){let f=(p*1.7+j/(n===5?30:18))%1,xx=lerp(mx,320,f),yy=lerp(my,174,f)+Math.sin(f*TAU*2-t*14+j*.3)*Math.sin(f*Math.PI)*(n===5?25:14);glow(c,xx,yy,10,col,.65);rect(c,xx,yy,3,3,'#fff0b8')}}
 if(t>2.15&&t<5.9){let p=span(t,2.15,5.9),strength=Math.sin(Math.PI*p);for(let j=0;j<22;j++){let f=(p*1.8+j/22)%1,xx=320+Math.sin(j*17.1)*45*f,yy=174+f*103; c.save();c.globalAlpha=(1-f)*strength*.65;rect(c,xx,yy,2+j%3,2,'#ffe2a0');c.restore()}if(n>=4&&p<.45)ring(c,320,174,p*2,'#ffbd66',90)}
