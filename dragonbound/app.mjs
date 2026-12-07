@@ -112,11 +112,11 @@ function runes(t){
 }
 function game(){
  const r=run();if(!r){go('atlas');return}if(!activeSince&&!document.hidden)activeSince=Date.now();
- if(r.step===7&&enemies[r.dungeon]&&r.reviewId===undefined&&(r.battle||!r.set&&!r.cleared)){
+ if(r.step===7&&enemies[r.dungeon]&&r.reviewId===undefined&&(r.battle||r.gatePassed)){
   film?.stop();film=battleView(app,state,{save,refresh:game,developer:developerMode&&devAllowed(),collect:()=>collectTreasure(r)});return
  }
  const t=openSet(state,baseRoom());save();const q=current(),d=r.draft;
- app.innerHTML='<div class="game"><div class="playbar">'+button('☰ Atlas','pause','link')+'<span>'+dungeons[r.dungeon].title+(r.hardMode?' · HARD':'')+'</span>'+button('Journal','notes','link')+button('Quit','quit','link')+'</div><section class="panel"><div class="hero"><div class="spread hud"><span>♥ ♥ ♥ &nbsp; LV '+level()+' · '+state.dragon+'</span><span>'+state.xp+' XP &nbsp; ◈ '+state.crystals+'</span></div><canvas class="scenery" aria-label="'+esc(q.name)+' dungeon scene"></canvas><div class="rail">'+Array.from({length:8},(_,i)=>'<b class="'+(i<=r.step?'done':'')+'"></b>').join('')+'</div></div><div class="room"><div class="spread"><span class="kicker">'+(r.reviewId!==undefined?'Watchmaker commission':r.step===7?'Final challenge':'Encounter '+(r.step+1)+' / 7')+'</span></div>'+(t?runes(t):'')+'<h2>'+q.name+'</h2><p>'+q.story+'</p>'+
+ app.innerHTML='<div class="game"><div class="playbar">'+button('☰ Atlas','pause','link')+'<span>'+dungeons[r.dungeon].title+(r.hardMode?' · HARD':'')+'</span>'+button('Journal','notes','link')+button('Quit','quit','link')+'</div><section class="panel"><div class="hero"><div class="spread hud"><span>♥ ♥ ♥ &nbsp; LV '+level()+' · '+state.dragon+'</span><span>'+state.xp+' XP &nbsp; ◈ '+state.crystals+'</span></div><canvas class="scenery" aria-label="'+esc(q.name)+' dungeon scene"></canvas><div class="rail">'+Array.from({length:8},(_,i)=>'<b class="'+(i<=r.step?'done':'')+'"></b>').join('')+'</div></div><div class="room"><div class="spread"><span class="kicker">'+(r.reviewId!==undefined?'Watchmaker commission':r.step===7?'Final Mastery Gate':'Encounter '+(r.step+1)+' / 7')+'</span></div>'+(t?runes(t):'')+'<h2>'+q.name+'</h2><p>'+q.story+'</p>'+
  (q.clock!==undefined?'<canvas id="reader" class="dial" role="img" aria-label="Analogue clock with short gold hour hand and long teal minute hand"></canvas>':'')+
  (q.scale!==undefined?'<div class="chart"><div style="margin-left:'+q.scale*10+'%">▼</div><div class="meter"></div><div class="spread"><span>0 m</span><span>50 m</span></div></div>':'')+
  (q.line?numberLine(q.line):'')+(q.given?'<div class="fraction-strip" role="img" aria-label="'+q.given.n+' of '+q.given.d+' equal panes glow">'+Array.from({length:q.given.d},(_,i)=>'<i class="'+(i<q.given.n?'lit':'')+'"></i>').join('')+'</div>':'')+(q.routes?routeChart():'')+(q.plan?planner(d):'')+'<div class="fields">'+fields(q,d)+'</div><div id="feedback" aria-live="polite">'+(feedback?'<div class="feedback">'+esc(feedback)+'</div>':'')+'</div><div class="actions">'+
@@ -155,7 +155,7 @@ function transition(){const r=run();if(!r||!r.cleared||$('.game')?.classList.con
  $('.game').classList.toggle('victory',last);
  $('.room').innerHTML='<div class="kicker">'+esc(dungeons[r.dungeon].title)+'</div><h2 class="shot-caption">'+esc(context.title)+'</h2><p>'+esc(context.result)+'</p>'+button('Skip animation','skip');
  $('.room [data-act=skip]').focus({preventScroll:true});
- showScene(q,'success',()=>{if(page!=='game'||run()?.id!==r.id)return;if(last){collectTreasure(r);return}
+ showScene(q,'success',()=>{if(page!=='game'||run()?.id!==r.id)return;if(last){r.gatePassed=true;r.gateReward=r.ledger?.[7];resetRoom(r);save();game();return}
  if(r.nextReview!==undefined){r.reviewId=r.nextReview;delete r.nextReview;feedback='A nearby beacon needs a second setting.'}
  else{delete r.reviewId;r.step++;feedback=''}
  resetRoom(r);save();game();

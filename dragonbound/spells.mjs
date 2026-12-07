@@ -6,6 +6,7 @@ export const dayNumber=(y,m,d)=>Math.floor(Date.UTC(y,m,d)/dayMs);
 export const dateText=n=>new Date(n*dayMs).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 export function random(seed){return (min,max)=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return min+Math.floor(seed/4294967296*(max-min+1))}}
 export const spells={
+ prism:['Prism Thread',21],shard:['Shard Measure',22],
  reversal:['Time Reversal',0],warp:['Time Warp',3],rewind:['Time Rewind',19],frozen:['Frozen Second',1],
  alignment:['Celestial Alignment',8],midnight:['Midnight Rift',5],sequence:['Starlight Sequence',14],eclipse:['Eclipse Summoning',8],
  forge:['Precision Forge',7],pressure:['Pressure Cannon',7],infusion:['Molten Infusion',6],conversion:['Conversion Engine',6],
@@ -19,7 +20,7 @@ export const families={
 };
 export const forms=['The Shattered Hour','The Broken Dimensions','The End of Time'];
 export function available(id,phase,strong,hard){
- const pool=id==='palace'?[['reversal','rewind','alignment','midnight'],['forge','conversion','geometry','prison'],['intercept','energy','sequence','navigation']][phase]:families[id];
+ const pool=id==='palace'?[['reversal','rewind','alignment','midnight'],['forge','conversion','geometry','prison'],['intercept','energy','sequence','navigation']][phase]:families[id]||['prism','shard'];
  return pool.filter(key=>key!=='frozen'||hard||strong);
 }
 function instrument(kind,prompt,hint,min,max,step,target,unit,major,extra={}){
@@ -50,7 +51,10 @@ function geometry(key,n,L,index){
 export const reading=(q,tick)=>q.values?q.values[tick]:q.min+tick*q.step;
 export function challenge(key,seed,L,index=0){
  const n=random(seed),skill=spells[key][1];let q;
- if(['reversal','warp','rewind','frozen'].includes(key)){
+ if(key==='prism'||key==='shard'){
+ const d=[4,6,8,10,12][n(0,4)],ticks=n(1,d-1),factor=key==='shard'?2:1;
+ q=instrument('scale','Place '+ticks*factor+'/'+(d*factor)+' on the line from 0 to 1.','Each small interval is one of '+d+' equal parts.',0,1,1/d,ticks/d,'',d);
+ }else if(['reversal','warp','rewind','frozen'].includes(key)){
  const minute=L>=2||key==='frozen'?n(0,59):[0,30,15,45,5*n(1,11)][index%5];
  const start=n(0,23)*60+minute,span=(L>=3?1:5)*n(L>=3?17:2,L>=3?145:14),shift=key==='warp'?span:key==='rewind'?-span:0,target=mod(start+shift,1440);
  q={kind:'clock',prompt:shift?'The bell reads '+time(start)+'. Wind '+(shift>0?'forward ':'back ')+span+' minutes. Set the period as well.':'Set the clock to '+(L>=3&&index%2?time(target,true):time(target))+'.',hint:'The long hand counts minutes. Each full turn advances one hour. Check which side of noon the bell falls on.',initial:shift?start:mod(target+n(41,580),1440),solution:target};

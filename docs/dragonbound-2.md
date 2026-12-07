@@ -14,3 +14,4 @@ C · Schema 2 validates owned and equipped items, tracks XP per species and impo
 D · Added starter selection, gender, animated hatching, sprite equipment/dragon collection, gated workshop and persistent independent growth. 43 regressions pass.
 E · Completion settles dragon XP, loot and history together. Each fifth clear guarantees a remaining egg. Same-tier duplicates prefer undiscovered gear, then convert to 15 Battle Points. 43 tests pass.
 F · Dungeon canvases composite the Lab party at triple resolution. Existing dungeon machinery and terrain react to one dragon cast. Environmental impacts suppress target seals and damage text. 43 regressions pass.
+G · Finales now act as mandatory Mastery Gates. All 12 guardians support five-action casting, including fractional number lines in Frostveil. Successful actions add power; a miss still channels energy. Early starter attacks deal 24–60 against 80 HP. 45 tests pass.

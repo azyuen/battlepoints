@@ -16,3 +16,18 @@ test('individual XP, ownership and equipment affect combat only',()=>{
  assert.ok(equip(s,'dragon','Frost'));assert.equal(power(s),60);
  s.run={battle:{}};assert.equal(equip(s,'dragon','Ember'),false);
 });
+import {awardLoot} from '../rpg.mjs';
+import {newRun,claim} from '../state.mjs';
+import {createBattle} from '../combat.mjs';
+test('the final gate cannot be bought and a cleared gate cannot claim combat treasure',()=>{
+ const s=fresh();s.rpg.dragons.Ember=7000;s.run=newRun(s);s.run.step=7;s.run.cleared=true;
+ assert.throws(()=>createBattle(s),/Mastery Gate/);assert.equal(claim(s),false);
+ s.run.gatePassed=true;assert.equal(claim(s),false);
+});
+test('guaranteed eggs and loaded victory receipts cannot duplicate XP or loot',()=>{
+ const s=fresh();s.rpg.dragons.Ember=450;
+ assert.equal(awardLoot(s,5,()=>0).kind,'egg');assert.deepEqual(s.rpg.eggs,['Frost']);
+ s.run=newRun(s);Object.assign(s.run,{step:7,gatePassed:true,cleared:true,battle:{status:'won'}});
+ const pending=structuredClone(s.run);assert.ok(claim(s));assert.equal(s.rpg.dragons.Ember,550);
+ assert.equal(s.history[0].dragon.evolved,true);s.run=pending;assert.equal(claim(s),false);
+});

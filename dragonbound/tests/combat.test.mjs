@@ -20,7 +20,7 @@ function cast(s,score,key=choices(s,s.run.battle)[0],aid=false,expiry=false){
  return b.cast;
 }
 for(let n=0;n<=5;n++)test('spell with '+n+' independent runes has the specified damage, counter and stun',()=>{
- const s=setup(),b=s.run.battle,c=cast(s,n);assert.equal(c.damage,damageTable[n]);assert.equal(b.hp,80-c.damage);
+ const s=setup(),b=s.run.battle,c=cast(s,n);assert.equal(c.damage,Math.round(60*(.4+.12*n)));assert.equal(b.hp,80-c.damage);
  resolve(s);if(n===5){assert.equal(b.status,'ready');assert.equal(b.life,100)}else{assert.equal(b.status,'counter');assert.equal(b.life,100-c.retaliation);resolve(s);assert.equal(b.status,'ready')}
  assert.equal(resolve(s),false);assert.equal(s.assessments.length,5);
 });
@@ -47,7 +47,7 @@ test('Gregorian leap days, weekdays, midnight, alternating grid orientations and
 });
 test('normal hint costs critical damage and mastery. Hard countdown requires topic-specific independent evidence',()=>{
  const s=setup(),b=s.run.battle;s.skills[12]={...record(),independent:20,attempted:21,difficulty:5};const c=cast(s,5,'reversal',true);
- assert.equal(c.damage,40);assert.equal(c.critical,false);assert.equal(s.skills[0].independent,4);assert.equal(s.skills[0].hints,1);
+ assert.equal(c.damage,60);assert.equal(c.critical,false);assert.equal(s.skills[0].independent,4);assert.equal(s.skills[0].hints,1);
  const h=setup('tower',true);h.skills[0]={...s.skills[0],difficulty:3};prepare(h,'reversal');assert.ok(h.run.battle.cards.every(c=>c.level===3&&c.limit>0));assert.equal(hint(h),false);
  const before=h.skills[0].difficulty;seal(h,true);assert.equal(h.skills[0].difficulty,before);assert.equal(h.assessments[0].timedOut,true);
  const normal=setup();prepare(normal,'reversal');assert.equal(normal.run.battle.cards[0].limit,0);
@@ -74,7 +74,7 @@ test('all guardians and three palace forms lead to one chest and persistent perm
 test('developer actions are name- and toggle-gated, never submit fill or produce evidence and ordinary rewards',()=>{
  const s=setup(),b=s.run.battle;prepare(s,'reversal');assert.equal(simulate(s,'fill',true),false);
  s.name='Arkon_Den';assert.equal(simulate(s,'fill',false),false);simulate(s,'fill',true);assert.equal(b.answers.length,0);assert.ok(correct(card(b),b.draft));
- simulate(s,'wrong',true);assert.equal(correct(card(b),b.draft),false);simulate(s,'strike-4',true);assert.equal(b.cast.damage,40);resolve(s);resolve(s);
+ simulate(s,'wrong',true);assert.equal(correct(card(b),b.draft),false);simulate(s,'strike-4',true);assert.equal(b.cast.damage,53);resolve(s);resolve(s);
  simulate(s,'win',true);assert.equal(claim(s),false);assert.equal(s.assessments,undefined);assert.equal(s.battles,undefined);assert.equal(s.run.cleared,false);
 });
 test('legacy and incomplete saves retain profiles, room progress and previous rewards',()=>{
