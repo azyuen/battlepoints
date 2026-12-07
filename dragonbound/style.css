@@ -237,3 +237,10 @@ body:not(.playing)>header .bar{padding-top:8px}
 @media(display-mode:standalone){
  body:not(.playing)>header{padding-top:calc(max(48px,env(safe-area-inset-top,0px)) + 16px)}
 }
+
+/* Compact main tabs; retain a modest iOS status-bar buffer. */
+body:not(.playing)>header{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
+body:not(.playing)>header .bar{padding-top:0}
+@media(display-mode:standalone){body:not(.playing)>header{padding-top:calc(max(48px,env(safe-area-inset-top,0px)) + 4px)}}
+body:not(.playing) main:has(.tab-caption){padding-top:14px}
+.tab-caption{margin:0 0 10px}
