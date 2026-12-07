@@ -93,12 +93,6 @@ function towerHall(c,pan,t){
  towerBackdrop=el;
  }
  c.drawImage(towerBackdrop,-32-pan*.14,0);
- // Distant astronomical clock, behind the encounter and party.
- c.save();c.translate(103-pan*.12,29);c.globalAlpha=.64;
- for(const [rad,col,lw] of [[32,'#101b29',7],[30,'#9b8059',2],[26,'#4c6574',2],[23,'#182b3c',1]]){c.beginPath();c.arc(0,0,rad,0,Math.PI*2);c.strokeStyle=col;c.lineWidth=lw;c.stroke()}
- for(let i=0;i<12;i++){const a=i*Math.PI/6;stroke(c,Math.cos(a)*23,Math.sin(a)*23,Math.cos(a)*27,Math.sin(a)*27,'#b6a17c',1)}
- for(const [a,len] of [[t*.12-1.6,21],[t*.025+1,15]])stroke(c,0,0,Math.cos(a)*len,Math.sin(a)*len,'#d4bb85',2);
- oval(c,0,0,3,3,'#c2aa7c');c.restore();
  const fog=c.createLinearGradient(0,83,0,120);fog.addColorStop(0,'rgba(126,192,215,0)');fog.addColorStop(1,'rgba(126,192,215,.16)');rect(c,0,83,300,37,fog);
  for(let i=0;i<28;i++){const x=(i*73+t*(2+i%3))%280,y=(i*37+t*(3+i%4))%115;c.globalAlpha=.22+(i%4)*.12;rect(c,x,y,i%7===0?2:1,1,'#c8efff')}c.globalAlpha=1;
 }
