@@ -1,6 +1,6 @@
 import {elements,staffPower,staffNames,costumeNames,bookNames} from './catalogue.mjs';
 export const species=elements.map(e=>e[0]);
-export const names={costume:['Apprentice',...costumeNames.slice(1)],staff:staffNames,book:bookNames,egg:species};
+export const names={costume:costumeNames,staff:staffNames,book:bookNames,egg:species};
 export const thresholds=[0,500,1500,3500,7000];
 export const stages=['Hatchling','Juvenile','Drake','Elder Dragon','Ancient Dragon'];
 export const balance={base:[60,85,115,150,200],staff:[1,1.25,1.55,1.9,2.4],book:[1.1,1.2,1.35,1.55,1.8],rarities:[45,30,15,8,2],duplicatePoints:15,eggInterval:5};

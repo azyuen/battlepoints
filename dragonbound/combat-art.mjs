@@ -1,4 +1,4 @@
-import {party} from './effects.mjs';
+import {party,texturesReady} from './effects.mjs';
 import {loadout} from './rpg.mjs';
 import {frostScene} from './frost-art.mjs';
 import {frostDungeons} from './fractions.mjs';
@@ -85,5 +85,5 @@ export function arena(canvas,state,b,mode,done,score=b.cast?.score||0,onImpact){
   if(animated&&u>=1){finish();return}if(!reduced||animated)raf=requestAnimationFrame(frame);
  }
  function visibility(){prev=null;cancelAnimationFrame(raf);if(!document.hidden&&live)raf=requestAnimationFrame(frame)}
- document.addEventListener('visibilitychange',visibility);frame(performance.now());return {stop,finish};
+ document.addEventListener('visibilitychange',visibility);frame(performance.now());texturesReady.then(()=>{if(live&&canvas.isConnected&&reduced&&!animated){last=-Infinity;frame(performance.now())}});return {stop,finish};
 }
