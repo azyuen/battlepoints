@@ -35,6 +35,8 @@ const assets=[
   "./dragonbound/tower-enemies.mjs",
   "./dragonbound/tide-art.mjs",
   "./dragonbound/foundry-art.mjs",
+  "./dragonbound/assets/foundry-enemies.webp",
+  "./dragonbound/assets/foundry-machinery.webp",
   "./dragonbound/guardian-art.mjs",
   "./dragonbound/index.html",
   "./dragonbound/instruments.mjs",
