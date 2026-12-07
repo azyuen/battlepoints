@@ -150,3 +150,6 @@ button{-webkit-tap-highlight-color:transparent;outline:none}
 .loadout-progress{margin-top:15px}.loadout-progress>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 10px;font-size:12px}.loadout-progress b{color:var(--gold);font-variant-numeric:tabular-nums}
 .loadout-progress progress{display:block;width:100%;height:12px;margin-top:6px;accent-color:var(--gold)}
 @media(max-width:420px){.loadout-selects{gap:8px}.loadout-field select{padding:8px 4px}.loadout-equipment,.loadout-stats{padding:12px}.loadout-showcase{padding:6px 3px 12px}}
+
+/* Compact cartographic labels; preserve the original map proportions. */
+.mapart{aspect-ratio:460/195}.mapart canvas{height:100%}.maplabel,.maplabel.active{min-height:0;min-width:0;padding:2px 4px;font:700 clamp(8px,2.15vw,12px)/1.1 var(--serif);letter-spacing:0;white-space:nowrap;max-width:none;border-radius:3px;transform:translate(-50%,-10%);box-shadow:0 1px 2px #1118}.maplabel.active{outline:1px solid #a68a50}.maplabel:before{inset:-4px -2px}.mapnote{font-size:7px;padding:2px 4px;left:8px;top:6px}.unlock-sandbox header:after{content:"UNLOCK-ALL SANDBOX · PROGRESS NOT SAVED";display:block;text-align:center;font:700 10px var(--mono);color:#efd197;padding:5px;background:#493a27}
