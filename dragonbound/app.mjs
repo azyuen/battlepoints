@@ -42,7 +42,10 @@ document.addEventListener('visibilitychange',()=>{tally();activeSince=!document.
 function go(to){if(to==='collection')to='pack';tally();activeSince=0;film?.stop();film=null;page=to;feedback='';review=null;render();scrollTo(0,0)}
 function button(label,act,cls=''){return '<button class="'+cls+'" data-act="'+act+'">'+label+'</button>'}
 function heading(k,title,sub='',side=''){return '<div class="heading"><div><div class="eyebrow">'+k+'</div><h1>'+title+'</h1><p class="sub">'+sub+'</p></div>'+side+'</div>'}
-function popup(html){$('#sheet').innerHTML=html;if(!modal.open)modal.showModal();drawPortraits()}
+let modalScroll=null;
+function lockModalScroll(){if(modalScroll!==null)return;modalScroll=window.scrollY;document.body.style.top=-modalScroll+'px';document.body.classList.add('modal-scroll-lock')}
+modal.addEventListener('close',()=>{if(modal.open||modalScroll===null)return;const y=modalScroll;modalScroll=null;document.body.classList.remove('modal-scroll-lock');document.body.style.top='';window.scrollTo(0,y)});
+function popup(html){$('#sheet').innerHTML=html;if(!modal.open){lockModalScroll();modal.showModal()}drawPortraits()}
 $('#close').onclick=()=>modal.close();
 function drawPortraits(){paint(state)}
 function evolutionArt(name,before){return '<div class="evolving">'+face(name).replace('data-face','data-stage="'+before+'" data-face')+face(name)+'</div>'}
@@ -170,7 +173,7 @@ function begin(kind='tower'){
  if(run()){go('game');return}
  popup('<div class="kicker">Before departure</div><h2>'+dungeons[kind].title+'</h2>'+face(state.dragon)+'<p>'+state.dragon+' travels with you.</p><label class="check"><input id="hard-mode" type="checkbox"> Hard mode</label><button class="primary" data-start="'+kind+'">Enter dungeon →</button>')
 }
-function openPicker(k,id=currentItem(state,k)){if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;popup(picker(state,k,id));paintCandidate(state,k,id)}
+function openPicker(k,id=currentItem(state,k)){if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;const oldList=modal.open?modal.querySelector('.picker-items'):null;const listY=oldList?.scrollTop||0,dialogY=modal.open?modal.scrollTop:0;popup(picker(state,k,id));const list=modal.querySelector('.picker-items');if(list)list.scrollTop=listY;modal.scrollTop=dialogY;paintCandidate(state,k,id)}
 document.addEventListener('click',e=>{
  let el=e.target.closest('button');if(!el)return;
  if(el.dataset.picker){openPicker(el.dataset.picker);return}
