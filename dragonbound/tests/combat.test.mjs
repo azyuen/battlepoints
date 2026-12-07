@@ -71,11 +71,15 @@ test('all guardians and three palace forms lead to one chest and persistent perm
   s.run=backup;assert.equal(claim(s),false);
  }
 });
-test('developer actions are name- and toggle-gated, never submit fill or produce evidence and ordinary rewards',()=>{
+test('developer actions are name- and toggle-gated, award progression but not learning evidence',()=>{
  const s=setup(),b=s.run.battle;prepare(s,'reversal');assert.equal(simulate(s,'fill',true),false);
  s.name='Arkon_Den';assert.equal(simulate(s,'fill',false),false);simulate(s,'fill',true);assert.equal(b.answers.length,0);assert.ok(correct(card(b),b.draft));
  simulate(s,'wrong',true);assert.equal(correct(card(b),b.draft),false);simulate(s,'strike-4',true);assert.equal(b.cast.damage,53);resolve(s);resolve(s);
- simulate(s,'win',true);assert.equal(claim(s),false);assert.equal(s.assessments,undefined);assert.equal(s.battles,undefined);assert.equal(s.run.cleared,false);
+ simulate(s,'win',true);assert.equal(s.run.cleared,true);assert.equal(claim(s),true);assert.equal(s.assessments,undefined);assert.equal(s.battles,undefined);assert.equal(s.history.at(-1).developer,true);assert.ok(s.xp>0);assert.equal(s.run,null);
+});
+test('explicit sandbox victories still cannot award progression',()=>{
+ const s=fresh();s.name='Arkon_Den';s.run=newRun(s,'tower');Object.assign(s.run,{step:7,simBoss:true});createBattle(s,997);
+ assert.ok(simulate(s,'win',true));assert.equal(s.run.cleared,false);assert.equal(claim(s),false);assert.equal(s.xp,0);
 });
 test('legacy and incomplete saves retain profiles, room progress and previous rewards',()=>{
  const s=setup();s.xp=90;s.run.ledger={3:{xp:10,coins:3}};delete s.run.battle;assert.deepEqual(validate(structuredClone(s)),s);
