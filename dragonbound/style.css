@@ -261,3 +261,41 @@ body:not(.playing)>header{padding-top:calc(env(safe-area-inset-top,0px) + 22px)}
  .playing .chronosia-theme:not(.theme-tower) .room{background:radial-gradient(ellipse at top,var(--room-light),var(--room-dark) 75%);border-color:var(--room-edge)}
  .playing .chronosia-theme:not(.theme-tower) :is(.playbar,.hero .hud,.hero .rail){background:var(--room-dark);border-color:var(--room-edge)}
 }
+
+/* Calm parchment UI — artwork canvases retain their original palettes. */
+:root{color-scheme:light;--bg:#f7f4eb;--panel:#fffdf7;--line:#d5d9cf;--gold:#795b28;--text:#252923;--muted:#50594f}
+body{background:var(--bg);color:var(--text)}
+body:not(.playing)>header,header{background:var(--bg);border-color:var(--line)}
+button,input,select,textarea{background:#eeece3;color:var(--text);border-color:#b8c3b5}
+input,select,textarea,.field input,.field select{background:#fffdf7;color:var(--text)}
+input::placeholder,textarea::placeholder{color:#626b61}
+button:hover{border-color:#627f65}
+nav .on,.camp-tabs [aria-pressed=true],.battle button[aria-pressed=true]{background:#dce8d9;color:#263e2b;border-color:#879d85;box-shadow:none}
+.avatar,.badge,.mapfoot,.loadout-stat-grid>div,.equipment-slot,.chart,#notice:not(:empty){background:#eeece3;color:var(--text);border-color:var(--line)}
+.mapfoot span:last-child,.sectiontitle,footer,.field,.room p,.chart div,.equipment-slot span,.spell-caption span{color:var(--muted)}
+.equipment-slot small,.warn{color:#795b28}
+.primary,.primary:hover,#update-game{background:#dce8d9;color:#263e2b;border:1px solid #a4b6a1;box-shadow:none}
+.maplabel{background:#fffdf7ed;color:#252923;box-shadow:0 1px 3px #1113}
+.maplabel.active,.mapnote{background:#e9d5a5;color:#493b23}
+.mapframe{border-color:#b8c3b5;outline-color:#d5d9cf}
+.nursery,.loadout,.loadout-showcase,.candidate-preview,.companion .portrait{background:#eeece3;border-color:var(--line)}
+.xp,.rail b{background:#d5d9cf}.xp i,.rail .done{background:#789477}
+.playing .game,.playing .game.chronosia-theme,.playing .game>.panel{background:var(--bg);color:var(--text)}
+.playing .game .playbar,.playing .game.chronosia-theme .playbar,.playing .game.chronosia-theme:not(.theme-tower) .playbar{background:var(--bg);color:var(--text);border-color:var(--line)}
+.playing .game .playbar button,.playing .game.chronosia-theme .playbar button{color:var(--muted)}
+.playing .game .hero .hud,.playing .game .hero .rail,.playing .game.chronosia-theme:not(.theme-tower) .hero :is(.hud,.rail){background:#eeece3;color:var(--text);border-color:var(--line)}
+.playing .game .room,.playing .game.chronosia-theme .room,.playing .game.chronosia-theme:not(.theme-tower) .room{background:var(--panel);color:var(--text);border-color:var(--line)}
+.playing .game.chronosia-theme .room h2{color:var(--text)}
+.playing .game.chronosia-theme .room :is(input,select){background:#fffdf7;color:var(--text);border-color:#b8c3b5}
+.playing .game.chronosia-theme .room .primary{background:#dce8d9;color:#263e2b;border:1px solid #a4b6a1;box-shadow:none}
+.runes,.runes.frost{color:#795b28}.runes .dormant{color:#626b61}.runes .lit{background:#dce8d9;color:#315b38}.runes .cracked{background:#eeddd8;color:#843f36}
+.feedback{background:#eeece3;color:var(--text)}
+.gold h2,.set-result.gold h2{color:#795b28;text-shadow:none}.verdict.charged h2,.picker-stats .gain{color:#315b38}.verdict.broken h2,.picker-stats .loss{color:#843f36}
+.battle-hud,.spell-room,#instrument{background:var(--panel);color:var(--text)}.life span{color:var(--text)}
+.charge-runes i{color:#626b61}.charge-runes .charged{color:#315b38;text-shadow:none}.charge-runes .cracked{color:#843f36}
+.spell-board text{fill:#252923}
+.picker-items .chosen{background:#dce8d9;color:#263e2b;border-color:#879d85}
+.evolution-modal{background:var(--bg);color:var(--text)}
+.unlock-sandbox header:after{background:#e9d5a5;color:#493b23}
+.fraction-strip{background:#eeece3;border-color:#879d85}.fraction-strip i{background:#fffdf7;border:1px solid #879d85}.fraction-strip .lit{background:#a7c5a4;box-shadow:none}
+input:focus-visible,select:focus-visible,button:focus-visible,canvas:focus-visible{outline-color:#627f65}
