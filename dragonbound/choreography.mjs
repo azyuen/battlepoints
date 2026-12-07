@@ -106,22 +106,26 @@ const mechanisms={observatory:[4,160,59],foundry:[3,151,61],citadel:[4,159,67],s
 
 function clockworkGate(c,s,h){
  const {p,u,failed}=s, open=failed?0:ease(u,.49,.84);
- // Recessed stone arch with sliding timber leaves and brass binding.
- for(let dx=-34;dx<=34;dx++){
-  const crown=Math.sqrt(1-(dx/34)**2);
-  const top=75-Math.round(crown*27);
-  rect(c,171+dx,top,1,119-top,p[2]);
-  rect(c,171+dx,top,1,2,p[4]);
-  if(Math.abs(dx)>27)continue;
-  const inside=75-Math.round(21*Math.sqrt(1-(dx/27)**2));
-  rect(c,171+dx,inside,1,119-inside,p[0]);
-  const timber=Math.abs(dx)-Math.round(open*28);
-  if(timber<0)continue;
-  rect(c,171+dx,inside,1,118-inside,timber%7===0?'#332a32':timber%7===1?'#956950':'#714c40');
-  for(const y of [82,103])rect(c,171+dx,y,1,3,p[5]);
+ // Full-height gatehouse, with recessed arch and sliding metal-bound leaves.
+ const wall=c.createLinearGradient(125,0,256,0);wall.addColorStop(0,'#182a3b');wall.addColorStop(.45,'#3a5265');wall.addColorStop(1,'#192b3e');
+ rect(c,128,-8,132,127,wall);
+ for(let y=-8;y<119;y+=9)for(let x=128-(y%18===1?10:0);x<260;x+=22){const l=Math.max(128,x),e=Math.min(260,x+21);if(e<=l)continue;rect(c,l,y,e-l,1,'#132536');rect(c,l,y+1,e-l,1,'#526a7b')}
+ for(let dx=-37;dx<=37;dx++){
+ const crown=Math.sqrt(1-(dx/37)**2),top=72-Math.round(crown*35);
+ rect(c,171+dx,top,1,119-top,'#172838');
+ rect(c,171+dx,top+2,1,119-top-2,'#526d80');
+ rect(c,171+dx,top+4,1,2,'#a3c1cb');
+ if(Math.abs(dx)>28)continue;
+ const inside=72-Math.round(27*Math.sqrt(1-(dx/28)**2));
+ rect(c,171+dx,inside,1,119-inside,'#091522');
+ const timber=Math.abs(dx)-Math.round(open*29);
+ if(timber<0)continue;
+ rect(c,171+dx,inside,1,118-inside,timber%7===0?'#221d23':timber%7===1?'#a27b56':timber%7===2?'#805b42':'#503b32');
+ for(const y of [77,103]){rect(c,171+dx,y,1,5,'#725c43');rect(c,171+dx,y,1,1,'#e3c18a');if(timber%7===3)rect(c,171+dx,y+2,1,1,'#f0d5a0')}
  }
- for(const x of [138,199])for(let y=76;y<117;y+=9)rect(c,x,y,6,1,p[1]);
- for(const side of [-1,1])gem(c,171+side*(4+Math.round(open*22)),92,4,p[4],p[3]);
+ for(const x of [135,201]){rect(c,x,72,6,47,'#25394a');rect(c,x+1,72,2,47,'#708d9d');for(let y=76;y<117;y+=9)rect(c,x,y,6,1,'#142637')}
+ if(open<.94){for(const side of [-1,1]){const x=171+side*(5+Math.round(open*22));gem(c,x,91,4,p[5],p[1]);gem(c,x,91,2,p[4],p[3])}}
+ gem(c,171,39,5,p[5],p[1]);
  const walk=ease(u,.84,1);
  h.x+=failed?0:57*walk;h.pose=walk>0?'walk':u>.04&&u<.49?'attack':'idle';
  // Each puff leaves the muzzle, curls towards the lock, then breaks into sparks.
