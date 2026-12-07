@@ -1,3 +1,4 @@
+import {towerEnemy} from './tower-enemies.mjs';
 import {rect,poly,oval,gear,gem,stroke,sparkle,ease} from './pixel.mjs';
 import {ledge} from './scenery.mjs';
 import {dial} from './solution-art.mjs';
@@ -16,7 +17,12 @@ function armour(c,x,y,w,h,p){
  poly(c,p[2],[[x+4,y+2],[x+w-6,y+2],[x+w-2,y+6],[x+w-4,y+h-5],[x+6,y+h-3],[x+2,y+h-7],[x+2,y+6]]);
  stroke(c,x+4,y+3,x+w-7,y+3,p[4]);rect(c,x+4,y+6,2,h-14,p[3]);rect(c,x+w-7,y+h-7,2,2,p[5]);
 }
-function bell(c,{p,t,u,visual}){
+function bell(c,{p,t,u,visual,pose}){
+ if(towerEnemy(c,'bell',pose||(u>.55?'hit':'idle'),0,89,t)){
+  // Subtle orbiting frost sparks are independent of the static pose art.
+  for(let i=0;i<6;i++){const a=t*.8+i*Math.PI/3;sparkle(c,Math.round(Math.cos(a)*36),Math.round(42+Math.sin(a)*35),p[4])}
+  return;
+ }
  for(const x of [-17,6])armour(c,x,61,15,28,p);
  armour(c,-24,29,47,41,p);armour(c,-16,7,30,26,p);
  dial(c,0,18,12,visual?.end??0,p);gear(c,0,50,12,t,p[5],p[1]);

@@ -1,3 +1,4 @@
+import {towerEnemiesReady} from './tower-enemies.mjs';
 import {party,texturesReady} from './effects.mjs';
 import {loadout} from './rpg.mjs';
 import {frostScene} from './frost-art.mjs';
@@ -65,7 +66,7 @@ export function arena(canvas,state,b,mode,done,score=b.cast?.score||0,onImpact){
    const lethal=mode==='cast'&&b.hp<=0&&b.phase===enemies[b.id].hp.length-1;
    const defeated=mode==='won'?1:lethal?ease(fx,3/5.2,.94):0;
    c.save();c.globalAlpha=1-defeated;c.translate(180+(counter?0:impact*score),mode==='intro'?(1-ease(fx,0,.75))*-32+24:24);
-   if(defeated<1){if(frostDungeons[b.id]){c.translate(-180,-24);frostScene(c,{id:b.id,p,t,u:0,step:7,party:true})}else combatGuardian(c,b.id,b.phase,{p,t,u:attack?fx*.6:.15,visual:null});
+   if(defeated<1){if(frostDungeons[b.id]){c.translate(-180,-24);frostScene(c,{id:b.id,p,t,u:0,step:7,party:true})}else combatGuardian(c,b.id,b.phase,{p,t,u:attack?fx*.6:.15,visual:null,pose:counter?'attack':attack&&fx>.51&&fx<.94&&score>0?'hit':'idle'});
    const scars=Math.floor(4*(1-b.hp/enemies[b.id].hp[b.phase]));
    for(let i=0;i<scars;i++){const x=-9+i*5,y=32+(i%2)*7;stroke(c,x,y,x+3,y+5,p[0],2);stroke(c,x+3,y+5,x,y+9,p[4])}
    }
@@ -89,5 +90,5 @@ export function arena(canvas,state,b,mode,done,score=b.cast?.score||0,onImpact){
   if(animated&&u>=1){finish();return}if(!reduced||animated)raf=requestAnimationFrame(frame);
  }
  function visibility(){prev=null;cancelAnimationFrame(raf);if(!document.hidden&&live)raf=requestAnimationFrame(frame)}
- document.addEventListener('visibilitychange',visibility);frame(performance.now());texturesReady.then(()=>{if(live&&canvas.isConnected&&reduced&&!animated){last=-Infinity;frame(performance.now())}});return {stop,finish};
+ document.addEventListener('visibilitychange',visibility);frame(performance.now());Promise.all([texturesReady,towerEnemiesReady]).then(()=>{if(live&&canvas.isConnected&&reduced&&!animated){last=-Infinity;frame(performance.now())}});return {stop,finish};
 }

@@ -1,3 +1,4 @@
+import {towerEnemy} from './tower-enemies.mjs';
 import {rect,poly,stroke,oval,gear,gem,sparkle,ease} from './pixel.mjs';
 import {ledge,island} from './scenery.mjs';
 export const titles={
@@ -175,16 +176,22 @@ function tower(c,s,h){
  h.pose=u?'attack':'idle';
  }else if(step===4){
  s.target=[174,88];
+ // The frost wraith guards the barrier; it vanishes with the existing ice-break spell.
+ if(hit<.98){c.save();c.globalAlpha=1-hit;towerEnemy(c,'wraith',failed?'attack':hit>0?'hit':'idle',174+hit*12,115,t);c.restore()}
  for(let i=0;i<7;i++){const x=151+i*7,ht=30+(i%3)*8,dy=hit*hit*(25+i*3);
  if(hit<.98){c.save();c.globalAlpha=1-hit;poly(c,'#447eaa',[[x,119-dy],[x+3,119-ht-dy],[x+9,119-dy]]);poly(c,ice,[[x+3,119-ht-dy],[x+5,119-8-dy],[x,119-dy]]);c.restore()}}
  h.x+=move*91;h.pose=move?'walk':u?'attack':'idle';
  }else{
- // Temporary procedural guardian silhouette, grounded on the floor.
+ // Uploaded enemy art with the original procedural silhouette as a loading/error fallback.
  s.target=[179,91];const x=179+hit*13;
  if(hit<.98){c.save();c.globalAlpha=1-hit;
- oval(c,x,117,17,3,'#101b2b');rect(c,x-12,85,24,24,dark);rect(c,x-9,87,18,20,'#526f85');
+ oval(c,x,117,17,3,'#101b2b');
+ const pose=failed?'attack':hit>0?'hit':'idle';
+ if(!towerEnemy(c,step===5?'sentinel':'cog',pose,x,118,t)){
+ rect(c,x-12,85,24,24,dark);rect(c,x-9,87,18,20,'#526f85');
  for(const side of [-1,1]){rect(c,x+side*13-4,87,8,20,'#354e64');rect(c,x+side*7-4,107,8,12,dark);rect(c,x+side*7-4,116,10,3,gold)}
- rect(c,x-9,73,18,13,dark);rect(c,x-7,75,14,9,'#66879b');rect(c,x-5,79,10,2,ice);gem(c,x,96,5,step===5?gold:ice,dark);c.restore()}
+ rect(c,x-9,73,18,13,dark);rect(c,x-7,75,14,9,'#66879b');rect(c,x-5,79,10,2,ice);gem(c,x,96,5,step===5?gold:ice,dark);}
+ c.restore()}
  h.x+=move*92;h.pose=move?'walk':u?'attack':'idle';
  }
  if(u>3/6.4&&u<.76){for(let i=0;i<8;i++){const a=i*Math.PI/4,r=hit*22;sparkle(c,s.target[0]+Math.cos(a)*r,s.target[1]+Math.sin(a)*r,ice)}}
