@@ -33,3 +33,27 @@ export function hatch(s,name){
  if(locked(s)||!s.rpg.eggs.includes(name))return false;
  s.rpg.eggs=s.rpg.eggs.filter(x=>x!==name);s.rpg.dragons[name]=0;return true;
 }
+
+export function awardLoot(s,completion,random=Math.random){
+ const r=s.rpg;
+ const eggs=species.filter(n=>!Object.hasOwn(r.dragons,n)&&!r.eggs.includes(n));
+ const pick=items=>items[Math.floor(random()*items.length)];
+ if(eggs.length&&(completion%balance.eggInterval===0||random()<.065)){
+  const name=pick(eggs);r.eggs.push(name);return {kind:'egg',name,rarity:'Rare'};
+ }
+ let roll=random()*100,rarity=0;
+ while(rarity<4&&roll>=balance.rarities[rarity])roll-=balance.rarities[rarity++];
+ const kind=pick(['costume','staff','book']);
+ const pool=names[kind].map((_,i)=>i).filter(i=>tier(kind,i)===rarity);
+ const missing=pool.filter(i=>!r.owned[kind].includes(i));
+ const id=pick(missing.length?missing:pool),duplicate=!missing.length;
+ if(duplicate)s.xp+=balance.duplicatePoints;else r.owned[kind].push(id);
+ return {kind,id,name:names[kind][id],rarity:['Common','Uncommon','Rare','Epic','Legendary'][rarity],duplicate};
+}
+export function settleDragon(s,receipt){
+ const name=s.dragon,previous=s.rpg.dragons[name];
+ const xp=100+(s.run.hardMode?25:0)+(['palace','crown'].includes(s.run.dungeon)?50:0);
+ s.rpg.dragons[name]+=xp;
+ receipt.dragon={name,xp,stage:stageOf(previous+xp),evolved:stageOf(previous)!==stageOf(previous+xp)};
+ receipt.loot=awardLoot(s,s.history.length);
+}

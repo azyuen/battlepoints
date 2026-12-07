@@ -1,5 +1,5 @@
 import {nursery,camp,face,paint} from './camp.mjs';
-import {stageOf,stages,thresholds,names,species,equip,hatch,locked} from './rpg.mjs';
+import {awardLoot,stageOf,stages,thresholds,names,species,equip,hatch,locked} from './rpg.mjs';
 import {battleView} from './combat-view.mjs';
 import {enemies} from './combat.mjs';
 import {allPlans} from './math.mjs';
@@ -146,7 +146,11 @@ function readyAnimation(){
  const reward=r.reviewId!==undefined?'Practice commission · no chest share':v.passed?v.xp+' XP · '+v.coins+' coins pending in chest':'No completion reward';
  $('.room').innerHTML='<div class="set-result '+(v.perfect?'gold':'')+'" role="status"><div class="kicker">'+(v.passed?'Pass':'Encounter failed')+'</div><h2>'+title+'</h2>'+runes(t)+'<p><b>'+v.score+'/'+t.seeds.length+' '+noun+' charged</b> · Required '+t.required+'/'+t.seeds.length+'</p><p>'+v.independent+' independent · '+v.hints+' hints · '+v.demos+' demonstrations</p><p>'+(v.perfect?'Independent bonus · '+v.multiplier*100+'%':'Perfect bonus forfeited')+'<br>'+reward+'</p>'+(v.passed&&r.reviewId===undefined?'<p class="sm">Journal · '+esc(baseRoom().clue)+'</p>':'')+button(v.passed?'Watch animation →':r.hardMode&&r.step?'Return to previous encounter →':'Retry with fresh questions →',v.passed?'watch':'retry-set','primary')+'</div>';
 }
-function collectTreasure(r){tally();if(claim(state)){save();go('atlas');popup('<div class="kicker">'+state.history.at(-1).rarity+' chest · '+state.history.at(-1).mastery+'</div><h2>'+ (dungeons[r.dungeon].title+' cleared')+'</h2>'+face(state.dragon)+'<p>+'+state.history.at(-1).reward.xp+' XP · '+state.history.at(-1).reward.coins+' coins · '+state.history.at(-1).reward.crystals+' crystals</p><p>'+esc(state.history.at(-1).item||state.inventory.at(-1))+' · '+esc(state.history.at(-1).ability||'')+' · '+(state.history.length===1?'Minute Wyrm egg':state.history.length===2?'Minute Wyrm hatched':'Dragon sanctuary strengthened')+'</p><p>Your companion is now a '+stage().toLowerCase()+'.</p>')}}
+function collectTreasure(r){
+ tally();if(!claim(state))return;save();go('atlas');
+ const h=state.history.at(-1),d=h.dragon,item=h.loot;
+ popup('<section class="reveal"><div class="kicker">'+dungeons[r.dungeon].title+' cleared</div><span class="chest-lid">🗝</span><h2>'+item.rarity+' · '+item.name+'</h2><p>'+(item.duplicate?'Duplicate converted to 15 Battle Points':item.kind==='egg'?'Hatch your egg in the sanctuary':'Added to your inventory')+'</p>'+face(d.name)+'<h3>'+(d.evolved?'Evolved into '+stages[d.stage]:d.name+' grows stronger')+'</h3><p>+'+d.xp+' dragon XP · +'+h.reward.xp+' Battle Points · +'+h.reward.coins+' coins</p></section>');
+}
 function transition(){const r=run();if(!r||!r.cleared||$('.game')?.classList.contains('animating'))return;$('.game').classList.add('animating');const q=current(),context=shotContext(state,r,q),last=r.step===7;
  $('.game').classList.toggle('victory',last);
  $('.room').innerHTML='<div class="kicker">'+esc(dungeons[r.dungeon].title)+'</div><h2 class="shot-caption">'+esc(context.title)+'</h2><p>'+esc(context.result)+'</p>'+button('Skip animation','skip');
@@ -177,6 +181,7 @@ document.addEventListener('click',e=>{
  if(a==='stage'){state.dragon=$('#dev-species').value;state.rpg.eggs=state.rpg.eggs.filter(n=>n!==state.dragon);state.rpg.dragons[state.dragon]=thresholds[$('#dev-stage').selectedIndex]}
  if(a==='xp')state.rpg.dragons[state.dragon]+=500;
  if(a==='gear')for(const k of ['book','costume','staff'])state.rpg.owned[k]=names[k].map((_,i)=>i);
+ if(a==='chest'){const loot=awardLoot(state,state.history.length+1);notify('Test chest · '+loot.name)}
  if(a==='migration'){const sample=structuredClone(state);sample.version=1;delete sample.rpg;validate(sample);notify('Legacy migration passed on a copy.')}
  save();render();if(old!==stage())revealDragon('Dragon evolution');return
  }

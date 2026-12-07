@@ -1,4 +1,4 @@
-import {inventory,validateInventory,species} from './rpg.mjs';
+import {inventory,validateInventory,species,settleDragon} from './rpg.mjs';
 import {validBattle} from './combat.mjs';
 import {relics} from './loot.mjs';
 import {dragons,skills} from './content.mjs';
@@ -31,6 +31,7 @@ export function claim(s){
  const item=rarity+' · '+relics[r.dungeon][0];
  s.history.at(-1).item=item; s.history.at(-1).ability=relics[r.dungeon][1];
  if(!s.inventory.includes(item))s.inventory.push(item);
+ if(Object.hasOwn(s.rpg.dragons,s.dragon))settleDragon(s,s.history.at(-1));
  s.run=null;return true;
 }
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
