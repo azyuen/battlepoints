@@ -51,7 +51,7 @@ function ring(c,x,y,p,col,max=160){if(p<=0||p>=1)return;c.save();c.globalAlpha=(
 function bolt(c,x,y,X,Y,t,col){c.save();c.lineJoin='bevel';let pts=[];for(let i=0;i<=12;i++){let f=i/12;pts.push([lerp(x,X,f),lerp(y,Y,f)+(i===0||i===12?0:(rand(i+Math.floor(t*18)*17)-.5)*22)])}for(let j=0;j<3;j++){c.beginPath();pts.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.strokeStyle=j===2?'#f2ffff':col;c.globalAlpha=j===0?.13:j===1?.55:1;c.lineWidth=[15,5,1.5][j];c.stroke()}c.restore()}
 
 const config={growth:3,element:0,gender:0,costume:0,staff:0,book:0};
-const elements=[['Ember','#49243a','#c35a35','#ffd18a'],['Frost','#29456d','#79b8d7','#e1faff'],['Terra','#354536','#829653','#d4e7a1']];
+const elements=[["Ember","#49243a","#c35a35","#ffd18a"],["Frost","#29456d","#79b8d7","#e1faff"],["Terra","#354536","#829653","#d4e7a1"],["Volt","#243b70","#d6a52e","#9ceaff"],["Umbra","#292039","#7645a3","#d48cff"],["Solara","#8b6b38","#e8c36c","#fff4c2"],["Axiom","#503a29","#c58c36","#ffda86"],["Abyss","#16465d","#269fba","#83f7ed"],["Astral","#30234e","#7565c9","#c4b7ff"],["Fae","#754c79","#e69bc9","#ffe0f8"],["Hydra","#392432","#a63840","#ff9959"]];
 const robes=[['Apprentice','#64534a','#b9a38b'],['Chronomancer','#253e68','#d7b778'],['Frostweaver','#5c829c','#d9f6ff'],['Flamekeeper','#803c39','#ffba76'],['Runekeeper','#365c4b','#a9d48b'],['Archmage','#513d73','#e4bf83']];
 const tiers=['Common','Uncommon','Rare','Epic','Legendary'];
 // Staff equipment: row-major 5×5 atlas, 96×128 cells, grip at (44,80).
@@ -177,15 +177,15 @@ oval(hx+13,hy+5,young?13:16,9,lit);rect(c,hx+20+(young?0:3),hy+1,3,2,edge);
 oval(hx+3,hy-3,young?8:6,young?10:7,edge);oval(hx+4,hy-3,young?5:4,young?7:5,'#ffce68');rect(c,hx+5,hy-6,3,4,edge);rect(c,hx+2,hy-8,3,3,'#fff');
 if(!young)line(c,hx-4,hy-11,hx+9,hy-8,shadow,3);else{rect(c,hx-7,hy+7,5,3,'#ef9a83');line(c,hx+12,hy+10,hx+19,hy+9,shadow,1)}
 if(charge>0)glow(c,hx+24,hy+5,15,'#ffab4d',charge*.7);c.restore()}
-const dragonAtlases=['ember','frost','terra'].map(name=>{const img=new Image();img.src='./'+name+'-atlas.png?v=20261207';return img});
+const dragonAtlases=['ember','frost','terra','volt','umbra','solara','axiom','abyss','astral','fae','hydra'].map(name=>{const img=new Image();img.src='./'+name+'-atlas.png?v=20261207';return img});
 const dragonSizes=[60,82,112,158,190];
 const dragonMouths=[[[161,106],[388-200,96],[582-400,90],[789-600,100],[986-800,116]],[[149,99],[390-200,89],[588-400,75],[781-600,88],[989-800,106]],[[153,101],[384-200,90],[579-400,89],[785-600,100],[987-800,116]]];
 function dragonTextureReady(){const img=dragonAtlases[config.element];return !!(img&&img.complete&&img.naturalWidth===1000&&img.naturalHeight===200)}
-function dragonMouthOffset(sz){const p=dragonMouths[config.element][config.growth-1];return [(p[0]/200-.5)*sz,(p[1]/200-.5)*sz]}
+function dragonMouthOffset(sz){const p=dragonMouths[config.element]?.[config.growth-1]||[170,110];return [(p[0]/200-.5)*sz,(p[1]/200-.5)*sz]}
 function texturedDragon(c,x,y,t,charge){if(!dragonTextureReady())return false;const n=config.growth,k=config.element,sz=dragonSizes[n-1],sway=reduced?0:Math.sin(t*16)*charge*3,col=elements[k][3];c.save();c.translate(x+sway,y);c.imageSmoothingEnabled=false;if(!reduced)c.scale(1+Math.sin(t*2.5)*.009,1+Math.sin(t*2.5)*.012);if(charge>0)glow(c,0,0,sz*.7,col,charge*.6);c.drawImage(dragonAtlases[k],(n-1)*200,0,200,200,-sz/2,-sz/2,sz,sz);
 if(n>=4&&!reduced){for(let j=0;j<n*2;j++){let f=(t*.7+j/(n*2))%1,px=-sz*.3+Math.sin(j*7+t)*sz*.35,py=sz*.3-f*sz;c.globalAlpha=1-f;if(k===0){rect(c,px,py,2,2,'#ffb34d')}else if(k===1){line(c,px-2,py,px+2,py,col,1);line(c,px,py-2,px,py+2,col,1)}else{poly(c,[[px-2,py],[px,py-3],[px+3,py],[px,py+2]],col)}}}
 c.restore();return true;}
-function ally(c,x,y,t,charge=0){if(texturedDragon(c,x,y,t,charge))return;if(config.element===0){if(config.growth<=2)emberBaby(c,x,y,t,charge);else emberDrake(c,x,y,t,charge);return;}
+function ally(c,x,y,t,charge=0){if(texturedDragon(c,x,y,t,charge))return;if(config.element>=3){c.save();c.translate(x,y);glow(c,0,0,25,elements[config.element][3],.5);txt(c,'Atlas pending',0,0,9,elements[config.element][3]);c.restore();return;}if(config.element===0){if(config.growth<=2)emberBaby(c,x,y,t,charge);else emberDrake(c,x,y,t,charge);return;}
 const n=config.growth,k=config.element,e=elements[k],dark=config.element===0&&config.growth>=3?'#272435':e[1],mid=config.element===0&&config.growth>=4?'#633a3c':e[2],light=e[3],outline='#141c29',g=(n-1)/4,baby=n===1,terra=k===2,frost=k===1;
 const scale=[.77,.91,1.04,1.08,1.12][n-1], flap=Math.sin(t*(baby?9:terra?3.5:5.5))*(baby?7:13), bob=Math.sin(t*(terra?2.5:4))* (baby?5:3);
 c.save();c.translate(Math.round(x),Math.round(y+bob));c.scale(scale,scale);
