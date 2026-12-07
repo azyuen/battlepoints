@@ -1,5 +1,6 @@
 import {rect,poly,stroke,oval,gem,gear} from './pixel.mjs';
 import {paintTide,tideAtmosphere} from './tide-art.mjs';
+import {paintFoundry,foundryAtmosphere} from './foundry-art.mjs';
 
 const width=512,height=144;
 const TAU=Math.PI*2;
@@ -40,33 +41,7 @@ function facing(c,x,y,w,h,light,dark){
  rect(c,x,y,w,h,metal);
 }
 function observatory(c,m,p){paintTide(c,m)}
-function foundry(c,m,p){
- gradient(c,0,height,'#291d30','#ce7652');ridge(c,77,7,'#4a3040');
- for(let x=14;x<width;x+=64){
-  rect(c,x,28+x%19,11,66,'#563740');rect(c,x-2,26+x%19,15,3,'#976653');
-  poly(c,'#372a37',[[x-13,83],[x+12,65],[x+12,75],[x+42,59],[x+42,97],[x-13,97]]);
-  for(let j=0;j<4;j++)rect(c,x+j*7,84,4,4,'#d49668');
- }
- for(let x=25;x<width;x+=128){
-  rect(m,x-16,19,8,93,'#332836');rect(m,x-15,19,2,93,'#956751');
-  rect(m,x-20,22,105,5,'#65434a');rect(m,x-20,22,105,1,p[5]);
-  for(let j=0;j<6;j++)stroke(m,x-17+j*16,35,x-2+j*16,26,'#5c4047',2);
-  rect(m,x+11,56,48,51,'#4d3038');arch(m,x+35,78,17,p);
-  gradientFurnace(m,x+35,78,p);
-  for(let j=0;j<5;j++){rect(m,x+9,60+j*8,6,2,'#ac7459');rect(m,x+56,60+j*8,5,2,'#89634f')}
-  facing(m,x-18,22,7,87,'#bd8766','#573f44');
-  for(let yy=29;yy<107;yy+=13){rect(m,x-20,yy,11,3,'#69484b');rect(m,x-19,yy,2,1,'#e5bd89')}
-  for(let j=0;j<4;j++){const xx=x+19+j*10;rect(m,xx,58,6,1,'#cd8e61');rect(m,xx,103,6,1,'#87594d')}
-  stroke(m,x+71,30,x+71,69,'#ad795e');stroke(m,x+74,30,x+74,67,'#62404a');
-  ellipse(m,x+72,70,3,4,'#d49b70');
-  for(let j=0;j<5;j++)rect(m,x+22+j*6,77,2,23,'#452d37');
- }
-}
-function gradientFurnace(c,x,y,p){
- const glow=c.createRadialGradient(x,y+13,1,x,y+13,18);
- glow.addColorStop(0,'#fff1a1');glow.addColorStop(.55,p[5]);glow.addColorStop(1,'#823f3c');
- oval(c,x,y+9,15,17,glow);
-}
+function foundry(c,m,p){paintFoundry(c,m)}
 function citadel(c,m,p){
  gradient(c,0,height,'#153c4e','#216260');
  for(let x=-40;x<width;x+=64)poly(c,'#26545c',[[x,0],[x+18,0],[x+84,101],[x+57,98]]);
@@ -177,10 +152,7 @@ export function chronosiaHall(c,id,p,pan,t){
    stroke(c,x,48,x+Math.sin(t*.10+2)*10,48-Math.cos(t*.10+2)*10,p[4],2);
   }
  }else if(id==='foundry'){
-  for(let x=60-near;x<273;x+=128){
-   gear(c,x-27,36,9,t*.6,p[3],p[0]);gear(c,x-12,39,6,-t*.9,p[5],p[0]);
-   for(let i=0;i<9;i++){const age=(t*.4+i*.37)%1;rect(c,x+Math.sin(age*6+i)*7,88-age*28,1,2,p[5])}
-  }
+  foundryAtmosphere(c,t,far,near);
  }else if(id==='citadel'){
   for(let i=0;i<15;i++){const y=99-(i*17+t*(3+i%4))%95;ellipse(c,(i*37+Math.sin(t+i)*3+256-near)%256,y,1+i%2,2,p[3])}
  }else if(id==='skybridge'){
