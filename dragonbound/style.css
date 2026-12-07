@@ -248,3 +248,6 @@ body:not(.playing) main:has(.tab-caption){padding-top:14px}
 /* Keep branding below the translucent iOS top edge without moving the entire menu excessively. */
 body:not(.playing)>header{padding-top:calc(env(safe-area-inset-top,0px) + 22px)}
 @media(display-mode:standalone){body:not(.playing)>header{padding-top:calc(env(safe-area-inset-top,0px) + 22px)}}
+
+/* Slight dungeon safe-area adjustment. */
+.playing .game{padding-top:calc(max(8px,env(safe-area-inset-top,0px)) + 2px)}
