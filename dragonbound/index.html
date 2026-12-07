@@ -14,6 +14,7 @@
  }catch{}
  }
  const suffix=current.startsWith('__')?'':'?v='+current;
+ const build=document.createElement('small');build.textContent=' · Build '+current.slice(0,7);document.querySelector('footer span')?.append(build);
  const modules=['dragon-cuts.mjs','camp.mjs','rpg.mjs','catalogue.mjs','effects.mjs','combat.mjs','combat-view.mjs','combat-art.mjs','instruments.mjs','spells.mjs','mastery.mjs','encounters.mjs','frost-art.mjs','fractions.mjs','adaptive.mjs', 'app.mjs', 'art.mjs', 'bosses.mjs', 'choreography.mjs', 'cinema.mjs', 'clock.mjs', 'companion.mjs', 'content.mjs', 'dungeons.mjs', 'guardian-art.mjs', 'loot.mjs', 'math.mjs', 'observatory.mjs', 'pixel.mjs', 'practice.mjs', 'reasoning.mjs', 'scenery.mjs', 'solution-art.mjs', 'state.mjs'];
  const imports=Object.fromEntries(modules.map(name=>['./'+name,'./'+name+suffix]));
  const map=document.createElement('script');map.type='importmap';map.textContent=JSON.stringify({imports});document.head.append(map);
@@ -23,7 +24,10 @@
  addEventListener('DOMContentLoaded',boot,{once:true});
  if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker;
- sw.register('../service-worker.js').then(reg=>{
+ let reloading=false;
+ const hadController=!!sw.controller;
+ sw.addEventListener('controllerchange',()=>{if(hadController&&!reloading){reloading=true;location.reload();}});
+ sw.register('../service-worker.js',{updateViaCache:'none'}).then(reg=>{
   function offer(){
    if(!reg.waiting||!sw.controller||document.getElementById('update-game'))return;
    const button=document.createElement('button');button.id='update-game';button.textContent='Game update · Reload';
@@ -31,7 +35,7 @@
    document.body.append(button);
   }
   reg.addEventListener('updatefound',()=>{const next=reg.installing;next?.addEventListener('statechange',offer)});
-  addEventListener('focus',()=>reg.update().catch(()=>{}));offer();
+  addEventListener('focus',()=>reg.update().catch(()=>{}));reg.update().catch(()=>{});offer();
  }).catch(()=>{});
  }
 
