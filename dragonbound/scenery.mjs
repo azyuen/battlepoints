@@ -1,3 +1,4 @@
+import {drawPaintedHall,paintedHallActive} from './hall-backdrops.mjs';
 import {hasHall,chronosiaHall} from './chronosia-art.mjs';
 import {tideFloor} from './tide-art.mjs';
 import {foundryFloor} from './foundry-art.mjs';
@@ -108,6 +109,7 @@ function towerHall(c,pan,t){
 }
 
 export function landscape(c,id,pan,t){
+ if(drawPaintedHall(c,id,pan))return;
  if(id==='tower'){towerHall(c,pan,t);return}
  if(hasHall(id)){chronosiaHall(c,id,palettes[id],pan,t);return}
  const p=palettes[id],s=layers(id);
@@ -118,6 +120,7 @@ export function landscape(c,id,pan,t){
  }
 }
 export function ledge(c,x,y,w,p,id){
+ if(paintedHallActive(id))return;
  if(id==='observatory'){tideFloor(c,x,y,w);return}
  if(id==='foundry'){foundryFloor(c,x,y,w);return}
  if(id==='skybridge'){island(c,x+w/2,y,w/2,p);return}

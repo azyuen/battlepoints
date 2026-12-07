@@ -16,6 +16,7 @@ const assets=[
   "./dragonbound/choreography.mjs",
   "./dragonbound/cinema.mjs",
   "./dragonbound/chronosia-art.mjs",
+  "./dragonbound/hall-backdrops.mjs",
   "./dragonbound/vendor/phaser.min.js",
   "./dragonbound/clock.mjs",
   "./dragonbound/combat-art.mjs",
@@ -70,8 +71,9 @@ const assets=[
   "./phaser-demo/volt-atlas.png",
   "./phaser-demo/wizard-atlas.png"
 ];
+const optionalArt=['./dragonbound/tide-observatory-enemies.png',...['tower','tide','foundry'].flatMap(k=>[1,2,3].map(n=>'./dragonbound/assets/'+k+'-hall-'+n+'.webp'))];
 self.addEventListener('install',event=>{
- event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))).then(async()=>{try{const cache=await caches.open(cacheName);await cache.add(new Request('./dragonbound/tide-observatory-enemies.png',{cache:'reload'}))}catch{}return self.skipWaiting()}));
+ event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))).then(async()=>{const cache=await caches.open(cacheName);await Promise.allSettled(optionalArt.map(path=>cache.add(new Request(path,{cache:'reload'}))))return self.skipWaiting()}));
 });
 self.addEventListener('activate',event=>{
  event.waitUntil((async()=>{
@@ -83,12 +85,13 @@ self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);
  if(req.method!=='GET'||url.origin!==location.origin||!url.href.startsWith(self.registration.scope))return;
  const path='./'+url.pathname.slice(new URL(self.registration.scope).pathname.length);
- if(!assets.includes(path)&&path!=='./dragonbound/tide-observatory-enemies.png')return;
+ if(!assets.includes(path)&&!optionalArt.includes(path))return;
  event.respondWith((async()=>{
   const cache=await caches.open(cacheName);
   if(req.mode==='navigate'||path.endsWith('/version.json')){try{const fresh=await fetch(req,{cache:'no-store'});if(fresh.ok)return fresh;}catch{}}
   if(url.searchParams.has('v') && !cacheName.endsWith(url.searchParams.get('v'))){return fetch(req,{cache:'no-store'});}
-  return await cache.match(req,{ignoreSearch:true})||fetch(req);
+  const cached=await cache.match(req,{ignoreSearch:true});if(cached)return cached;
+  const response=await fetch(req);if(response.ok&&optionalArt.includes(path))await cache.put(req,response.clone());return response;
  })());
 });
 

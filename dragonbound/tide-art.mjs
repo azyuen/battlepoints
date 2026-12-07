@@ -1,6 +1,7 @@
 // Tide Observatory: a sealed, submerged lunar research station.
 // Raster artwork at the existing 256px world resolution. Static planes are
 // composited by the Chronosia Phaser renderer; moving details stay in world space.
+import {paintedHallActive} from './hall-backdrops.mjs';
 import {rect,poly,oval,stroke,gem,sparkle,ease} from './pixel.mjs';
 const navy='#092438',deep='#103b50',teal='#237c86',aqua='#8bf4e7',gold='#d8ad69',bronze='#765b48',pink='#d17fa5',TAU=Math.PI*2;
 const mod=(x,n)=>((x%n)+n)%n;
@@ -63,6 +64,7 @@ export function tideAtmosphere(c,t,far,near){
  c.restore();
 }
 export function tideFloor(c,x,y,w,t=0){
+ if(paintedHallActive('observatory'))return;
  rect(c,x,y,w,30,navy);rect(c,x,y,w,4,'#438b8c');rect(c,x,y,w,1,aqua);rect(c,x,y+4,w,2,bronze);
  for(let i=0;i<w;i+=24){const xx=x+i;rect(c,xx+2,y+7,20,5,'#23525d');rect(c,xx+3,y+7,18,1,'#54878b');rect(c,xx+10,y+1,2,2,gold)}
  for(let i=0;i<w;i+=41){const xx=x+i+8;rect(c,xx,y+13,18,15,'#0c4054');rect(c,xx+2,y+13,14,1,'#479a9f');

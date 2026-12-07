@@ -1,3 +1,4 @@
+import {backdropsReady} from './hall-backdrops.mjs';
 import {towerEnemiesReady} from './tower-enemies.mjs';
 import {party,texturesReady} from './effects.mjs';
 import {loadout} from './rpg.mjs';
@@ -57,7 +58,7 @@ export function arena(canvas,state,b,mode,done,score=b.cast?.score||0,onImpact){
   const u=animated?Math.min(1,elapsed/duration):0;
   if(elapsed-last>=45||u===1){
    last=elapsed;const t=reduced?0:elapsed/1000,fx=reduced?.63:u,counter=mode==='counter',attack=['cast','counter','preview'].includes(mode);
-   c.setTransform(3,0,0,3,0,0);c.imageSmoothingEnabled=false;rect(c,0,0,256,126,p[0]);landscape(c,b.id,frostDungeons[b.id]||b.id==='tower'?0:343,b.id==='tower'&&mode==='cast'&&score===5&&fx>.35&&fx<.65?.35:t);
+   c.setTransform(3,0,0,3,0,0);c.imageSmoothingEnabled=false;rect(c,0,0,256,126,p[0]);landscape(c,b.id,b.id==='tower'?469:frostDungeons[b.id]?0:343,b.id==='tower'&&mode==='cast'&&score===5&&fx>.35&&fx<.65?.35:t);
    if(b.id==='observatory')tideFloor(c,-20,119,300,t);
    if(b.id==='foundry')foundryFloor(c,-20,119,300,t);
    if(b.id==='palace'&&b.phase>0){
@@ -94,5 +95,5 @@ export function arena(canvas,state,b,mode,done,score=b.cast?.score||0,onImpact){
   if(animated&&u>=1){finish();return}if(!reduced||animated)raf=requestAnimationFrame(frame);
  }
  function visibility(){prev=null;cancelAnimationFrame(raf);if(!document.hidden&&live)raf=requestAnimationFrame(frame)}
- document.addEventListener('visibilitychange',visibility);frame(performance.now());Promise.all([texturesReady,towerEnemiesReady]).then(()=>{if(live&&canvas.isConnected&&reduced&&!animated){last=-Infinity;frame(performance.now())}});return {stop,finish};
+ document.addEventListener('visibilitychange',visibility);frame(performance.now());Promise.all([texturesReady,towerEnemiesReady,backdropsReady]).then(()=>{if(live&&canvas.isConnected&&reduced&&!animated){last=-Infinity;frame(performance.now())}});return {stop,finish};
 }
