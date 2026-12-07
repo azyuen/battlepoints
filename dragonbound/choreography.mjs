@@ -1,16 +1,17 @@
 import {towerEnemy} from './tower-enemies.mjs';
 import {tideEncounter} from './tide-art.mjs';
+import {foundryEncounter} from './foundry-art.mjs';
 import {rect,poly,stroke,oval,gear,gem,sparkle,ease} from './pixel.mjs';
 import {ledge,island} from './scenery.mjs';
 export const titles={
  tower:['Unseal the clockwork gate','Restore the ice crossing','Defeat the clockwork guardian','Activate the bell lift','Shatter the frozen barrier','Defeat the sentinel','Open the inner sanctum'],
  observatory:['Unlock the lunar iris','Activate the current bridge','Defeat the abyssal jellyfish','Raise the lunar lift','Defeat the moonfin wraith','Defeat the coral sentinel','Recover the moon pearl'],
- foundry:['Unseal the furnace','Ride the conveyor','Evade the drop hammer','Unseal the casting mould','Engage the pistons','Temper the crossing','Recover the forge core'],
+ foundry:['Calibrate the furnace valve','Start the conveyor','Defeat the slag mite','Activate the casting press','Defeat the rivet drone','Defeat the forge automaton','Release the forge core'],
  citadel:['Raise the inscribed seal','Raise the causeway','Pass the waking idol','Dive into the archive','Restore the mosaic','Raise the fallen columns','Open the drowned vault'],
  skybridge:['Wake the wind bridge','Leap between isles','Evade the storm lances','Dive for the wind pearl','Charge the storm spires','Glide the air lanes','Land at the eyrie'],
  palace:['Part the time mirror','Cross yesterday’s stair','Dodge a temporal echo','Open the mirror gate','Rebuild the astral engine','Reverse the falling bridge','Free the crystal from stasis']
 };
-export const setbacks={lake:'The floe drifts away.',orchard:'The frozen branches hold.',mirror:'The beam misses its lens.',crown:'The beacon stays dark.',grotto:'The prism seam stays sealed.',glacier:'The floe drifts out of reach.',tower:'The escapement catches.',observatory:'The sluice turns the current back.',foundry:'The press jams.',citadel:'The stones sink beneath the surface.',skybridge:'A crosswind drives you back.',palace:'Time pulls you back to the threshold.'};
+export const setbacks={lake:'The floe drifts away.',orchard:'The frozen branches hold.',mirror:'The beam misses its lens.',crown:'The beacon stays dark.',grotto:'The prism seam stays sealed.',glacier:'The floe drifts out of reach.',tower:'The escapement catches.',observatory:'The sluice turns the current back.',foundry:'The foundry mechanism stalls.',citadel:'The stones sink beneath the surface.',skybridge:'A crosswind drives you back.',palace:'Time pulls you back to the threshold.'};
 const arc=u=>Math.sin(Math.PI*u);
 function breath(c,x,y,X,Y,p,t,power){
  for(let i=0;i<17;i++){const u=i/16;oval(c,x+(X-x)*u,y+(Y-y)*u+Math.sin(t*8+i)*u*2,1+u*(2+power*.35),1+u*2,i%3?p[5]:p[4])}
@@ -313,8 +314,9 @@ function relicSeal(c,s,h){
 const directors={tower,observatory,foundry,citadel,skybridge,palace};
 export function encounter(c,s){
  const h={x:68,y:118,pose:'idle'};const mechanism=mechanisms[s.id];
- if(s.id!=='observatory')entry(c,s);
+ if(s.id!=='observatory'&&s.id!=='foundry')entry(c,s);
  if(s.id==='observatory'){tideEncounter(c,s,h);if(!s.party)spellPuffs(c,s.u,s.p,...s.target)}
+ else if(s.id==='foundry'){foundryEncounter(c,s,h);if(!s.party)spellPuffs(c,s.u,s.p,...s.target)}
  else if(s.id==='tower')tower(c,s,h);
  else if(entrances[s.id]&&s.step===0)castAtEntrance(c,s,h);
  else if(s.step===6)relicSeal(c,s,h);
