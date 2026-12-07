@@ -1,4 +1,5 @@
 import {rect,poly,stroke,oval,gem,gear} from './pixel.mjs';
+import {paintTide,tideAtmosphere} from './tide-art.mjs';
 
 const width=512,height=144;
 const TAU=Math.PI*2;
@@ -38,24 +39,7 @@ function facing(c,x,y,w,h,light,dark){
  metal.addColorStop(0,dark);metal.addColorStop(.22,light);metal.addColorStop(.45,dark);metal.addColorStop(1,'#202331');
  rect(c,x,y,w,h,metal);
 }
-function observatory(c,m,p){
- gradient(c,0,height,'#0a1230','#655784');
- for(let i=0;i<112;i++)rect(c,(i*83)%width,(i*i*13)%78,1+i%2,1,p[3+i%2]);
- oval(c,80,27,14,14,'#c7daef');oval(c,75,23,12,12,'#14233e');
- ridge(c,76,6,'#26334e');gradient(c,88,56,'#364d75','#17283c');
- for(let x=35;x<width;x+=128){
-  const y=60;
-  oval(m,x,y,29,23,'#334a69');rect(m,x-30,y,60,36,'#222e4a');
-  for(let i=-2;i<=2;i++)stroke(m,x,y-23,x+i*12,y,'#7895ab');
-  rect(m,x-31,y,62,3,'#c0a576');
-  for(let i=-2;i<=2;i++){rect(m,x+i*10-2,y+8,5,15,'#101d38');rect(m,x+i*10-1,y+9,2,9,'#96bed2')}
-  for(let j=-2;j<=2;j++){const xx=x+j*11;facing(m,xx,y+3,3,29,'#6f859a','#34425c');rect(m,xx-1,y+30,5,2,'#a5a5a1')}
-  for(let j=0;j<5;j++)rect(m,x-26+j*11,y+35,9,2,'#59687d');
-  lantern(m,x+22,y+18,'#edbd7a');
-  stroke(m,x+48,78,x+48,97,p[3],3);ellipse(m,x+48,68,14,14,p[5]);
-  ellipse(m,x+48,68,17,5,p[3],-.5);gem(m,x+48,68,3,p[4],p[2]);
- }
-}
+function observatory(c,m,p){paintTide(c,m)}
 function foundry(c,m,p){
  gradient(c,0,height,'#291d30','#ce7652');ridge(c,77,7,'#4a3040');
  for(let x=14;x<width;x+=64){
@@ -187,7 +171,7 @@ function drawPlanes(c,id,sheets,offsets){
 export function chronosiaHall(c,id,p,pan,t){
  const far=Math.round(pan*.26)%240,near=Math.round(pan*.55)%240;
  drawPlanes(c,id,mural(id,p),[far,near]);
- if(id==='palace'){
+ if(id==='observatory'){tideAtmosphere(c,t,far,near)}else if(id==='palace'){
   for(let x=43-near;x<286;x+=128){
    stroke(c,x,48,x+Math.sin(t*.5)*16,48-Math.cos(t*.5)*16,p[5]);
    stroke(c,x,48,x+Math.sin(t*.10+2)*10,48-Math.cos(t*.10+2)*10,p[4],2);

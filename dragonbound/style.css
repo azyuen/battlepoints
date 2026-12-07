@@ -253,7 +253,7 @@ body:not(.playing)>header{padding-top:calc(env(safe-area-inset-top,0px) + 22px)}
 .playing .game{padding-top:calc(max(8px,env(safe-area-inset-top,0px)) + 2px)}
 
 @media(orientation:portrait){
- .theme-observatory{--room-light:#293251;--room-dark:#141c33;--room-edge:#555f89}
+ .theme-observatory{--room-light:#164454;--room-dark:#0b2839;--room-edge:#3c818b}
  .theme-foundry{--room-light:#432e32;--room-dark:#251c25;--room-edge:#875948}
  .theme-citadel{--room-light:#24454a;--room-dark:#122d34;--room-edge:#517f7c}
  .theme-skybridge{--room-light:#41445b;--room-dark:#25293c;--room-edge:#757b93}

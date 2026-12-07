@@ -1,9 +1,10 @@
 import {towerEnemy} from './tower-enemies.mjs';
+import {tideEncounter} from './tide-art.mjs';
 import {rect,poly,stroke,oval,gear,gem,sparkle,ease} from './pixel.mjs';
 import {ledge,island} from './scenery.mjs';
 export const titles={
  tower:['Unseal the clockwork gate','Restore the ice crossing','Defeat the clockwork guardian','Activate the bell lift','Shatter the frozen barrier','Defeat the sentinel','Open the inner sanctum'],
- observatory:['Lift the lunar sluice','Cross the spillway','Deflect the lunar surge','Explore the flooded dome','Light the star chart','Catch the night current','Recover the moonstone'],
+ observatory:['Unlock the lunar iris','Activate the current bridge','Defeat the abyssal jellyfish','Raise the lunar lift','Defeat the moonfin wraith','Defeat the coral sentinel','Recover the moon pearl'],
  foundry:['Unseal the furnace','Ride the conveyor','Evade the drop hammer','Unseal the casting mould','Engage the pistons','Temper the crossing','Recover the forge core'],
  citadel:['Raise the inscribed seal','Raise the causeway','Pass the waking idol','Dive into the archive','Restore the mosaic','Raise the fallen columns','Open the drowned vault'],
  skybridge:['Wake the wind bridge','Leap between isles','Evade the storm lances','Dive for the wind pearl','Charge the storm spires','Glide the air lanes','Land at the eyrie'],
@@ -311,8 +312,10 @@ function relicSeal(c,s,h){
 }
 const directors={tower,observatory,foundry,citadel,skybridge,palace};
 export function encounter(c,s){
- entry(c,s);const h={x:68,y:118,pose:'idle'};const mechanism=mechanisms[s.id];
- if(s.id==='tower')tower(c,s,h);
+ const h={x:68,y:118,pose:'idle'};const mechanism=mechanisms[s.id];
+ if(s.id!=='observatory')entry(c,s);
+ if(s.id==='observatory'){tideEncounter(c,s,h);if(!s.party)spellPuffs(c,s.u,s.p,...s.target)}
+ else if(s.id==='tower')tower(c,s,h);
  else if(entrances[s.id]&&s.step===0)castAtEntrance(c,s,h);
  else if(s.step===6)relicSeal(c,s,h);
  else if(mechanism&&s.step===mechanism[0]){
