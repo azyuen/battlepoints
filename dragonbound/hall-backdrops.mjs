@@ -19,8 +19,11 @@ export function hallFrame(id,pan,w=2048,h=683){
  const s=spec[id];if(!s)return null;
  const step=Math.max(0,Math.min(7,Math.round(pan/s.stride)));
  const index=step<3?0:step<6?1:2;
+ // Lower the painted floor edge four world pixels without moving the gameplay
+ // anchors. Keep the original horizontal crop so doors remain on the wall bays.
  const floor=s.floors[index]*h/683,scale=119/floor,sw=Math.min(w,256/scale);
- return {step,index,sx:Math.max(0,w-sw)*s.offsets[step],sw,sh:Math.min(h,144/scale),height:Math.min(144,h*scale)};
+ const floorY=123,verticalScale=floorY/floor;
+ return {step,index,sx:Math.max(0,w-sw)*s.offsets[step],sw,sh:144/verticalScale,height:144,floorY};
 }
 export function drawPaintedHall(c,id,pan){
  active[id]=false;

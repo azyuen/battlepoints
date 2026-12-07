@@ -1,4 +1,4 @@
-import {backdropsReady} from './hall-backdrops.mjs';
+import {backdropsReady,paintedHallActive} from './hall-backdrops.mjs';
 import {towerEnemiesReady} from './tower-enemies.mjs';
 import {hasHall} from './chronosia-art.mjs';
 import {party,texturesReady} from './effects.mjs';
@@ -48,7 +48,7 @@ function draw(canvas,s,mode,u,t){
  }
  motes(c,s.id,t,s.level);
  // Foreground framing with gem clusters; leaves both performers in the middle plane.
- for(const [x,y,size] of [[2,136,12],[9,139,8],[249,139,10],[256,136,15]])gem(c,x,y,size,p[2],p[0]);
+ if(!paintedHallActive(s.id))for(const [x,y,size] of [[2,136,12],[9,139,8],[249,139,10],[256,136,15]])gem(c,x,y,size,p[2],p[0]);
  if(fade>0){c.save();c.globalAlpha=fade;rect(c,0,-2,256,144,'#081322');c.restore()}
  c.restore();
 }

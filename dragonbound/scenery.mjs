@@ -138,6 +138,9 @@ export function ledge(c,x,y,w,p,id){
  rect(c,x,y,w,3,p[3]);rect(c,x+1,y,w-2,1,p[4]);for(let i=4;i<w;i+=13)rect(c,x+i,y+1,2,2,p[2]);
 }
 export function motes(c,id,t,level){
+ // Painted backgrounds already include atmospheric detail; keep procedural
+ // particles off their stonework and floor. Other dungeons retain their motes.
+ if(paintedHallActive(id))return;
  const p=palettes[id];for(let i=0;i<10+level*2;i++){
  const x=(i*67+t*(id==='skybridge'?11:2))%256,y=((i*31+t*(id==='tower'?5:-4))%125+125)%125;
  rect(c,x,y,i%4===0?2:1,1,p[i%4===0?4:3]);
