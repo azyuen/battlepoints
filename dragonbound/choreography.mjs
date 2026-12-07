@@ -144,7 +144,16 @@ function tower(c,s,h){
  const {p,t,step,failed}=s,u=failed?0:s.u;
  const hit=ease(u,3/6.4,.76),move=ease(u,.76,.8);
  const gold='#c8a36a',ice='#a8e8f5',dark='#14283d';
- if(step===0||step===6){s.target=[171,91];clockworkGate(c,{...s,u},h);return}
+ if(step===0){s.target=[171,86];clockworkGate(c,{...s,u},h);return}
+ if(step===6){
+ s.target=[177,79];const x=177,y=79;
+ for(const side of [-1,1]){const xx=x+side*31;rect(c,xx-5,35,10,84,'#263e58');rect(c,xx-4,35,2,84,'#7999b0');gem(c,xx,39,5,gold,dark)}
+ c.save();c.globalAlpha=1-hit;oval(c,x,y,29,37,'#193c58');c.beginPath();c.ellipse(x,y,27,35,0,0,Math.PI*2);c.strokeStyle=gold;c.lineWidth=2;c.stroke();
+ for(let i=0;i<8;i++){const a=i*Math.PI/4+hit*2;const xx=x+Math.cos(a)*23,yy=y+Math.sin(a)*29;gem(c,xx,yy,3,ice,gold);stroke(c,xx,yy,x,y,'#487c9c',1)}
+ gem(c,x,y,10,ice,gold);c.restore();
+ if(hit>0&&hit<1)for(let i=0;i<12;i++)sparkle(c,x+Math.cos(i*2.4)*hit*42,y+Math.sin(i*2.4)*hit*40,ice);
+ h.pose=u?'attack':'idle';return;
+ }
  if(step===1){
  s.target=[132,110];
  for(let i=0;i<6;i++){const k=ease(hit,i*.08,.55+i*.08),x=99+i*11,y=142-23*k;
@@ -152,13 +161,18 @@ function tower(c,s,h){
  if(k>0&&k<1)sparkle(c,x+5,y-3,ice)}
  h.x+=move*96;h.pose=move?'walk':u?'attack':'idle';
  }else if(step===3){
- s.target=[179,55];const y=119-29*hit;
- rect(c,146,21,66,7,dark);rect(c,146,21,66,2,gold);
- for(const x of [151,204]){rect(c,x,28,3,91,'#30485c');chain(c,x+5,29,y,p)}
+ s.target=[179,55];const y=119-42*hit;
+ // A suspended counterweighted barrier blocks the corridor until raised.
+ for(const x of [142,212]){rect(c,x-5,15,10,104,'#263e58');rect(c,x-4,15,2,104,'#7799ad');rect(c,x-7,15,14,5,gold)}
+ rect(c,139,17,78,9,dark);rect(c,139,17,78,2,gold);
  gear(c,179,43,12,hit*4,gold,dark);gear(c,195,57,7,-hit*6,'#7799ad',dark);
  gem(c,179,55,4,hit?ice:gold,dark);
- rect(c,150,y,58,7,dark);rect(c,150,y,58,2,ice);
- h.x+=move*83;h.y-=move*29;h.pose=move?'walk':u?'attack':'idle';
+ for(const x of [151,204])chain(c,x,27,y-37,p);
+ c.save();c.beginPath();c.rect(147,26,60,93);c.clip();
+ for(let i=0;i<7;i++){const x=149+i*8;rect(c,x,y-39,5,39,'#354e64');rect(c,x,y-39,1,39,'#a2bdcd');poly(c,gold,[[x,y],[x+5,y],[x+2,y+4]])}
+ for(const yy of [y-36,y-12]){rect(c,148,yy,57,5,dark);rect(c,148,yy,57,1,gold)}
+ c.restore();
+ h.pose=u?'attack':'idle';
  }else if(step===4){
  s.target=[174,88];
  for(let i=0;i<7;i++){const x=151+i*7,ht=30+(i%3)*8,dy=hit*hit*(25+i*3);
