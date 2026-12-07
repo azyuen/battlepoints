@@ -105,7 +105,7 @@ function castAtEntrance(c,s,h){
 const mechanisms={observatory:[4,160,59],foundry:[3,151,61],citadel:[4,159,67],skybridge:[5,166,115],palace:[3,119,87]};
 
 function clockworkGate(c,s,h){
- const {p,u,failed}=s, open=failed?0:ease(u,.49,.84);
+ const {p,u,failed}=s, open=failed?0:ease(u,3/6.4,.78);
  // Pointed portal framed by masonry piers, with no rectangular overlay.
  const x=171,base=119, gold='#d4ad70', shadow='#101e31';
  const arch=(w,top)=>{c.beginPath();c.moveTo(x-w,base);c.lineTo(x-w,67);c.quadraticCurveTo(x-w,43,x,top);c.quadraticCurveTo(x+w,43,x+w,67);c.lineTo(x+w,base);c.closePath()};
@@ -142,7 +142,7 @@ function clockworkGate(c,s,h){
 }
 function tower(c,s,h){
  const {p,t,step,failed}=s,u=failed?0:s.u;
- const hit=ease(u,.28,.48),move=ease(u,.72,1);
+ const hit=ease(u,3/6.4,.76),move=ease(u,.76,.8);
  const gold='#c8a36a',ice='#a8e8f5',dark='#14283d';
  if(step===0||step===6){s.target=[171,91];clockworkGate(c,{...s,u},h);return}
  if(step===1){
@@ -173,7 +173,7 @@ function tower(c,s,h){
  rect(c,x-9,73,18,13,dark);rect(c,x-7,75,14,9,'#66879b');rect(c,x-5,79,10,2,ice);gem(c,x,96,5,step===5?gold:ice,dark);c.restore()}
  h.x+=move*92;h.pose=move?'walk':u?'attack':'idle';
  }
- if(u>.28&&u<.65){for(let i=0;i<8;i++){const a=i*Math.PI/4,r=hit*22;sparkle(c,s.target[0]+Math.cos(a)*r,s.target[1]+Math.sin(a)*r,ice)}}
+ if(u>3/6.4&&u<.76){for(let i=0;i<8;i++){const a=i*Math.PI/4,r=hit*22;sparkle(c,s.target[0]+Math.cos(a)*r,s.target[1]+Math.sin(a)*r,ice)}}
  if(!s.party)spellPuffs(c,u,p,...s.target);
 }
 function observatory(c,s,h){
@@ -238,7 +238,8 @@ function palace(c,s,h){
 const directors={tower,observatory,foundry,citadel,skybridge,palace};
 export function encounter(c,s){
  entry(c,s);const h={x:68,y:118,pose:'idle'};const mechanism=mechanisms[s.id];
- if(entrances[s.id]&&s.step===0)castAtEntrance(c,s,h);
+ if(s.id==='tower')tower(c,s,h);
+ else if(entrances[s.id]&&s.step===0)castAtEntrance(c,s,h);
  else if(mechanism&&s.step===mechanism[0]){
   const [,x,y]=mechanism;
   directors[s.id](c,{...s,u:s.failed?0:ease(s.u,.43,1)},h);
