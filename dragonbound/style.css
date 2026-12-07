@@ -230,3 +230,10 @@ body.modal-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidden;
 .evolution-complete .evolution-old,.evolution-complete .evolution-energy,.evolution-complete .evolution-flash,.evolution-complete .evolution-before,.evolution-complete .evolution-skip{animation:none;visibility:hidden;opacity:0}
 .evolution-complete .evolution-new,.evolution-complete .evolution-after{animation:none;visibility:visible;opacity:1;filter:none}
 @media(prefers-reduced-motion:reduce){.evolution-cinema *{animation-duration:.01s!important}}
+
+/* Keep menu content clear of the iOS standalone status-bar blur region. */
+body:not(.playing)>header{padding-top:calc(env(safe-area-inset-top,0px) + 16px);background:#182125;position:relative}
+body:not(.playing)>header .bar{padding-top:8px}
+@media(display-mode:standalone){
+ body:not(.playing)>header{padding-top:calc(max(48px,env(safe-area-inset-top,0px)) + 16px)}
+}
