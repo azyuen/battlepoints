@@ -1,11 +1,12 @@
 import {hasHall,chronosiaHall} from './chronosia-art.mjs';
 import {tideFloor} from './tide-art.mjs';
+import {foundryFloor} from './foundry-art.mjs';
 import {rect,poly,oval,stroke,gem} from './pixel.mjs';
 export const palettes={lake:['#132039', '#294661', '#466580', '#7ab2c4', '#bdeff6', '#f7ce93'],orchard:['#202f38', '#344f48', '#55786a', '#8da988', '#b6efd8', '#ffcb9b'],mirror:['#251e3b', '#423859', '#5c507c', '#937ba8', '#d7c5fb', '#f6d798'],crown:['#211d37', '#34385b', '#4a537a', '#8096b6', '#c1f2de', '#ffd885'],
  grotto:['#132137','#253c59','#395d76','#649bad','#b2f1e6','#ffe6ac'],glacier:['#1b2240','#343453','#58557c','#8695ba','#bbf2de','#f0cf99'],
  tower:['#142337','#28415b','#446580','#709aaa','#b7e3dc','#dcbb80'],
  observatory:['#092438','#103b50','#237c86','#69b6bc','#b5f6e8','#e7c583'],
- foundry:['#291c2c','#472633','#763e3c','#a4664c','#ffc07a','#ee914f'],
+ foundry:['#1b252c','#303b40','#80513b','#a97643','#fff1b3','#ed883e'],
  citadel:['#102c36','#1c4650','#316570','#588d89','#a2d4ba','#d3bc7e'],
  skybridge:['#31344f','#525779','#787e9d','#a5adbd','#f3ddc1','#ddbd83'],
  palace:['#241e39','#443450','#654d73','#98739a','#e5bdb1','#f4d488']
@@ -118,6 +119,7 @@ export function landscape(c,id,pan,t){
 }
 export function ledge(c,x,y,w,p,id){
  if(id==='observatory'){tideFloor(c,x,y,w);return}
+ if(id==='foundry'){foundryFloor(c,x,y,w);return}
  if(id==='skybridge'){island(c,x+w/2,y,w/2,p);return}
  if(id==='tower'){
  rect(c,x,y,w,70,'#101b29');
