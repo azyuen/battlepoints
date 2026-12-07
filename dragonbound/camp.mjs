@@ -4,7 +4,7 @@ import {names,species,loadout,stageOf,stages,thresholds,tier,balance,power,damag
 import {tiers} from './catalogue.mjs';
 export const face=name=>'<canvas class="portrait" data-face="'+name+'" aria-label="'+name+' dragon"></canvas>';
 export function paint(s){
- const draw=()=>{for(const c of document.querySelectorAll('[data-face]'))dragonIcon(c,species.indexOf(c.dataset.face),1+(c.hasAttribute('data-stage')?Number(c.dataset.stage):stageOf(s.rpg.dragons[c.dataset.face]||0)));
+ const draw=()=>{for(const c of document.querySelectorAll('[data-face]'))dragonIcon(c,species.indexOf(c.dataset.face),1+(c.hasAttribute('data-stage')?Number(c.dataset.stage):stageOf(s.rpg.dragons[c.dataset.face]||0)),!!c.closest('.evolving'));
  for(const c of document.querySelectorAll('.party-preview')){campPortrait(c,loadout(s))}};
  draw();texturesReady.then(draw);
 }
