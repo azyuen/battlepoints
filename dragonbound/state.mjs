@@ -5,7 +5,7 @@ import {relics} from './loot.mjs';
 import {dragons,skills} from './content.mjs';
 import {dungeons,mastery} from './dungeons.mjs';
 export const LEGACY_KEY='dragonbound.atlas.v1',KEY='dragonbound.atlas.v3';
-export const fresh=()=>({version:2,rpg:inventory(),name:'Explorer',dragon:'Ember',xp:0,coins:0,crystals:0,inventory:[],eggs:[],equipped:'',history:[],skills:{},priority:[],seconds:0,run:null});
+export const fresh=()=>({version:2,rpg:inventory(),name:'Explorer',dragon:'Ember',xp:0,bp:0,coins:0,crystals:0,inventory:[],eggs:[],equipped:'',history:[],skills:{},priority:[],seconds:0,run:null});
 export const record=()=>({attempted:0,first:0,independent:0,incorrect:0,hints:0,errors:{},contexts:[],last:'',difficulty:1});
 export function rank(s){
  if(!s?.attempted)return 'Not assessed';
@@ -27,7 +27,7 @@ export function claim(s){
  const r=s.run;if(!r||!isFrost(r.dungeon)&&Object.keys(s.rpg.dragons).length&&(!r.gatePassed||!r.battle)||!r.cleared||r.step!==7||(r.battle&&(r.battle.status!=='won'||r.battle.sim))||s.history.some(h=>h.id===r.id))return false;
  const ledger=Object.values(r.ledger||{});
  const quality=ledger.length?{clean:ledger.filter(e=>e.perfect).length,hard:ledger.filter(e=>e.perfect&&(r.hardMode||e.level>=3)).length,errors:(s.assessments||[]).filter(a=>a.run===r.id&&!a.ok).length,hints:(s.assessments||[]).filter(a=>a.run===r.id).reduce((n,a)=>n+a.hints+a.demos,0)}:r.quality??{clean:0,errors:0,hints:0,hard:0},rarity=r.battle&&r.dungeon==='palace'?'Legendary':rarities[Math.max(0,Math.min(5,1+Math.floor(quality.clean/3)+Math.floor(quality.hard/3)-Math.floor((quality.errors+quality.hints)/3)))];
- s.history.push({id:r.id,dungeon:r.dungeon,hardMode:!!r.hardMode,date:new Date().toISOString(),rarity,mastery:mastery(quality),...(r.devProgress?{developer:true}:{})});const reward={xp:Math.max(40,80+quality.clean*8+quality.hard*5-quality.hints*8-quality.errors*3),coins:Math.max(5,20+quality.clean*2-quality.hints*3-quality.errors),crystals:Math.max(1,rarities.indexOf(rarity))};if(ledger.length){reward.xp=ledger.reduce((n,e)=>n+e.xp,0);reward.coins=ledger.reduce((n,e)=>n+e.coins,0)}Object.assign(s.history.at(-1),{reward,...(ledger.length?{ledger:r.ledger}:{})});if(r.gateReward){reward.xp+=r.gateReward.xp;reward.coins+=r.gateReward.coins} s.xp+=reward.xp;s.coins+=reward.coins;s.crystals+=reward.crystals;
+ s.history.push({id:r.id,dungeon:r.dungeon,hardMode:!!r.hardMode,date:new Date().toISOString(),rarity,mastery:mastery(quality),...(r.devProgress?{developer:true}:{})});const reward={xp:Math.max(40,80+quality.clean*8+quality.hard*5-quality.hints*8-quality.errors*3),coins:Math.max(5,20+quality.clean*2-quality.hints*3-quality.errors),crystals:Math.max(1,rarities.indexOf(rarity))};if(ledger.length){reward.xp=ledger.reduce((n,e)=>n+e.xp,0);reward.coins=ledger.reduce((n,e)=>n+e.coins,0)}Object.assign(s.history.at(-1),{reward,...(ledger.length?{ledger:r.ledger}:{})});if(r.gateReward){reward.xp+=r.gateReward.xp;reward.coins+=r.gateReward.coins} reward.bp=reward.xp+reward.coins+reward.crystals;s.xp+=reward.xp;s.bp=(s.bp??0)+reward.bp;
  if(!s.eggs.includes('Minute Wyrm'))s.eggs.push('Minute Wyrm');
  const item=rarity+' · '+relics[r.dungeon][0];
  s.history.at(-1).item=item; s.history.at(-1).ability=relics[r.dungeon][1];
@@ -75,6 +75,7 @@ export function validate(s){
      ['lift','route','0','1','2','3'].includes(key)&&(str(v)||Number.isFinite(v))))throw Error('Invalid puzzle setting.');
  }
  if(s.version===1){s.rpg=inventory();s.version=2;if(r?.battle)r.gatePassed=true}
+ if(s.bp===undefined){s.bp=s.xp+s.coins+s.crystals;s.coins=0;s.crystals=0;}if(!ints(s.bp))throw Error('Invalid Battle Points balance.');
  validateInventory(s.rpg);if(Object.keys(s.rpg.dragons).length&&!Object.hasOwn(s.rpg.dragons,s.dragon))throw Error("Equipped dragon is missing.");
  return s;
 }
