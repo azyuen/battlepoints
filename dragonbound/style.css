@@ -358,3 +358,6 @@ input[type="range"]{touch-action:pan-y}
 .reward-opening #reward-chest-open{animation:hatch-open-sequence 5s linear both}
 .reward-opening .loot-reveal{animation:hatch-dragon-sequence 5s linear both}
 @media(prefers-reduced-motion:reduce){.reward-opening #reward-chest,.reward-opening #reward-chest-open{animation:none;opacity:0}.reward-opening .loot-reveal{animation:none;opacity:1}}
+
+/* Expedition camp: painted scenery behind the live transparent party canvas. */
+.loadout-showcase .party-preview{background:#e8eddb url('./assets/character-background.webp') center bottom / cover no-repeat;border-radius:10px;}
