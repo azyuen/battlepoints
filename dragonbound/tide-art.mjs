@@ -199,3 +199,5 @@ export function tideLeviathan(c,{t,u=0,pose}){
  if(attack||u>.2&&u<.62){for(let i=0;i<18;i++){const x=-30-i*3,y=34+Math.sin(i*.5-t*6)*8;rect(c,x,y,3,2,aqua)}}
  c.restore();
 }
+
+export const tideArtReady=atlas?new Promise(resolve=>{if(atlas.complete)resolve();else{atlas.addEventListener('load',resolve,{once:true});atlas.addEventListener('error',resolve,{once:true})}}):Promise.resolve();
