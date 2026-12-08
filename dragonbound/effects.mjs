@@ -85,7 +85,10 @@ function runeImpact(c,x,y,a,reduce){if(config.book<0)return;const b=bookProfile(
  if(b.tier===5&&a>.75){sparks(c,x,y,a-.75,32,b.color,b.id*41,130);ring(c,x,y,(a-.75)/duration,'#ffffff',125)}
 }
 const staffAtlas=new Image();staffAtlas.src=new URL('../phaser-demo/staff-atlas.png',import.meta.url);
- function drawStaff(c,p,gx=23,gy=-29){const k=config.staff,power=staffPower[k],color=staffColors[k],scale=.72,tipX=gx+10,tipY=gy-44;
+ const walkingWizardAtlases=Array.from({length:4},(_,i)=>{const a=new Image();a.src=new URL('../phaser-demo/wizard-walk-atlas-'+(i+1)+'.webp',import.meta.url).href;return a;});
+const walkingStaffAtlas=new Image();walkingStaffAtlas.src=new URL('../phaser-demo/staff-walking-atlas.webp',import.meta.url).href;
+function drawWalkingStaff(c,p){if(!walkingStaffAtlas.complete||!walkingStaffAtlas.naturalWidth)return drawStaff(c,p,0,0);const k=config.staff,scale=.34,tipX=17,tipY=-62;if(p>0)glow(c,tipX,tipY,10+staffPower[k]*4,spellColors[k],p*.75);c.drawImage(walkingStaffAtlas,(k%5)*walkingStaffAtlas.naturalWidth/5,Math.floor(k/5)*walkingStaffAtlas.naturalHeight/5,walkingStaffAtlas.naturalWidth/5,walkingStaffAtlas.naturalHeight/5,-90*scale,-194*scale,200*scale,280*scale);return {x:tipX,y:tipY};}
+function drawStaff(c,p,gx=23,gy=-29){if(walkingStaffAtlas.naturalWidth){c.save();c.translate(gx,gy);c.scale(.85,.85);const tip=drawWalkingStaff(c,p);c.restore();return {x:gx+tip.x*.85,y:gy+tip.y*.85};}const k=config.staff,power=staffPower[k],color=staffColors[k],scale=.72,tipX=gx+10,tipY=gy-44;
  c.save();c.imageSmoothingEnabled=false;
  if(p>0)glow(c,tipX,tipY,10+power*4,spellColors[k],p*.75);
  if(staffAtlas.complete&&staffAtlas.naturalWidth===480&&staffAtlas.naturalHeight===640){
@@ -126,7 +129,7 @@ const wizardAtlas=new Image();wizardAtlas.src=new URL('../phaser-demo/wizard-atl
  ctx.clearRect(Math.floor(gx-6*sx),Math.floor(gy+10*sy),Math.ceil(14*sx),Math.ceil(47*sy));
  const frame={cv,gx,gy};wizardFrames.set(key,frame);return frame;
  }
- function wizard(c,x,y,t,p,walk){if(wizardAtlas.complete&&wizardAtlas.naturalWidth){const k=config.costume,rows=8,row=Math.floor(k/5)*2+config.gender,col=k%5,fw=wizardAtlas.naturalWidth/5,fh=wizardAtlas.naturalHeight/rows,dw=80*fw/fh,ax=Math.round(col*fw),ay=Math.round(row*fh),aw=Math.round((col+1)*fw)-ax,ah=Math.round((row+1)*fh)-ay;c.save();c.translate(x,y);c.fillStyle='#080b1577';c.beginPath();c.ellipse(0,1,22,5,0,0,TAU);c.fill();c.imageSmoothingEnabled=false;const frame=wizardFrame(row,col,ax,ay,aw,ah);c.drawImage(frame.cv,-dw/2,-80,dw,80);const tip=drawStaff(c,p,-dw/2+frame.gx*dw/aw,-80+frame.gy*80/ah);drawBook(c,t,p);c.restore();return {x:x+tip.x,y:y+tip.y};}const robe=robes[config.costume%robes.length],col=elements[config.element][3],stride=walk?Math.sin(t*17)*5:0;c.save();c.translate(x,y);
+ function wizard(c,x,y,t,p,walk){const atlas=walkingWizardAtlases[Math.floor(config.costume/5)];if(atlas?.naturalWidth){const row=config.costume%5,col=config.gender*3+(walk&&!reduced?[0,1,2,1][Math.floor(t*8)%4]:1),w=atlas.naturalWidth/6,h=atlas.naturalHeight/5;c.save();c.translate(x,y);c.scale(.8,.8);c.imageSmoothingEnabled=true;c.drawImage(atlas,col*w,row*h,w,h,-50,-100*226/256,100,100);c.save();c.translate(27,-32);c.scale(.98,.98);const tip=drawWalkingStaff(c,p);c.restore();drawBook(c,t,p);c.restore();return {x:x+.8*(27+.98*tip.x),y:y+.8*(-32+.98*tip.y)};}if(wizardAtlas.complete&&wizardAtlas.naturalWidth){const k=config.costume,rows=8,row=Math.floor(k/5)*2+config.gender,col=k%5,fw=wizardAtlas.naturalWidth/5,fh=wizardAtlas.naturalHeight/rows,dw=80*fw/fh,ax=Math.round(col*fw),ay=Math.round(row*fh),aw=Math.round((col+1)*fw)-ax,ah=Math.round((row+1)*fh)-ay;c.save();c.translate(x,y);c.fillStyle='#080b1577';c.beginPath();c.ellipse(0,1,22,5,0,0,TAU);c.fill();c.imageSmoothingEnabled=false;const frame=wizardFrame(row,col,ax,ay,aw,ah);c.drawImage(frame.cv,-dw/2,-80,dw,80);const tip=drawStaff(c,p,-dw/2+frame.gx*dw/aw,-80+frame.gy*80/ah);drawBook(c,t,p);c.restore();return {x:x+tip.x,y:y+tip.y};}const robe=robes[config.costume%robes.length],col=elements[config.element][3],stride=walk?Math.sin(t*17)*5:0;c.save();c.translate(x,y);
 c.fillStyle='#080b1588';c.beginPath();c.ellipse(0,3,23,5,0,0,TAU);c.fill();
 rect(c,-11+stride,-9,9,12,'#202231');rect(c,3-stride,-9,9,12,'#202231');
 poly(c,[[-10,-40],[-19,-5+stride*.2],[18,-5-stride*.2],[10,-40]],robe[1],'#151a29');
@@ -421,8 +424,8 @@ function imageReady(img){
   if(img.complete)finish();
  });
 }
-export const wizardReady=imageReady(wizardAtlas);
-export const texturesReady=Promise.all([wizardReady,...[staffAtlas,bookIdle,bookActive,...dragonAtlases].map(imageReady)]);
+export const wizardReady=Promise.all(walkingWizardAtlases.map(imageReady));
+export const texturesReady=Promise.all([wizardReady,...[walkingStaffAtlas,staffAtlas,bookIdle,bookActive,...dragonAtlases].map(imageReady)]);
 
 export function lootPortrait(canvas,kind,id,gender=0){
  canvas.width=canvas.height=160;const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
@@ -467,8 +470,6 @@ export function walkingParty(c,loadout,seconds,amount=1,strength=1,atlas=null){
  if(grounded&&n>=4){drawDragon();drawWizard()}else{drawWizard();drawDragon()}
 }
 
-const walkingStaffAtlas=new Image();walkingStaffAtlas.src=new URL('../phaser-demo/staff-walking-atlas.webp',import.meta.url).href;
-function drawWalkingStaff(c,p){if(!walkingStaffAtlas.complete||walkingStaffAtlas.naturalWidth!==1000)return drawStaff(c,p,0,0);const k=config.staff,scale=.34,tipX=17,tipY=-62;if(p>0)glow(c,tipX,tipY,10+staffPower[k]*4,spellColors[k],p*.75);c.drawImage(walkingStaffAtlas,(k%5)*200,Math.floor(k/5)*280,200,280,-90*scale,-194*scale,200*scale,280*scale);return {x:tipX,y:tipY};}
 export function walkingAction(c,loadout,t,atlas,state){
  Object.assign(config,loadout);
  const {x,face,jump,moving,summoned,attack,attackTime,version}=state;
@@ -482,8 +483,9 @@ export function walkingAction(c,loadout,t,atlas,state){
  c.save();c.translate(0,0);
  const phase=attack==='staff'?attackTime:0,tilt=attack==='staff'?(Math.PI/6)*ease(span(phase,0,.12))*(1-ease(span(phase,.27,.48))):0;
  let tip;
+ atlas=walkingWizardAtlases[Math.floor(config.costume/5)]||atlas;
  if(atlas?.naturalWidth){
- const row=config.costume%5,col=config.gender*3+(moving&&version==='2'&&!reduced?[0,1,2,1][Math.floor((state.walkDistance||0)/14)%4]:1);
+ const row=config.costume%5,col=config.gender*3+(moving&&!reduced?[0,1,2,1][Math.floor((state.walkDistance||0)/14)%4]:1);
  const w=atlas.naturalWidth/6,h=atlas.naturalHeight/5;
  c.imageSmoothingEnabled=true;c.drawImage(atlas,col*w,row*h,w,h,-50,-100*226/256,100,100);
  c.save();c.translate(27,-32);c.rotate(tilt);c.scale(.98,.98);const p=drawWalkingStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0);c.restore();
