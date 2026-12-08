@@ -466,3 +466,34 @@ export function walkingParty(c,loadout,seconds,amount=1,strength=1,atlas=null){
  if(grounded){c.save();c.fillStyle='#080b1577';c.beginPath();c.ellipse(dx,285,sz*.36*(1-a*.045*Math.abs(Math.sin(phase-.8))),Math.max(4,sz*.045),0,0,TAU);c.fill();c.restore()}
  if(grounded&&n>=4){drawDragon();drawWizard()}else{drawWizard();drawDragon()}
 }
+
+export function walkingAction(c,loadout,t,atlas,state){
+ Object.assign(config,loadout);
+ const {x,face,jump,moving,summoned,attack,attackTime,version}=state;
+ const n=config.growth,sz=dragonSizes[n-1],grounded=dragonTextureReady();
+ c.save();c.translate(x,285-jump);c.scale(face,1);
+ if(attack==='dragon'){
+   c.translate(-65,-285);
+   staffScene(c,attackTime,reduced,0,{environment:true,x:65+Math.min(420,face>0?640-x:x),y:198},t);
+   c.restore();return;
+ }
+ const dx=grounded?(n>=4?216-sz/2:104+sz/2)-65:85,dy=grounded?-sz/2:-79-n*5;
+ const dragon=()=>{if(!summoned)return;c.save();c.translate(dx,dy);ally(c,0,0,t,0);c.restore()};
+ if(n>=4)dragon();
+ c.save();c.translate(0,moving&&!reduced?-2*Math.abs(Math.sin(t*10)):0);
+ const phase=attack==='staff'?attackTime:0,tilt=attack==='staff'?1.15*ease(span(phase,0,.22))*(1-ease(span(phase,.48,.78))):0;
+ let tip;
+ if(atlas?.naturalWidth){
+ const row=config.costume%5,col=config.gender*3+(moving&&version==='2'&&!reduced?[0,1,2,1][Math.floor(t*8)%4]:1);
+ const w=atlas.naturalWidth/6,h=atlas.naturalHeight/5;
+ c.imageSmoothingEnabled=true;c.drawImage(atlas,col*w,row*h,w,h,-50,-100*230/256,100,100);
+ c.save();c.translate(23,-34);c.rotate(tilt);const p=drawStaff(c,attack==='staff'?1-ease(span(phase,.35,.8)):0,0,0);c.restore();
+ tip={x:23+p.x*Math.cos(tilt)-p.y*Math.sin(tilt),y:-34+p.x*Math.sin(tilt)+p.y*Math.cos(tilt)};
+ drawBook(c,t,0);
+ }else{tip=wizard(c,0,0,t,0,moving);}
+ if(attack==='staff'&&phase>.22&&phase<.72){
+ const p=ease(span(phase,.22,.42)),a=1-ease(span(phase,.48,.72)),end=Math.max(40,Math.min(300,face>0?640-x:x));
+ staffBeam(c,tip.x,tip.y,end,tip.y,phase,p,a,staffProfile(),reduced);
+ }
+ c.restore();if(n<4)dragon();c.restore();
+}
