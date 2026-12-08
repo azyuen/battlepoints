@@ -55,14 +55,14 @@ function showScene(q,mode='idle',done,context){
  film=playback($('.game .scenery'),context||shotContext(state,run(),q),mode,done,$('.shot-caption'));
 }
 function mapPage(){
- const r=run(),sel=state.dragon;
+ const r=run(),sel=state.dragon,mapAnchors=[[32,59.5],[16,24],[66,26],[17,87],[60,87],[77,64],[87,41]];
  app.innerHTML='<div class="kicker tab-caption">World map</div>'+
  '<section class="mapframe" aria-label="Seven-realm world map"><div class="mapart"><canvas id="map" aria-label="Illustrated island kingdoms"></canvas><span class="mapnote">✦ The seven realms</span>'+
  realms.map(([name],i)=>'<button class="maplabel '+([0,2].includes(i)?'active':'')+'" data-realm="'+i+'" style="left:'+islands[i][0]/460*100+'%;top:'+(islands[i][1]+islands[i][3]*.62+17)/290*100+'%">'+([0,2].includes(i)?'◆ ':'◇ ')+name+'</button>').join('')+
  '</div><div class="mapfoot"><span>◆ Open realm &nbsp; ◇ Sealed realm</span><span>2 / 7</span></div></section>'+
  '<div class="atlascamp"><div class="atlas-party"><div class="atlas-member"><canvas id="atlas-wizard" class="portrait" aria-label="Equipped character"></canvas><div><b>'+esc(state.name)+'</b><div class="meta">Explorer · LV '+level()+'</div><progress max="100" value="'+state.xp%100+'"></progress><small>'+state.xp+' XP · '+(100-state.xp%100)+' to next level</small></div></div><div class="atlas-member">'+face(sel)+'<div><b>'+esc(sel)+'</b><div class="meta">'+stage()+'</div><progress max="'+((thresholds[stageOf(state.rpg.dragons[sel]||0)+1]||1)-(thresholds[stageOf(state.rpg.dragons[sel]||0)]||0)>0?(thresholds[stageOf(state.rpg.dragons[sel]||0)+1]||1)-(thresholds[stageOf(state.rpg.dragons[sel]||0)]||0):1)+'" value="'+(thresholds[stageOf(state.rpg.dragons[sel]||0)+1]?(state.rpg.dragons[sel]||0)-thresholds[stageOf(state.rpg.dragons[sel]||0)]:1)+'"></progress><small>'+(state.rpg.dragons[sel]||0)+' dragon XP</small></div></div></div><div class="atlas-resources meta">'+state.coins+' coins · '+state.crystals+' crystals</div>'+
  button(r?'Resume adventure →':'Continue adventure →','continue','primary')+'</div>';
- atlas($('#map'));const wizard=$('#atlas-wizard');const drawWizard=()=>{if(wizard.isConnected)lootPortrait(wizard,'costume',state.rpg.equipped.costume,state.rpg.gender||0)};drawWizard();texturesReady.then(drawWizard);
+ const mapCanvas=$('#map');atlas(mapCanvas);const mapImage=new Image();mapImage.onload=()=>{if(!mapCanvas.isConnected)return;mapCanvas.width=mapImage.naturalWidth;mapCanvas.height=mapImage.naturalHeight;mapCanvas.getContext('2d').drawImage(mapImage,0,0);mapCanvas.style.imageRendering='auto';mapCanvas.parentElement.style.aspectRatio='3 / 2';mapCanvas.parentElement.querySelector('.mapnote')?.remove();mapCanvas.parentElement.querySelectorAll('.maplabel').forEach((el,i)=>{el.style.left=mapAnchors[i][0]+'%';el.style.top=mapAnchors[i][1]+'%';});};mapImage.src=new URL('./assets/realm-atlas.webp',import.meta.url).href;const wizard=$('#atlas-wizard');const drawWizard=()=>{if(wizard.isConnected)lootPortrait(wizard,'costume',state.rpg.equipped.costume,state.rpg.gender||0)};drawWizard();texturesReady.then(drawWizard);
 }
 function realmPage(){
  const r=run();
