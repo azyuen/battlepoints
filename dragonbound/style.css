@@ -299,3 +299,23 @@ nav .on,.camp-tabs [aria-pressed=true],.battle button[aria-pressed=true]{backgro
 .unlock-sandbox header:after{background:#e9d5a5;color:#493b23}
 .fraction-strip{background:#eeece3;border-color:#879d85}.fraction-strip i{background:#fffdf7;border:1px solid #879d85}.fraction-strip .lit{background:#a7c5a4;box-shadow:none}
 input:focus-visible,select:focus-visible,button:focus-visible,canvas:focus-visible{outline-color:#627f65}
+
+/* Compact question layout and pre-departure loadout. */
+.departure{text-align:center}.departure .party-preview{display:block;width:100%;max-width:460px;height:auto;margin:8px auto}.departure-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.departure-actions button{min-height:44px}.departure-return{width:100%;margin-bottom:8px}.candidate-preview.egg-preview{display:block;width:130px;height:130px;object-fit:contain;margin:8px auto}
+.playing .game .room.compact-question{padding:8px 12px 12px;scroll-padding-bottom:12px}
+.playing .game .compact-question .runes{display:flex;flex-wrap:wrap;gap:3px 8px;margin:0 0 5px;align-items:center;font:600 12px/1.25 system-ui,sans-serif}
+.playing .game .compact-question .runes b{flex:1 1 180px;font:inherit}
+.playing .game .compact-question h2{font:600 16px/1.25 system-ui,sans-serif;margin:0 0 5px}
+.playing .game .compact-question p{font-size:14px;line-height:1.35;margin:4px 0 7px}
+.playing .game .compact-question .fields{margin:5px 0;gap:6px}
+.playing .game .compact-question .clock-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px}
+.playing .game .compact-question .clock-layout #reader{width:100%;max-width:165px;height:auto;margin:0 auto}
+.playing .game .compact-question .clock-layout .fields{min-width:0}
+.playing .game .compact-question .field input,.playing .game .compact-question .field select{width:100%;min-width:0;box-sizing:border-box;padding:6px 8px;min-height:38px}
+.playing .game .compact-question .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0 0}
+.playing .game .compact-question .actions button{min-height:36px;padding:6px 8px;font-size:12px;line-height:1.2;margin:0}
+.playing .game .compact-question .actions .primary{grid-column:1/-1;grid-row:1;min-height:40px}
+.playing .game .compact-question .dial{margin:4px auto;width:clamp(105px,19dvh,155px)}
+.playing .game .compact-question .dialpad button{min-height:36px;padding:5px 7px}
+.playing .game .compact-question #feedback:not(:empty){margin:5px 0}
+@media(max-width:320px){.playing .game .compact-question .clock-layout{grid-template-columns:1fr}}
