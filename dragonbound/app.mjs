@@ -1,4 +1,4 @@
-import {wizardReady,lootPortrait,texturesReady} from './effects.mjs';
+import {wizardReady,lootPortrait,texturesReady,eggPortrait} from './effects.mjs';
 import {nursery,camp,face,paint,picker,currentItem,previewItem,paintCandidate} from './camp.mjs';
 import {awardLoot,stageOf,stages,thresholds,names,species,equip,hatch,locked} from './rpg.mjs';
 import {battleView} from './combat-view.mjs';
@@ -49,7 +49,7 @@ function popup(html){$('#sheet').innerHTML=html;if(!modal.open){lockModalScroll(
 $('#close').onclick=()=>modal.close();
 function drawPortraits(){paint(state)}
 function evolutionArt(name,before){return '<div class="evolving">'+face(name).replace('data-face','data-stage="'+before+'" data-face')+face(name)+'</div>'}
-function revealDragon(title,previous){popup('<section class="reveal"><div class="kicker">Dragon sanctuary</div><h2>'+title+'</h2>'+(previous===undefined?'<i class="egg"></i>'+face(state.dragon):evolutionArt(state.dragon,previous))+'<p>'+state.dragon+' · '+stage()+'</p></section>')}
+function revealDragon(title,previous){popup('<section class="reveal"><div class="kicker">Dragon sanctuary</div><h2>'+title+'</h2>'+(previous===undefined?'<canvas class="egg-sprite hatch-shell" data-egg="'+state.dragon+'" data-cracked></canvas>'+face(state.dragon):evolutionArt(state.dragon,previous))+'<p>'+state.dragon+' · '+stage()+'</p></section>')}
 function showScene(q,mode='idle',done,context){
  film?.stop();
  film=playback($('.game .scenery'),context||shotContext(state,run(),q),mode,done,$('.shot-caption'));
@@ -172,8 +172,7 @@ function collectTreasure(r){
  else if(egg)lootPortrait(target,'egg',item.name,state.rpg.gender);
  else{ctx.fillStyle='#81532f';ctx.fillRect(35,opened?115:85,186,115);ctx.strokeStyle='#d9ac55';ctx.lineWidth=12;ctx.strokeRect(35,opened?115:85,186,115);ctx.fillStyle='#d9ac55';ctx.fillRect(112,125,32,35);if(opened){ctx.fillStyle='#81532f';ctx.fillRect(35,45,186,60);ctx.strokeRect(35,45,186,60)}}
  };
- const eggHue=()=>{const n=species.indexOf(item.name);return [0,220,120,275,55,185,315,35,250,155,200][Math.max(0,n)%11]||360};
- const draw=()=>{frame(chest,opened?3:2,hue);if(item.kind==='egg')frame(canvas,0,eggHue(),true);else if(canvas?.isConnected)lootPortrait(canvas,item.kind,item.id,state.rpg.gender)};
+ const draw=()=>{frame(chest,opened?3:2,hue);if(item.kind==='egg')eggPortrait(canvas,item.name);else if(canvas?.isConnected)lootPortrait(canvas,item.kind,item.id,state.rpg.gender)};
  atlas.onload=draw;atlas.src=new URL('./assets/reward-atlas.webp',import.meta.url).href;draw();texturesReady.then(draw);
  let pending=d.evolved;
  const next=()=>{if(!pending)return;pending=false;evolutionScreen(d)};
