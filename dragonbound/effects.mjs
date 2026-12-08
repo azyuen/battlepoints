@@ -492,7 +492,7 @@ export function walkingAction(c,loadout,t,atlas,state){
  }else{tip=wizard(c,0,0,t,0,moving);}
  if(dragonAlpha>0){c.save();c.globalAlpha*=dragonAlpha;c.translate(dragonX,dragonY);c.scale(.78*dragonFacing,.78);ally(c,0,0,t,charge);c.restore();}
  if(attack==='staff'&&phase>.12&&phase<.46){
- const p=ease(span(phase,.12,.24)),a=1-ease(span(phase,.27,.46)),end=(state.targetDistance??Math.max(40,Math.min(state.attackRange??300,face>0?640-x:x)))/1.35;
+ const p=ease(span(phase,.12,.24)),a=1-ease(span(phase,.27,.46)),end=(state.targetDistance??(state.attackRange??300))/1.35;
  staffBeam(c,tip.x,tip.y,end,state.targetDistance!=null?((state.targetY??floor-50)-floor+jump)/1.35:tip.y,phase,p,a,staffProfile(),reduced);
  }
  if(dragonCast){
@@ -506,7 +506,7 @@ export function walkingAction(c,loadout,t,atlas,state){
  for(let i=0;i<12;i++){const u=reduced?i/12:(attackTime*5+i/12)%1,px=lerp(tip.x,mx,u),py=lerp(tip.y,my,u)-12*Math.sin(u*Math.PI);c.save();c.globalAlpha=transfer*Math.sin(u*Math.PI);glow(c,px,py,7,b.color,transfer*.6);rect(c,px,py,2+i%2,2+i%2,i%2?col:b.color);c.restore();}
  glow(c,mx,my,15+power*4,col,transfer*.7);
  }
- const ex=(state.targetDistance??(dragonX*1.35+420*dragonFacing))/1.35,ey=((state.targetY??floor-75)-floor+jump)/1.35;
+ const ex=(state.targetDistance??(dragonX*1.35+(state.attackRange??420)*dragonFacing))/1.35,ey=((state.targetY??floor-75)-floor+jump)/1.35;
  if(attackTime>=.48&&attackTime<1.12){const p=ease(span(attackTime,.48,.72)),alpha=1-ease(span(attackTime,.85,1.12));staffBeam(c,mx,my,ex,ey,m,p,alpha,{...profile,power:Math.min(7,power*.75+n*.45)},reduced);runeTrail(c,mx,my,ex,ey,m,p,alpha,reduced);}
  if(state.target&&attackTime>.64&&attackTime<1.35){const end=1.35,alpha=ease(span(attackTime,.64,.75))*(1-ease(span(attackTime,1.05,end))),radius=25+ease(span(attackTime,.64,1.02))*(20+b.tier*10);combatRune(c,ex,ey,radius,m,b,alpha,reduced);}
  if(state.target&&attackTime>=.72){const impact=(attackTime-.72)*3; runeImpact(c,ex,ey,impact,reduced);glow(c,ex,ey,80+power*10,b.color,Math.max(0,1-impact*2));ring(c,ex,ey,impact/(.5+b.tier*.12),b.color,35+b.tier*17);sparks(c,ex,ey,impact,25+power*7,col,profile.id*31,75+power*12);}
