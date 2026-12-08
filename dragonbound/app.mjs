@@ -163,11 +163,22 @@ function evolutionScreen(d){
 function collectTreasure(r){
  tally();if(!claim(state))return;save();go('atlas');
  const h=state.history.at(-1),d=h.dragon,item=h.loot;
- popup('<section class="reveal"><div class="kicker">'+dungeons[r.dungeon].title+' cleared</div><div class="treasure" aria-label="Opening treasure chest"><i></i><b></b></div><div class="loot-reveal"><canvas id="loot-item" aria-label="Reward item"></canvas></div><h2>'+item.rarity+' · '+item.name+'</h2><p>'+(item.duplicate?'Duplicate converted to 15 Battle Points':item.kind==='egg'?'Hatch your egg in Character → Dragon':'Added to your collection')+'</p><p>+'+d.xp+' dragon XP · +'+h.reward.xp+' Battle Points · +'+h.reward.coins+' coins</p><button id="reward-continue" class="primary">Collect reward →</button></section>');
- const canvas=$('#loot-item');const draw=()=>{if(canvas?.isConnected)lootPortrait(canvas,item.kind,item.kind==='egg'?item.name:item.id,state.rpg.gender)};draw();texturesReady.then(draw);
+ const hue=({Common:0,Uncommon:75,Rare:175,Epic:245,Legendary:20})[item.rarity]||0;
+ popup('<section class="reveal reward-stage"><div class="kicker">'+dungeons[r.dungeon].title+' cleared</div><div class="reward-display"><div class="loot-reveal" hidden><canvas id="loot-item" aria-label="Reward item"></canvas></div><canvas id="reward-chest" aria-label="Closed treasure chest"></canvas></div><div id="reward-details" hidden><h2>'+esc(item.rarity+' · '+item.name)+'</h2><p>'+(item.duplicate?'Duplicate converted to 15 Battle Points':item.kind==='egg'?'Hatch your egg in Character → Dragon':'Added to your collection')+'</p><p>+'+d.xp+' dragon XP · +'+h.reward.xp+' Battle Points · +'+h.reward.coins+' coins</p></div><button id="reward-open" class="primary">Open chest</button><button id="reward-continue" class="primary" hidden>Collect reward →</button></section>');
+ const chest=$('#reward-chest'),canvas=$('#loot-item'),atlas=new Image();let opened=false;
+ const frame=(target,index,shift=0,egg=false)=>{
+ if(!target?.isConnected)return;target.width=target.height=256;const ctx=target.getContext('2d');
+ if(atlas.complete&&atlas.naturalWidth){ctx.drawImage(atlas,index*256,0,256,256,0,0,256,256);if(shift){const im=ctx.getImageData(0,0,256,256),p=im.data;for(let i=0;i<p.length;i+=4){const R=p[i],G=p[i+1],B=p[i+2],max=Math.max(R,G,B),min=Math.min(R,G,B);if(!p[i+3]||(!egg&&!(R>G*1.18&&G>B*1.1&&max<185))||(egg&&!(max-min<65&&R>110&&G>B)))continue;const l=(R+G+B)/3,rad=shift*Math.PI/180;p[i]=Math.min(255,l*(1+.35*Math.cos(rad)));p[i+1]=Math.min(255,l*(1+.35*Math.cos(rad-2.094)));p[i+2]=Math.min(255,l*(1+.35*Math.cos(rad+2.094)))}ctx.putImageData(im,0,0)}}
+ else if(egg)lootPortrait(target,'egg',item.name,state.rpg.gender);
+ else{ctx.fillStyle='#81532f';ctx.fillRect(35,opened?115:85,186,115);ctx.strokeStyle='#d9ac55';ctx.lineWidth=12;ctx.strokeRect(35,opened?115:85,186,115);ctx.fillStyle='#d9ac55';ctx.fillRect(112,125,32,35);if(opened){ctx.fillStyle='#81532f';ctx.fillRect(35,45,186,60);ctx.strokeRect(35,45,186,60)}}
+ };
+ const eggHue=()=>{const n=species.indexOf(item.name);return [0,220,120,275,55,185,315,35,250,155,200][Math.max(0,n)%11]||360};
+ const draw=()=>{frame(chest,opened?3:2,hue);if(item.kind==='egg')frame(canvas,0,eggHue(),true);else if(canvas?.isConnected)lootPortrait(canvas,item.kind,item.id,state.rpg.gender)};
+ atlas.onload=draw;atlas.src=new URL('./assets/reward-atlas.webp',import.meta.url).href;draw();texturesReady.then(draw);
  let pending=d.evolved;
  const next=()=>{if(!pending)return;pending=false;evolutionScreen(d)};
  modal.addEventListener('close',next,{once:true});
+ $('#reward-open').onclick=()=>{if(opened)return;opened=true;chest.classList.add('chest-opening');$('#reward-open').hidden=true;setTimeout(()=>{if(!chest.isConnected)return;draw();chest.setAttribute('aria-label','Open treasure chest');canvas.parentElement.hidden=false;$('#reward-details').hidden=false;$('#reward-continue').hidden=false},380)};
  $('#reward-continue').onclick=()=>{if(pending){modal.removeEventListener('close',next);next()}else modal.close()};
 }
 function transition(){const r=run();if(!r||!r.cleared||$('.game')?.classList.contains('animating'))return;$('.game').classList.add('animating');const q=current(),context=shotContext(state,r,q),last=r.step===7;
