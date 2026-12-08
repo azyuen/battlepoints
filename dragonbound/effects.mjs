@@ -433,3 +433,13 @@ export function lootPortrait(canvas,kind,id,gender=0){
  if(kind==='costume'){Object.assign(config,{costume:Number(id),gender,staff:0,book:-1});c.translate(80,140);c.scale(1.45,1.45);wizard(c,0,0,0,0,false)}
  }finally{Object.assign(config,previous)}
 }
+
+const rewardEggAtlas=new Image();
+rewardEggAtlas.src=new URL('./assets/reward-atlas.webp',import.meta.url).href;
+export function eggPortrait(canvas,name,cracked=false){
+ const paint=()=>{if(!canvas.isConnected)return;canvas.width=canvas.height=256;const ctx=canvas.getContext('2d');if(!rewardEggAtlas.naturalWidth){lootPortrait(canvas,'egg',name);return}
+ const w=rewardEggAtlas.naturalWidth/6,h=rewardEggAtlas.naturalHeight;ctx.drawImage(rewardEggAtlas,(cracked?1:0)*w,0,w,h,0,0,256,256);
+ const colors=elements.find(e=>e[0]===name)||elements[0],rgb=colors[2].slice(1).match(/../g).map(x=>parseInt(x,16)),im=ctx.getImageData(0,0,256,256),p=im.data;
+ for(let i=0;i<p.length;i+=4){const R=p[i],G=p[i+1],B=p[i+2],max=Math.max(R,G,B),min=Math.min(R,G,B);if(!p[i+3]||max-min>=65||R<=110||G<=B)continue;const l=(R+G+B)/3/255;for(let k=0;k<3;k++)p[i+k]=Math.min(255,rgb[k]*l*.85+255*l*l*.35)}ctx.putImageData(im,0,0);
+ };paint();if(!rewardEggAtlas.complete)rewardEggAtlas.addEventListener('load',paint,{once:true});
+}
