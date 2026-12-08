@@ -1,9 +1,10 @@
+import {isFrost} from './frostveil-v3.mjs';
 import {inventory,validateInventory,species,settleDragon} from './rpg.mjs';
 import {validBattle} from './combat.mjs';
 import {relics} from './loot.mjs';
 import {dragons,skills} from './content.mjs';
 import {dungeons,mastery} from './dungeons.mjs';
-export const LEGACY_KEY='dragonbound.atlas.v1',KEY='dragonbound.atlas.v2';
+export const LEGACY_KEY='dragonbound.atlas.v1',KEY='dragonbound.atlas.v3';
 export const fresh=()=>({version:2,rpg:inventory(),name:'Explorer',dragon:'Ember',xp:0,coins:0,crystals:0,inventory:[],eggs:[],equipped:'',history:[],skills:{},priority:[],seconds:0,run:null});
 export const record=()=>({attempted:0,first:0,independent:0,incorrect:0,hints:0,errors:{},contexts:[],last:'',difficulty:1});
 export function rank(s){
@@ -23,7 +24,7 @@ export function newRun(s,dungeon='tower'){
 }
 export const rarities=['Common','Uncommon','Rare','Epic','Legendary','Mythical'];
 export function claim(s){
- const r=s.run;if(!r||Object.keys(s.rpg.dragons).length&&(!r.gatePassed||!r.battle)||!r.cleared||r.step!==7||(r.battle&&(r.battle.status!=='won'||r.battle.sim))||s.history.some(h=>h.id===r.id))return false;
+ const r=s.run;if(!r||!isFrost(r.dungeon)&&Object.keys(s.rpg.dragons).length&&(!r.gatePassed||!r.battle)||!r.cleared||r.step!==7||(r.battle&&(r.battle.status!=='won'||r.battle.sim))||s.history.some(h=>h.id===r.id))return false;
  const ledger=Object.values(r.ledger||{});
  const quality=ledger.length?{clean:ledger.filter(e=>e.perfect).length,hard:ledger.filter(e=>e.perfect&&(r.hardMode||e.level>=3)).length,errors:(s.assessments||[]).filter(a=>a.run===r.id&&!a.ok).length,hints:(s.assessments||[]).filter(a=>a.run===r.id).reduce((n,a)=>n+a.hints+a.demos,0)}:r.quality??{clean:0,errors:0,hints:0,hard:0},rarity=r.battle&&r.dungeon==='palace'?'Legendary':rarities[Math.max(0,Math.min(5,1+Math.floor(quality.clean/3)+Math.floor(quality.hard/3)-Math.floor((quality.errors+quality.hints)/3)))];
  s.history.push({id:r.id,dungeon:r.dungeon,hardMode:!!r.hardMode,date:new Date().toISOString(),rarity,mastery:mastery(quality),...(r.devProgress?{developer:true}:{})});const reward={xp:Math.max(40,80+quality.clean*8+quality.hard*5-quality.hints*8-quality.errors*3),coins:Math.max(5,20+quality.clean*2-quality.hints*3-quality.errors),crystals:Math.max(1,rarities.indexOf(rarity))};if(ledger.length){reward.xp=ledger.reduce((n,e)=>n+e.xp,0);reward.coins=ledger.reduce((n,e)=>n+e.coins,0)}Object.assign(s.history.at(-1),{reward,...(ledger.length?{ledger:r.ledger}:{})});if(r.gateReward){reward.xp+=r.gateReward.xp;reward.coins+=r.gateReward.coins} s.xp+=reward.xp;s.coins+=reward.coins;s.crystals+=reward.crystals;
