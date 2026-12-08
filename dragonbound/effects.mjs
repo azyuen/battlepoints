@@ -255,7 +255,7 @@ if(n===5){c.save();c.globalAlpha=.6;if(k===0){for(let j=0;j<7;j++){let xx=-B-12-
 c.restore()}
 function doorPair(c,t){
  const charge=ease(span(t,.25,1.25)),fade=1-ease(span(t,1.8,2.2)),profile=staffProfile(),book=bookProfile(),col=profile.color,m=reduced?0:t;
- const grounded=dragonTextureReady(),n=config.growth,sz=[60,82,112,158,190][n-1],hx=65,dx=grounded?(n>=4?216-sz/2:104+sz/2):150,dy=grounded?285-sz/2:206;
+ const grounded=dragonTextureReady(),n=config.growth,sz=[60,82,112,158,190][n-1],hx=85,dx=grounded?(n>=4?236-sz/2:124+sz/2):170,dy=grounded?285-sz/2:206;
  const ax=grounded?dx:dx+n*3,ay=grounded?dy:dy-n*5,mx=grounded?dx+dragonMouthOffset(sz)[0]:ax+28,my=grounded?dy+dragonMouthOffset(sz)[1]:ay-8;
  let tip;const drawWizard=()=>{c.save();c.translate(hx+swayIdle,285);c.scale(1.08,1.22);tip=wizard(c,0,0,idleTime||t,charge*fade,false);c.restore()},drawDragon=()=>ally(c,ax,ay,t,charge*fade);
  if(grounded){c.save();c.fillStyle='#080b1577';c.beginPath();c.ellipse(dx,285,sz*.36,Math.max(4,sz*.045),0,0,TAU);c.fill();c.restore()}
@@ -337,7 +337,7 @@ function staffScene(c,t,reduce,h,target,idleTime=0,labWizard=null,dragonOpacity=
  const idle=reduce?0:idleTime, swayIdle=Math.sin(idle*1.15)*1.8;
  const profile=staffProfile(),b=bookProfile(),col=profile.color,power=profile.power,hit=3;
  const charge=ease(span(t,.25,1.75)),fade=1-ease(span(t,2.8,3.45)),m=reduce?0:t;
- const X=target?.x??430,Y=target?.y??198,n=config.growth,sz=[60,82,112,158,190][n-1],grounded=dragonTextureReady(),hx=65,dx=grounded?(n>=4?216-sz/2:104+sz/2):150,dy=grounded?285-sz/2:206;
+ const X=target?.x??430,Y=target?.y??198,n=config.growth,sz=[60,82,112,158,190][n-1],grounded=dragonTextureReady(),hx=85,dx=grounded?(n>=4?236-sz/2:124+sz/2):170,dy=grounded?285-sz/2:206;
  if(!target)dragon(c,480,285,t,h,0);
  // Match the opening-door formation and mouth anchors exactly.
  const ax=grounded?dx:dx+n*3,ay=grounded?dy:dy-n*5;
