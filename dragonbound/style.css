@@ -250,7 +250,7 @@ body:not(.playing)>header{padding-top:calc(env(safe-area-inset-top,0px) + 22px)}
 @media(display-mode:standalone){body:not(.playing)>header{padding-top:calc(env(safe-area-inset-top,0px) + 22px)}}
 
 /* Slight dungeon safe-area adjustment. */
-.playing .game{padding-top:calc(max(8px,env(safe-area-inset-top,0px)) + 2px)}
+.playing .game{padding-top:calc(max(8px,env(safe-area-inset-top,0px)) + 4px)}
 
 @media(orientation:portrait){
  .theme-observatory{--room-light:#164454;--room-dark:#0b2839;--room-edge:#3c818b}
