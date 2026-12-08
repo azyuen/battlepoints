@@ -15,6 +15,12 @@ const frames={
  bell:[[0,860,364,1305,190,1283],[365,860,828,1305,638,1283],[828,860,1199,1305,1040,1283]]
 };
 const scales={cog:.165,wraith:.17,sentinel:.21,bell:.205};
+// Aim at the torso, using the same hover offset as the painted sprite.
+export function towerEnemyAim(kind,x,y,t=0){
+ const hover=kind==='wraith'?5+Math.sin(t*2.8)*1.7:kind==='cog'?Math.sin(t*3)*1.1:0;
+ const bodyHeight={cog:21,wraith:25,sentinel:27,bell:47}[kind]??24;
+ return {x,y:y-hover-bodyHeight};
+}
 export function towerEnemy(c,kind,pose,x,y,t=0){
  if(!atlas||!atlas.complete||atlas.naturalWidth!==1199||atlas.naturalHeight!==1312)return false;
  const index=pose==='attack'?1:pose==='hit'?2:0;
