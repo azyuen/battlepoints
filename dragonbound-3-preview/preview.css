@@ -33,3 +33,13 @@
 .v3-preview .preview-actions button{min-height:44px}
 .v3-preview .loadout-equipment button[data-picker]{cursor:default}
 @media(max-width:700px){.v3-preview .maplabel{font-size:clamp(8px,2.4vw,11px);padding:3px 5px}.v3-preview .maplabel.active{padding:4px 6px}.v3-preview .realmstop .pad{padding:12px}.v3-preview .realmstop .realmthumb{min-height:130px}.v3-preview .realmstop h2{font-size:21px}.v3-preview .realmstop .primary{font-size:12px;padding:8px}.v3-preview .level-symbol{width:40px;height:40px;font-size:20px}}
+
+/* Playable Frostveil: reuse v2 encounter layout, no new graphical placeholders during the tower. */
+.v3-preview.playing .frost-adventure{max-width:890px}
+.v3-preview.playing .frost-adventure .room{background:var(--panel);color:var(--text)}
+.v3-preview.playing .frost-adventure .scenery{background:#24384d}
+.v3-preview .frost-adventure .dialpad{flex-wrap:wrap;gap:4px}
+.v3-preview .frost-adventure #frost-error{color:#843f36;font-size:13px}
+.v3-preview .frost-adventure .runes span{font-size:12px;color:var(--muted)}
+.v3-preview .frost-adventure .field{min-width:0}
+.v3-preview .frost-adventure .dial{touch-action:none}

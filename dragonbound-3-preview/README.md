@@ -23,3 +23,6 @@ This is a design/navigation preview, not a production game replacement. The main
 
 ## Preview
 The independent page uses temporary in-memory state. Simulate level completions to verify sequence and portal spending; refresh resets. Other realms can be inspected at any time. This is not a playable mathematics or combat implementation.
+
+## Frostveil first playable slice
+Frostveil now teaches time and scheduling (four sequential levels, eight mastery encounters each). Chronosia is provisionally reassigned fractions/decimals/percentages; other realms remain previews. Frostveil uses the existing clock instrument and cinema renderer, with tower artwork and temporary legacy orchard/glacier/crown scenery for the other three levels. New sprite art needed for those three levels; final Guardian combat, long-term save migration and adaptive diagnostics not implemented. Preview state is in-memory. The time generator supports difficulty as a parameter; the UI currently uses level 1 for all sets. BP is local to the preview.

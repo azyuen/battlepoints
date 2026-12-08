@@ -3,7 +3,7 @@ export const worlds = [
   {
     "id": "chronosia",
     "name": "Chronosia",
-    "math": "Time & measurement",
+    "math": "Fractions, decimals & percentages (proposed)",
     "color": "#9a7236",
     "style": "Ivory sandstone, brass, gold, astronomical motifs",
     "icon": "🕰️",
@@ -11,17 +11,18 @@ export const worlds = [
       {
         "id": "clockwork-village",
         "name": "Clockwork Village",
-        "focus": "Telling time",
+        "focus": "Fraction fundamentals",
         "skills": [
-          "Analogue hands",
-          "5-minute and 1-minute readings",
-          "digital and 24-hour time"
+          "Equal parts",
+          "numerator and denominator",
+          "unit fractions",
+          "fractions of quantities"
         ],
-        "puzzles": "Read a shop clock → set a bell → match departures",
+        "puzzles": "Divide clockwork components into equal groups",
         "journey": "Village square → clockmaker → bell tower",
         "enemies": "Clockwork sparrow; brass sentinel",
-        "objects": "Clock gate; rotating dial",
-        "reuse": "tower (math only)",
+        "objects": "Fraction tiles; component baskets",
+        "reuse": "Proposed new question allocation; legacy fraction generators may be reused",
         "art": "",
         "order": 1,
         "requires": []
@@ -29,19 +30,19 @@ export const worlds = [
       {
         "id": "celestial-observatory",
         "name": "Celestial Observatory",
-        "focus": "Calendars & elapsed time",
+        "focus": "Equivalence & comparison",
         "skills": [
-          "Calendar dates",
-          "days and weeks",
-          "elapsed time",
-          "midnight",
-          "schedules"
+          "Equivalent fractions",
+          "simplifying",
+          "comparing fractions",
+          "benchmarks",
+          "number lines"
         ],
-        "puzzles": "Align a calendar wheel → plan a night watch",
+        "puzzles": "Align celestial sectors and compare proportions",
         "journey": "Terrace → planetarium → celestial dome",
         "enemies": "Orrery wisp; lunar sentinel",
-        "objects": "Calendar wheel; moving orrery",
-        "reuse": "observatory (math only)",
+        "objects": "Sector wheels; number-line instruments",
+        "reuse": "Proposed new question allocation; legacy fraction generators may be reused",
         "art": "",
         "order": 2,
         "requires": [
@@ -51,21 +52,18 @@ export const worlds = [
       {
         "id": "artificer-workshop",
         "name": "Artificer's Workshop",
-        "focus": "Units & measurement",
+        "focus": "Decimals & rounding",
         "skills": [
-          "Length",
-          "mass",
-          "capacity",
-          "temperature",
-          "scales",
-          "estimation",
-          "metric conversion"
+          "Decimal place value",
+          "comparison",
+          "rounding",
+          "fraction-decimal conversion"
         ],
-        "puzzles": "Read a gauge → weigh cargo → calibrate a lift",
+        "puzzles": "Calibrate decimal scales and dials",
         "journey": "Workshop → instrument gallery → calibration hall",
         "enemies": "Gear sprite; automaton",
-        "objects": "Balance; ruler; gauges",
-        "reuse": "foundry (measurement only)",
+        "objects": "Decimal scales; calibrated gauges",
+        "reuse": "Proposed new question allocation; legacy fraction generators may be reused",
         "art": "",
         "order": 3,
         "requires": [
@@ -75,20 +73,18 @@ export const worlds = [
       {
         "id": "palace-of-time",
         "name": "Palace of Time",
-        "focus": "Rates & scheduling",
+        "focus": "Fraction operations & percentages",
         "skills": [
-          "Rates",
-          "unit rates",
-          "travel duration",
-          "batches",
-          "optimisation",
-          "multistep scheduling"
+          "Mixed numbers",
+          "fraction operations",
+          "percentages",
+          "changing reference whole"
         ],
-        "puzzles": "Power a lift → compare routes → rescue before a deadline",
+        "puzzles": "Allocate energy shares and calculate the required proportions",
         "journey": "Palace courtyard → mechanical bridge → great hall",
         "enemies": "Hourglass knight; time wraith",
-        "objects": "Lift; generator; route board",
-        "reuse": "skybridge, palace (time/rates only)",
+        "objects": "Energy reservoirs; ratio panels",
+        "reuse": "Proposed new question allocation; legacy fraction generators may be reused",
         "art": "",
         "order": 4,
         "requires": [
@@ -222,7 +218,7 @@ export const worlds = [
   {
     "id": "frostveil",
     "name": "Frostveil",
-    "math": "Fractions, decimals & percentages",
+    "math": "Time & scheduling",
     "color": "#527f9f",
     "style": "Snow, silver, ice-blue crystal, frozen masonry",
     "icon": "❄️",
@@ -230,18 +226,18 @@ export const worlds = [
       {
         "id": "snowfall-village",
         "name": "Snowfall Village",
-        "focus": "Fraction fundamentals",
+        "focus": "Reading clocks",
         "skills": [
-          "Equal parts",
-          "numerator and denominator",
-          "unit fractions",
-          "fractions of quantities"
+          "Analogue hands",
+          "five-minute and one-minute readings",
+          "quarter past/to",
+          "digital time"
         ],
-        "puzzles": "Divide provisions → repair a fractured ice bridge",
-        "journey": "Village → frozen market → river crossing",
+        "puzzles": "Read the village clock → set the watch bell → open the night gate",
+        "journey": "Village square → snowy orchard → watch gate",
         "enemies": "Snow sprite; frost hare",
-        "objects": "Fraction tiles; supply baskets",
-        "reuse": "grotto, orchard (foundations)",
+        "objects": "Clock faces; bell; ice gate",
+        "reuse": "Existing Frostveil scenery (temporary); tower clock instrument",
         "art": "",
         "order": 1,
         "requires": []
@@ -249,20 +245,18 @@ export const worlds = [
       {
         "id": "glacier-caverns",
         "name": "Glacier Caverns",
-        "focus": "Equivalence & comparison",
+        "focus": "Elapsed time",
         "skills": [
-          "Equivalent fractions",
-          "simplify",
-          "compare",
-          "benchmarks",
-          "number lines",
-          "recover the whole"
+          "Duration within/across hours",
+          "start and finish times",
+          "seconds and minutes",
+          "crossing midnight"
         ],
-        "puzzles": "Align crystal segments → cross marked floes",
-        "journey": "Glacier mouth → prism grotto → ice lake",
-        "enemies": "Glass moth; moonfin ray",
-        "objects": "Prisms; number-line platforms",
-        "reuse": "grotto, lake, orchard (selected skills)",
+        "puzzles": "Time the ice crossing → plan a lantern relay → release the cavern seal",
+        "journey": "Glacier mouth → ice bridge → crystal chamber",
+        "enemies": "Frost wraith; cavern sentinel",
+        "objects": "Ice platforms; lanterns; clock dials",
+        "reuse": "Existing glacier scenery (temporary); clock instrument",
         "art": "",
         "order": 2,
         "requires": [
@@ -272,19 +266,20 @@ export const worlds = [
       {
         "id": "frozen-clock-tower",
         "name": "Frozen Clock Tower",
-        "focus": "Decimals & rounding",
+        "focus": "Clockwork schedules",
         "skills": [
-          "Decimal place value",
-          "compare",
-          "number lines",
-          "rounding",
-          "fraction-decimal conversion"
+          "24-hour time",
+          "recurring bells",
+          "elapsed time",
+          "timetables",
+          "backwards planning",
+          "timed energy batches"
         ],
-        "puzzles": "Set decimal dial → align fractional gear teeth",
+        "puzzles": "Unseal gate → time bridge → outwit patrol → operate lift → free Bellkeeper",
         "journey": "Frozen entrance → clock machinery → upper bell chamber",
         "enemies": "Existing tower enemies",
-        "objects": "Existing tower atlas; repurpose clocks as scales and dials",
-        "reuse": "tower art only; decimal rounding skill",
+        "objects": "Existing tower machinery and clocks",
+        "reuse": "Existing tower halls, sprites, choreography and clock instruments",
         "art": "tower-hall-1.webp",
         "order": 3,
         "requires": [
@@ -294,19 +289,20 @@ export const worlds = [
       {
         "id": "winter-citadel",
         "name": "Winter Citadel",
-        "focus": "Fraction operations & percentages",
+        "focus": "Calendars & complex planning",
         "skills": [
-          "Mixed numbers",
-          "add/subtract",
-          "multiply/divide fractions",
-          "percentages",
-          "changing reference whole"
+          "Days and weeks",
+          "month boundaries",
+          "leap years",
+          "midnight",
+          "timetable comparisons",
+          "multi-step scheduling"
         ],
-        "puzzles": "Allocate crystal energy → calculate shield shares",
-        "journey": "Snow ramparts → mirror caverns → winter hall",
+        "puzzles": "Decode dates → coordinate patrols → plan the final rescue",
+        "journey": "Snow ramparts → frozen archive → winter hall",
         "enemies": "Rime owl; eclipse wyrm",
-        "objects": "Fraction reservoirs; prism vials",
-        "reuse": "glacier, mirror, crown (selected skills)",
+        "objects": "Calendar seals; timetable boards; frozen gate",
+        "reuse": "Existing crown scenery (temporary); new calendar puzzles",
         "art": "",
         "order": 4,
         "requires": [
@@ -317,7 +313,7 @@ export const worlds = [
     "guardian": {
       "id": "frostveil-guardian",
       "name": "Frost Titan",
-      "mechanic": "Break armour; time strikes at exposed crystal",
+      "mechanic": "Frozen time, armour breaking and exposed crystal",
       "requires": [
         "snowfall-village",
         "glacier-caverns",
