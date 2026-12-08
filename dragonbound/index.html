@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#f7f4eb"><title>Dragonbound · The Seven Realms</title><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="./dragonbound-icon.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#f7f4eb"><title>Dragonbound · The Seven Realms</title><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="./dragonbound-icon.png"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <meta name="build-version" content="__BUILD_VERSION__">
 <script>
 (() => {
@@ -21,6 +21,9 @@
  const css=document.createElement('link');css.rel='stylesheet';css.href='./style.css'+suffix;document.head.append(css);
  const entry=document.createElement('script');entry.type='module';entry.src='./app.mjs'+suffix;document.body.append(entry);
  }
+ // iOS Safari may ignore viewport zoom restrictions; suppress multi-touch gestures.
+ for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
  addEventListener('DOMContentLoaded',boot,{once:true});
  if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker;
