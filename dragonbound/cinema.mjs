@@ -1,3 +1,5 @@
+import {tideArtReady} from './tide-art.mjs';
+import {foundryArtReady} from './foundry-art.mjs';
 import {machineryReady} from './machinery-art.mjs';
 import {backdropsReady,paintedHallActive} from './hall-backdrops.mjs';
 import {towerEnemiesReady} from './tower-enemies.mjs';
@@ -53,7 +55,7 @@ function draw(canvas,s,mode,u,t){
  if(fade>0){c.save();c.globalAlpha=fade;rect(c,0,-2,256,144,'#081322');c.restore()}
  c.restore();
 }
-export function preview(canvas,id,state){const paint=()=>draw(canvas,{id,name:state.dragon,party:loadout(state),step:0,level:1,variant:0},'idle',0,.5);paint();Promise.all([texturesReady,towerEnemiesReady,backdropsReady,machineryReady]).then(()=>{if(canvas.isConnected)paint()})}
+export function preview(canvas,id,state){const paint=()=>draw(canvas,{id,name:state.dragon,party:loadout(state),step:0,level:1,variant:0},'idle',0,.5);Promise.all([texturesReady,towerEnemiesReady,backdropsReady,machineryReady,tideArtReady,foundryArtReady]).then(()=>{if(canvas.isConnected)paint()})}
 // A single visible-time clock owns completion, skip and cancellation.
 export function playback(canvas,s,mode='idle',done,caption){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
