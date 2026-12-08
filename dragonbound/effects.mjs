@@ -448,7 +448,7 @@ export function eggPortrait(canvas,name,cracked=false){
 
 // Walking Lab only: reuse the production costume, staff, rune and dragon artwork.
 // No combat or camp render paths are changed.
-export function walkingParty(c,loadout,seconds,amount=1,strength=1){
+export function walkingParty(c,loadout,seconds,amount=1,strength=1,atlas=null){
  Object.assign(config,loadout);
  const t=reduced?0:seconds, a=reduced?0:clamp(amount)*strength, phase=t*TAU*1.65;
  const n=config.growth, sz=dragonSizes[n-1], grounded=dragonTextureReady();
@@ -456,7 +456,12 @@ export function walkingParty(c,loadout,seconds,amount=1,strength=1){
  const dy=grounded?285-sz/2:206-n*5;
  const heroX=hx+a*1.5*Math.sin(phase*.5), heroY=285-a*(.5+2.5*Math.abs(Math.sin(phase)));
  const dragonX=dx+a*1.6*Math.sin(phase*.5-.9), dragonY=dy-a*(.4+1.9*Math.abs(Math.sin(phase-.8)));
- const drawWizard=()=>{c.save();c.translate(heroX,heroY);c.rotate(a*(.014+.023*Math.sin(phase*.5)));c.scale(1.08,1.22);wizard(c,0,0,t,0,false);c.restore()};
+ const drawWizard=()=>{c.save();c.translate(heroX,heroY);c.rotate(a*(.014+.023*Math.sin(phase*.5)));c.scale(1.08,1.22);if(atlas?.naturalWidth&&amount>.12&&!reduced){
+ const row=Math.floor(config.costume/5)*2+config.gender,col=(config.costume%5)*2+Math.floor(t*3.3)%2;
+ const x0=Math.round(col*atlas.naturalWidth/10),x1=Math.round((col+1)*atlas.naturalWidth/10),y0=Math.round(row*atlas.naturalHeight/8),y1=Math.round((row+1)*atlas.naturalHeight/8);
+ const w=x1-x0,h=y1-y0,dw=80*w/h;
+ c.imageSmoothingEnabled=true;c.drawImage(atlas,x0,y0,w,h,-dw/2,-80,dw,80);drawBook(c,t,0);
+ }else wizard(c,0,0,t,0,false);c.restore()};
  const drawDragon=()=>ally(c,dragonX,dragonY,t,0);
  if(grounded){c.save();c.fillStyle='#080b1577';c.beginPath();c.ellipse(dx,285,sz*.36*(1-a*.045*Math.abs(Math.sin(phase-.8))),Math.max(4,sz*.045),0,0,TAU);c.fill();c.restore()}
  if(grounded&&n>=4){drawDragon();drawWizard()}else{drawWizard();drawDragon()}
