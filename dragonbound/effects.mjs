@@ -484,8 +484,8 @@ export function walkingAction(c,loadout,t,atlas,state){
  const row=config.costume%5,col=config.gender*3+(moving&&version==='2'&&!reduced?[0,1,2,1][Math.floor(t*8)%4]:1);
  const w=atlas.naturalWidth/6,h=atlas.naturalHeight/5;
  c.imageSmoothingEnabled=true;c.drawImage(atlas,col*w,row*h,w,h,-50,-100*230/256,100,100);
- c.save();c.translate(28,-32);c.rotate(tilt);c.scale(.82,.82);const p=drawStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0,0,0);c.restore();
- tip={x:28+.82*(p.x*Math.cos(tilt)-p.y*Math.sin(tilt)),y:-32+.82*(p.x*Math.sin(tilt)+p.y*Math.cos(tilt))};
+ c.save();c.translate(28,-32);c.rotate(tilt);c.scale(1.12,1.12);const p=drawStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0,0,0);c.restore();
+ tip={x:28+1.12*(p.x*Math.cos(tilt)-p.y*Math.sin(tilt)),y:-32+1.12*(p.x*Math.sin(tilt)+p.y*Math.cos(tilt))};
  drawBook(c,t,charge);
  }else{tip=wizard(c,0,0,t,0,moving);}
  if(attack==='staff'&&phase>.12&&phase<.46){
