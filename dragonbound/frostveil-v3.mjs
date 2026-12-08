@@ -1,16 +1,20 @@
+import {encounters} from './frost-encounters.mjs';
 import {generate} from './encounters.mjs';
 import {adaptive,challenge} from './adaptive.mjs';
 import {boss} from './bosses.mjs';
-import {matches as v2Matches,errorTag,tower} from './content.mjs';
-import {allPlans,lifts,routes,actions,time as v2Time,mod as v2Mod} from './math.mjs';
+import {tower} from './content.mjs';
+import {time as v2Time,mod as v2Mod} from './math.mjs';
 
 // Isolated 3.0 Frostveil time adventure. Pure question/progression logic.
-export const frostLevels=[
- {id:'snowfall-village',scene:'orchard',rooms:[['Snow slime','wholehour','F'],['Frost sprite','halfhour','F'],['Ice crawler','quarter','F'],['Snow imp','clock5','F'],['Frost wolf','clock1','F'],['Ice wraith','hour','F'],['Armoured frost creature','setclock','F'],['Portal door','final1','A']]},
- {id:'glacier-caverns',scene:'glacier',rooms:[['Cavern entrance','within','F'],['Ice crossing','across','F'],['Frost wraith','duration','I'],['Lantern relay','seconds','F'],['Crystal lift','start','I'],['Cavern sentinel','midnight','I'],['Frozen seal','setafter','I'],['The thawing passage','final2','A']]},
- {id:'frozen-clock-tower',scene:'tower',rooms:[['Clockwork gate','format','F'],['Ice crossing','across','F'],['Clockwork guardian','nextbell','I'],['Bell lift','timetable','I'],['Frozen barrier','batch','I'],['Sentinel patrol','start','I'],['Inner sanctum','setafter','I'],['The Bellkeeper','final3','A']]},
- {id:'winter-citadel',scene:'crown',rooms:[['Calendar gate','weekday','F'],['Frozen archive','month','F'],['Rime owl','leap','I'],['Watch rotation','midnight','I'],['Winter bridge','routes','I'],['Eclipse wyrm','deadline','A'],['Royal seal','calendarspan','I'],['The winter rescue','final4','A']]}
-];
+const curriculum = {
+  'snowfall-village': ['orchard', [['wholehour','F'], ['halfhour','F'], ['quarter','F'], ['clock5','F'], ['clock1','F'], ['hour','F'], ['setclock','F'], ['final1','A']]],
+  'glacier-caverns': ['glacier', [['within','F'], ['across','F'], ['duration','I'], ['seconds','F'], ['start','I'], ['midnight','I'], ['setafter','I'], ['final2','A']]],
+  'frozen-clock-tower': ['tower', [['format','F'], ['across','F'], ['nextbell','I'], ['timetable','I'], ['batch','I'], ['start','I'], ['setafter','I'], ['final3','A']]],
+  'winter-citadel': ['crown', [['weekday','F'], ['month','F'], ['leap','I'], ['midnight','I'], ['routes','I'], ['deadline','A'], ['calendarspan','I'], ['final4','A']]],
+};
+export const frostLevels = Object.entries(curriculum).map(([id,[scene,skills]]) => ({
+  id, scene, rooms:skills.map(([skill,tier],index)=>[encounters[id][index].name,skill,tier])
+}));
 export const gateRules={F:[5,4],I:[3,2],A:[1,1]};
 export const mod=v2Mod,fmt=v2Time;
 const time=(label,value)=>({type:'time',label,value:mod(value,1440)});
@@ -39,7 +43,7 @@ function extension(skill,seed,index=0,difficulty=1){
  case 'format':{const v=n(0,1439,9),rev=index%2===0;return q('Convert '+fmt(v,!rev)+' to '+(rev?'24-hour':'12-hour')+' time.',[formatted(rev?'HH:MM':'h:mm am/pm',fmt(v,rev))],'Noon is 12:00; midnight is 00:00.');}
  case 'within':{const s=h*60+n(0,20,9),d=n(5,30,10);return q('The lantern lights at '+fmt(s)+' and burns for '+d+' minutes. When does it go out?',[time('Finish',s+d)],'Add the minutes without changing the hour.');}
  case 'across':{const s=h*60+45+n(0,12,9)+720;return q('The bridge opens at '+fmt(s)+'. Crossing takes '+span+' minutes. When do you arrive?',[time('Arrival',s+span)],'Count to the next hour, then add the remaining minutes.');}
- case 'duration':return q('The crystal lift starts at '+fmt(t)+' and stops at '+fmt(t+span)+'. How many minutes does it travel?',[num('Duration',span,'min')],'Count forward from the starting time.');
+ case 'duration':return q('The wraith feeds from '+fmt(t)+' until '+fmt(t+span)+'. How many minutes does it feed?',[num('Duration',span,'min')],'Count forward from the starting time.');
  case 'seconds':{let v=a*60+(difficulty>=3?b:0);return index%2?q('A signal lasts '+v+' seconds. Give its length in minutes and remaining seconds.',[num('Minutes',Math.floor(v/60)),num('Seconds',v%60)],'Divide by 60 and keep the remainder.'):q('A signal lasts '+a+' minutes'+(difficulty>=3?' and '+b+' seconds':'')+'. How many seconds?',[num('Duration',v,'s')],'One minute is 60 seconds.');}
  case 'start':return q('The patrol finishes at '+fmt(t+span)+' after '+span+' minutes. When did it begin?',[time('Start',t)],'Count backwards by the duration.');
  case 'midnight':{const s=1440-n(3,19,10),d=span+20;return q('On Friday at '+fmt(s)+', a watch begins. It lasts '+d+' minutes. When does it end?',[time('Finish',s+d),pick('Day',days,'Saturday')],'Cross midnight at 12:00 am, then count the remaining minutes.');}
@@ -90,4 +94,25 @@ export function question(skill,seed,index=0,difficulty=1){
 export const frostKeys=['snowfall-village','glacier-caverns','frozen-clock-tower','winter-citadel'];
 export const isFrost=k=>frostKeys.includes(k);
 export const frostRoom=(k,step)=>frostLevels.find(l=>l.id===k).rooms[step];
-export const frostQuestion=(k,step,seed,index,level)=>{const r=frostRoom(k,step),q=question(r[1],seed,index,level);return {...q,story:k==='snowfall-village'?(step===7?'Unlock the portal by solving its three time seals. ':'Charge your dragon’s spell against the '+r[0].toLowerCase()+'. ')+q.story:q.story,name:r[0],scene:['gate','bridge','guardian','lift','charge','routes','cage','cage'][step],clue:r[0]+' restored.',guide:q.guide||'Work through each time interval carefully.'};};
+// Keep the source fields, seeded values and validators so a saved answer still fits.
+function localPrompt(skill,q) {
+  const values=q.fields.map(field=>field.value);
+  switch(skill) {
+    case 'wholehour': case 'halfhour': return 'Read the '+(q.clock>=720?'afternoon':'morning')+' watch clock.';
+    case 'clock5': case 'clock1': return 'Read the '+(q.clock>=720?'afternoon or evening':'morning')+' signal time on the dial.';
+    case 'across': return 'Dispatch note: '+q.story.replace('A gate closes','The message is due').replace('A bell rings','A courier bell rings');
+    case 'final1': return 'Read the afternoon clock. The rim lights '+mod(values[1]-values[0],1440)+' minutes later. The portal opens another '+mod(values[2]-values[1],1440)+' minutes after that. Find all three times.';
+    case 'timetable': return q.story.replace('The lift departs','The relay fires').replace('The ride takes','The pulse travels for').replace('the rescue takes','the lamp warms for');
+    case 'month': return q.story.replace('A gate opens','The archive lamp lights').replace('It opens again','It lights again');
+    case 'final3': return 'The crew starts on the '+fmt(q.planStart)+' bell. Bells ring every 15 minutes. Send the plan that gets everyone home earliest.';
+    default: return q.story;
+  }
+}
+const fieldLabels={final1:['Clock time','Rim lights','Portal opens'],timetable:['Pulse sent','Lamp ready']};
+export function frostQuestion(k,step,seed,index,level) {
+  const [,skill]=frostRoom(k,step),q=question(skill,seed,index,level),room=encounters[k][step];
+  const labels=fieldLabels[skill];
+  return {...q,...room,scene:room.device,story:localPrompt(skill,q),
+    fields:labels?q.fields.map((field,i)=>({...field,label:labels[i]})):q.fields,
+    hint:q.hint||q.guide,guide:q.guide||'Work through each time interval carefully.'};
+}

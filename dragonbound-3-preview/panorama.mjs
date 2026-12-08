@@ -1,12 +1,13 @@
-import {frostMechanism,frostMechanismsReady} from '../dragonbound/frost-mechanisms.mjs';
-import {enemyKinds,groundShadow,smooth as ease} from '../dragonbound/encounter-art.mjs';
-// Frostveil preview only. Four independent artwork files, shared sprite overlays.
+import {encounters,engineStage} from '../dragonbound/frost-encounters.mjs';
+import {drawMechanism,segment,frostMechanismsReady} from '../dragonbound/frost-mechanisms.mjs';
+import {enemyKinds,groundShadow} from '../dragonbound/encounter-art.mjs';
+// Shared production and preview playback. Keep each finale on one camera crop.
 // source floor anchor is measured in the original 2172 x 724 image.
 export const scenes={
- 'snowfall-village':{file:'snowfall-panorama.webp',floor:570,steps:['cog','wraith','cog','wraith','sentinel','wraith','sentinel','portal']},
- 'glacier-caverns':{file:'glacier-panorama.webp',floor:600,steps:['gate','bridge','wraith','gear','lift','gear','bridge','seal']},
- 'frozen-clock-tower':{file:'tower-panorama.webp',floor:535,steps:['gate','bridge','cog','lift','ice','gear','bridge','seal']},
- 'winter-citadel':{file:'citadel-panorama.webp',floor:535,steps:['gate','lock','wraith','gear','bridge','gear','bridge','seal']}
+ 'snowfall-village':{file:'snowfall-panorama.webp',floor:570,steps:encounters['snowfall-village'].map(room=>room.device)},
+ 'glacier-caverns':{file:'glacier-panorama.webp',floor:600,steps:encounters['glacier-caverns'].map(room=>room.device)},
+ 'frozen-clock-tower':{file:'tower-panorama.webp',floor:535,steps:encounters['frozen-clock-tower'].map(room=>room.device)},
+ 'winter-citadel':{file:'citadel-panorama.webp',floor:535,steps:encounters['winter-citadel'].map(room=>room.device)}
 };
 export function crop(width,height,floor,step){
  const syFloor=floor*height/724;
@@ -24,36 +25,55 @@ export function loadPanorama(id){
  }
  return pending.get(id);
 }
-function portal(c,x,y,hit,t){c.save();c.translate(x,y);c.fillStyle='#526879';c.beginPath();c.moveTo(-27,0);c.lineTo(-27,-43);c.quadraticCurveTo(-27,-68,0,-68);c.quadraticCurveTo(27,-68,27,-43);c.lineTo(27,0);c.closePath();c.fill();c.strokeStyle='#a5b9c7';c.lineWidth=3;c.stroke();c.save();c.beginPath();c.moveTo(-21,0);c.lineTo(-21,-43);c.quadraticCurveTo(-21,-61,0,-61);c.quadraticCurveTo(21,-61,21,-43);c.lineTo(21,0);c.closePath();c.clip();c.fillStyle=hit>.1?'#7ed8ed':'#14283a';c.fillRect(-22,-62,44,62);const w=21*(1-hit*.94);for(const sign of [-1,1]){c.fillStyle='#344f68';c.strokeStyle='#b6a477';c.lineWidth=1.4;c.beginPath();c.moveTo(sign*21,0);c.lineTo(sign*21,-61);c.lineTo(sign*(21-w),-61+hit*9);c.lineTo(sign*(21-w),-hit*7);c.closePath();c.fill();c.stroke()}if(hit<.5){c.fillStyle='#e5c67b';c.beginPath();c.arc(0,-28,4,0,Math.PI*2);c.fill()}c.restore();c.restore()}
-
-export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,valid=()=>true){
+export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,valid=()=>true,review=false){
  const im=await loadPanorama(id);if(!im||!valid()||!canvas.isConnected)return null;
- const [effects,machines,enemies]=await Promise.all([import('../dragonbound/effects.mjs'),import('../dragonbound/machinery-art.mjs'),import('../dragonbound/tower-enemies.mjs')]);
- await Promise.all([effects.texturesReady,machines.machineryReady,enemies.towerEnemiesReady,frostMechanismsReady]);
+ const [effects,enemies]=await Promise.all([import('../dragonbound/effects.mjs'),import('../dragonbound/tower-enemies.mjs')]);
+ await Promise.all([effects.texturesReady,enemies.towerEnemiesReady,frostMechanismsReady]);
  if(!valid()||!canvas.isConnected)return null;
  const success=mode==='success',reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const duration=reduced?900:6200,key=step<0?'intro':scenes[id].steps[step],enemy=enemyKinds.has(key);
+ const key=review?'relay':step<0?'intro':scenes[id].steps[step];
+ const enemy=enemyKinds.has(key),stage=engineStage(key),portal=key==='portal';
+ const plate=key==='treadle'||stage===0,lever=key==='transmission'||stage===1;
+ const duration=reduced?900:portal?4400:stage===2?3800:plate||lever?2600:2900;
+ const camera=stage>=0?7:Math.max(0,step);
  const c=canvas.getContext('2d');canvas.width=768;canvas.height=420;
+ // Composite the whole equipped party so even additive book effects fade together.
+ const layer=document.createElement('canvas');layer.width=canvas.width;layer.height=canvas.height;
+ const party=layer.getContext('2d');
  let live=true,raf=0,elapsed=0,prev=null;
  function stop(){live=false;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',visibility);}
  function finish(){if(live){stop();done?.();}}
  function draw(t){
-  const u=success?Math.min(1,t/duration):0,hit=success?ease((u-.30)/.27):0;
-  const mechanicalFinal=id!=='snowfall-village'&&step>=5;const advance=0; // Next camera position is revealed only after the full-screen fade.
-  const f=crop(im.naturalWidth,im.naturalHeight,scenes[id].floor,Math.max(0,step+advance));
-  c.setTransform(3,0,0,3,0,0);c.clearRect(0,0,256,140);c.imageSmoothingEnabled=true;c.drawImage(im,f.sx,f.sy,f.sw,f.sh,0,0,256,140);
-  const floor=f.floorY,show=advance<.5,alpha=1-ease((u-.72)/.17);
-  if(show&&key!=='intro'){
-   c.save();c.translate(0,floor-119);
-   if(enemy){c.globalAlpha=alpha;groundShadow(c,179,119);enemies.towerEnemy(c,key,hit>0?'hit':'idle',179,119,t/1000);}
-   else if(frostMechanism(c,key,179,119,key==='bridge'&&success?ease((u-.78)/.12):key==='gear'&&success?Math.min(.8,hit)+.2*ease((u-.86)/.07):hit,t/1000)){}
-   else if(key==='portal'){portal(c,179,119,hit,t/1000);}
-   else if(key==='lock'||key==='gear'){machines.prop(c,'tower',key,177,119,36,42,hit,1-hit*.65);}
-   else {const index={gate:0,bridge:1,lift:3,ice:4,seal:6}[key];if(key==='bridge'){for(let i=0;i<3;i++)machines.prop(c,'tower','bridge',151+i*22,119-16*hit,24,13,hit);}else machines.towerProp(c,index,hit,t/1000);}
-   c.restore();
-  }
-  // Same party scale and ground anchor as the original v2 cinema. Only the dragon fires.
-  const traverse=!enemy&&['portal','gate','gear','lock','lift','bridge','seal'].includes(key);if(success&&traverse&&u>.57&&!reduced){const v=ease((u-.57)/.32),portalWalk=key==='portal'||key==='gate',end=portalWalk?179:key==='gear'||key==='lock'?149:key==='bridge'?144:166,x=61+(end-61)*v;const jump=portalWalk||key==='bridge'||key==='seal'?0:Math.sin(Math.PI*ease((u-.77)/.14))*11;c.save();c.globalAlpha=portalWalk?1-ease((u-.86)/.12):1;c.translate(x,floor);c.scale(.43,.43);effects.walkingAction(c,loadout,t/1000,null,{x:0,face:1,jump:jump/.43,moving:u<.89,walkDistance:v*230,floorY:0});c.restore();}else{c.save();c.translate(0,floor-114);c.scale(.4,.4);c.globalAlpha=success&&traverse?1-ease((u-.49)/.08):1;effects.party(c,loadout,success?Math.min(6.4,u*10.5):0,{x:179/.4,y:(85-(floor-114)+floor-118)/.4,environment:!enemy},success||reduced?0:t/1000);c.restore();}
+  const u=success?Math.min(1,t/duration):0;
+  const f=crop(im.naturalWidth,im.naturalHeight,scenes[id].floor,camera);
+  c.setTransform(3,0,0,3,0,0);c.clearRect(0,0,256,140);
+  c.drawImage(im,f.sx,f.sy,f.sw,f.sh,0,0,256,140);
+  const floor=f.floorY, seconds=reduced?0:t/1000;
+  const cast=success&&!plate&&!lever;
+  const spell=cast?Math.min(6.2,u*(portal?9:6.2)):0;
+  // Contact precedes travel through the wire. Physical controls never fire a spell.
+  const power=plate?segment(u,.60,.96):lever?segment(u,.55,.95):
+    segment(spell,3,portal?4.65:5.65);
+  if(enemy){
+    c.save();c.globalAlpha=1-segment(spell,3.35,5.4);
+    groundShadow(c,183,floor);enemies.towerEnemy(c,key,spell>=3?'hit':'idle',183,floor,seconds);c.restore();
+  }else if(key!=='intro')drawMechanism(c,key,floor,power,seconds,id);
+  const controlX=stage===0?125:stage===1?150:151;
+  const walk=portal?segment(u,.65,.93):plate?segment(u,.06,.60):lever?segment(u,.06,.55):0;
+  const endX=portal?183:plate?controlX:controlX-9;
+  const startX=stage===1?125:stage===2?141:34;
+  const offset=startX-34+(endX-startX)*walk;
+  const jump=plate?Math.sin(Math.PI*segment(u,.40,.60))*12+segment(u,.40,.60)*(18-power*4):stage===1?14*(1-walk):0;
+  const targetX=enemy||portal?183:stage===2?207:152;
+  const targetY=enemy?32:portal?48:stage===2?23:19;
+  const alpha=portal?1-segment(u,.85,.98):1;
+  party.setTransform(3,0,0,3,0,0);party.clearRect(0,0,256,140);
+  party.save();party.translate(0,floor-114);party.scale(.4,.4);
+  effects.party(party,loadout,spell,{x:targetX/.4,y:(114-targetY)/.4,environment:!enemy},seconds,{
+    offset:offset/.4,rise:jump/.4,walking:walk>0&&walk<1,walkTime:walk>0?offset/25:seconds,
+    dragonOpacity:portal?1-segment(u,.52,.64):1
+  });
+  party.restore();c.save();c.globalAlpha=alpha;c.drawImage(layer,0,0,256,140);c.restore();
   if(!reduced){const outdoor=id==='snowfall-village';c.save();for(let i=0;i<(outdoor?24:9);i++){const speed=outdoor?3+i%4:0.8+i%3*.35;const y=((i*47.31+t/1000*speed)%150+150)%150-5;const x=((i*83.17+Math.sin(t/3800+i)*4+(outdoor?t/1000*1.2:0))%256+256)%256;c.globalAlpha=outdoor?.23+(i%3)*.09:.12+(i%3)*.045;c.fillStyle=outdoor?'#f5fbff':'#c6e9ff';c.beginPath();c.arc(x,y,outdoor?.35+(i%3)*.22:.3+(i%2)*.2,0,Math.PI*2);c.fill()}c.restore();}
  }
  function frame(now){if(!live||!valid()||!canvas.isConnected){stop();return;}if(document.hidden)return;if(prev!==null)elapsed+=Math.max(0,now-prev);prev=now;try{draw(elapsed)}catch(error){console.error('Panorama frame failed',error);finish();return}if(success&&elapsed>=duration){finish();return;}if(!reduced||success)raf=requestAnimationFrame(frame);}

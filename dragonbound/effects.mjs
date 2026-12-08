@@ -196,7 +196,7 @@ let l=w,r=0,top=h,b=0;try{const data=ctx.getImageData(0,0,w,h).data;for(let yy=0
 
 function dragonMouthOffset(sz){const p=dragonMouths[config.element]?.[config.growth-1]||[170,110];return [(p[0]/200-.5)*sz,(p[1]/200-.5)*sz]}
 function texturedDragon(c,x,y,t,charge){if(!dragonTextureReady())return false;const n=config.growth,k=config.element,sz=dragonSizes[n-1],sway=reduced?0:Math.sin(t*16)*charge*3,col=elements[k][3];c.save();c.translate(x+sway,y);c.imageSmoothingEnabled=false;if(!reduced)c.scale(1+Math.sin(t*2.5)*.009,1+Math.sin(t*2.5)*.012);if(charge>0)glow(c,0,0,sz*.7,col,charge*.6);const f=dragonFrame(k,n);if(f)c.drawImage(f.img,f.x,f.y,f.w,f.h,(-.5+f.dx)*sz,(-.5+f.dy)*sz,f.dw*sz,f.dh*sz);
-if(n>=4&&!reduced){for(let j=0;j<n*2;j++){let f=(t*.7+j/(n*2))%1,px=-sz*.3+Math.sin(j*7+t)*sz*.35,py=sz*.3-f*sz;c.globalAlpha=1-f;if(k===0){rect(c,px,py,2,2,'#ffb34d')}else if(k===1){line(c,px-2,py,px+2,py,col,1);line(c,px,py-2,px,py+2,col,1)}else{poly(c,[[px-2,py],[px,py-3],[px+3,py],[px,py+2]],col)}}}
+if(n>=4&&!reduced){const opacity=c.globalAlpha;for(let j=0;j<n*2;j++){let f=(t*.7+j/(n*2))%1,px=-sz*.3+Math.sin(j*7+t)*sz*.35,py=sz*.3-f*sz;c.globalAlpha=opacity*(1-f);if(k===0){rect(c,px,py,2,2,'#ffb34d')}else if(k===1){line(c,px-2,py,px+2,py,col,1);line(c,px,py-2,px,py+2,col,1)}else{poly(c,[[px-2,py],[px,py-3],[px+3,py],[px,py+2]],col)}}}
 c.restore();return true;}
 function ally(c,x,y,t,charge=0){if(texturedDragon(c,x,y,t,charge))return;if(config.element===0){if(config.growth<=2)emberBaby(c,x,y,t,charge);else emberDrake(c,x,y,t,charge);return;}
 const n=config.growth,k=config.element,e=elements[k],dark=config.element===0&&config.growth>=3?'#272435':e[1],mid=config.element===0&&config.growth>=4?'#633a3c':e[2],light=e[3],outline='#141c29',g=(n-1)/4,baby=n===1,terra=k===2,frost=k===1;
@@ -333,7 +333,7 @@ function combatRune(c,x,y,r,t,b,a,reduce){if(config.book<0)return;
  if(tier>=4){c.save();c.translate(x,y);c.rotate(-spin*.35);c.globalAlpha=a*.5;for(let i=0;i<8;i++){let k=i*TAU/8,px=Math.cos(k)*rr*1.15,py=Math.sin(k)*rr*1.15;poly(c,[[px,py-4],[px+4,py],[px,py+4],[px-4,py]],col)}c.restore()}
  if(tier===5){c.save();c.translate(x,y);c.rotate(-spin*.28);c.globalAlpha=a*.3;runeMotif(c,f,rr*1.38,spin,col,3);c.restore()}
 }
-function staffScene(c,t,reduce,h,target,idleTime=0,labWizard=null,dragonOpacity=1){
+function staffScene(c,t,reduce,h,target,idleTime=0,labWizard=null,dragonOpacity=1,pose={}){
  const idle=reduce?0:idleTime, swayIdle=Math.sin(idle*1.15)*1.8;
  const profile=staffProfile(),b=bookProfile(),col=profile.color,power=profile.power,hit=3;
  const charge=ease(span(t,.25,1.75)),fade=1-ease(span(t,2.8,3.45)),m=reduce?0:t;
@@ -346,11 +346,11 @@ function staffScene(c,t,reduce,h,target,idleTime=0,labWizard=null,dragonOpacity=
  const mouthX=grounded?dx+sway+ox*(reduce?1:1+Math.sin(t*2.5)*.009):ax+28;
  const mouthY=grounded?dy+oy*(reduce?1:1+Math.sin(t*2.5)*.012):ay-8;
  let tip;
- const drawWizard=()=>{c.save();c.translate(hx,285);c.scale(1.08,1.22);tip=labWizard?labWizard(c,t,charge*fade):wizard(c,0,0,t,charge*fade,false);c.restore()};
- const drawDragon=()=>{c.save();c.globalAlpha*=dragonOpacity;ally(c,ax+swayIdle*.75,ay,idleTime||t,charge*fade);c.restore()};
+ const drawWizard=()=>{c.save();c.translate(hx+(pose.offset||0),285-(pose.rise||0));c.scale(1.08,1.22);tip=labWizard?labWizard(c,t,charge*fade):wizard(c,0,0,pose.walkTime??(idleTime||t),charge*fade,pose.walking);c.restore()};
+ const drawDragon=()=>{if(dragonOpacity<=0)return;c.save();c.globalAlpha*=dragonOpacity;ally(c,ax+swayIdle*.75,ay,idleTime||t,charge*fade);c.restore()};
  if(grounded){c.save();c.globalAlpha*=dragonOpacity;c.fillStyle='#080b1577';c.beginPath();c.ellipse(dx,285,sz*.36,Math.max(4,sz*.045),0,0,TAU);c.fill();c.restore()}
  if(grounded&&n>=4){drawDragon();drawWizard()}else{drawWizard();drawDragon()}
- const x=hx+tip.x*1.08,y=285+tip.y*1.22;
+ const x=hx+(pose.offset||0)+tip.x*1.08,y=285+tip.y*1.22;
  if(t>.25&&t<2.05){const a=charge*(1-ease(span(t,1.65,2.05))),pulse=reduce?1:.8+.2*Math.sin(t*17);
  glow(c,x,y,(16+power*7)*pulse,col,a*.85);combatRune(c,x,y,15+charge*(17+b.tier*3),m*2,b,a,reduce);
  for(let i=0;i<12+b.tier*2;i++){let k=i*TAU/(12+b.tier*2)+m*2.6,rr=(55-i%3*7)*(1-.38*charge);c.save();c.globalAlpha=a;rect(c,x+Math.cos(k)*rr,y+Math.sin(k)*rr,2+i%2,2+i%2,b.color);c.restore()}
@@ -387,10 +387,10 @@ function draw(c,t,kind,reduce=false){t=clamp(t,0,D);c.setTransform(1,0,0,1,0,0);
 
 export {draw,config,growthNames,staffProfile,bookProfile};
 export function motion(value){reduced=value}
-export function party(c,loadout,t,target,idleTime=0){
+export function party(c,loadout,t,target,idleTime=0,pose={}){
  Object.assign(config,loadout);
  reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- staffScene(c,t,reduced,0,target,idleTime);
+ staffScene(c,t,reduced,0,target,idleTime,null,pose.dragonOpacity??1,pose);
 }
 // Independent portrait framing keeps even the smallest hatchling visible
 // and avoids the combat formation's overlap at higher growth stages.

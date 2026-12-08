@@ -1,20 +1,134 @@
-// Fixed 6 x 6 atlas, 256px cells; all frames share a bottom anchor.
-const image=typeof Image==='undefined'?null:new Image();if(image)image.src=new URL('./assets/frostveil-mechanisms.webp',import.meta.url).href;
-export const frostMechanismsReady=new Promise(resolve=>{if(!image||image.complete)resolve();else{image.addEventListener('load',resolve,{once:true});image.addEventListener('error',resolve,{once:true});setTimeout(resolve,2500)}});
-function sprite(c,i,x,y,size){c.drawImage(image,i%6*256,Math.floor(i/6)*256,256,256,x-size/2,y-size*240/256,size,size)}
-function reservoir(c,x,y,hit,t){
- c.save();c.translate(x,y);c.strokeStyle='#695b49';c.lineWidth=5;c.beginPath();c.moveTo(-28,-8);c.lineTo(-28,-42);c.lineTo(-12,-42);c.moveTo(12,-20);c.lineTo(28,-20);c.lineTo(28,-5);c.stroke();
- c.fillStyle='#8c7758';c.fillRect(-15,-53,30,5);c.fillRect(-15,-5,30,5);c.fillStyle='#183b4b';c.fillRect(-12,-48,24,43);c.save();c.beginPath();c.rect(-11,-47,22,41);c.clip();const level=8+33*hit;c.fillStyle='#65c7dd';c.fillRect(-11,-6-level,22,level);for(let i=0;i<6;i++){c.fillStyle='#d4faff';c.beginPath();c.arc(-8+i*3,-7-((t*8+i*7)%level),1,0,Math.PI*2);c.fill()}c.restore();c.strokeStyle='#b5c8c5';c.lineWidth=1.5;c.strokeRect(-12,-48,24,43);c.fillStyle='#e5d9b9';c.beginPath();c.arc(27,-43,10,0,Math.PI*2);c.fill();c.strokeStyle='#695b49';c.stroke();const a=-2.5+hit*2.5;c.beginPath();c.moveTo(27,-43);c.lineTo(27+7*Math.cos(a),-43+7*Math.sin(a));c.stroke();c.restore();
+// The painted 6 × 6 sheet uses 256 px cells and a common baseline at pixel 240.
+import {smooth} from './encounter-art.mjs';
+import {engineStage} from './frost-encounters.mjs';
+
+const atlas = typeof Image === 'undefined' ? null : new Image();
+export const frostMechanismsReady = new Promise(resolve => {
+  if (!atlas) return resolve(false);
+  atlas.onload = () => resolve(true);
+  atlas.onerror = () => resolve(false);
+  atlas.src = new URL('./assets/frostveil-mechanisms.webp', import.meta.url).href;
+});
+export const segment = (value, start, end) => smooth((value - start) / (end - start));
+function sprite(c, index, x, floor, size) {
+  c.drawImage(atlas, index % 6 * 256, Math.floor(index / 6) * 256, 256, 256,
+    x - size / 2, floor - size * 240 / 256, size, size);
 }
-function lever(c,x,y,hit){c.save();c.translate(x,y);c.fillStyle='#746451';c.fillRect(-12,-6,24,6);c.strokeStyle='#a68b63';c.lineWidth=4;c.beginPath();c.moveTo(0,-6);const a=-.65+1.3*hit;c.lineTo(Math.sin(a)*22,-6-Math.cos(a)*22);c.stroke();c.fillStyle='#b87643';c.beginPath();c.arc(Math.sin(a)*22,-6-Math.cos(a)*22,4,0,Math.PI*2);c.fill();c.restore()}
-export function frostMechanism(c,key,x,y,hit,t){
- if(!image?.naturalWidth)return false;
- const phase=hit<.15?0:hit<.75?1:2;
- if(key==='portal'||key==='gate'){const size=key==='portal'?118:96;sprite(c,[1,2,3][phase],x,y,size);if(hit>.08){c.save();c.translate(x,y);c.scale(size/118,size/118);c.beginPath();c.moveTo(-24,-5);c.lineTo(-24,-57);c.quadraticCurveTo(-24,-83,0,-83);c.quadraticCurveTo(24,-83,24,-57);c.lineTo(24,-5);c.closePath();c.clip();const g=c.createRadialGradient(0,-42,3,0,-42,55);g.addColorStop(0,'#ffffff');g.addColorStop(.55,'#b9f6ff');g.addColorStop(1,'#428ac9');c.globalAlpha=Math.min(1,hit*2);c.fillStyle=g;c.fillRect(-25,-85,50,81);for(let i=0;i<12;i++){c.fillStyle='#ffffffaa';c.beginPath();c.arc(Math.sin(i*2.4+t)*20,-8-((i*13+t*17)%72),1.2,0,Math.PI*2);c.fill();}c.restore();}return true}
- if(key==='lock'||key==='gear'){sprite(c,30,x,y,65);c.fillStyle='#625b51';c.fillRect(x-44,y-5,30,5);c.fillStyle=hit>.85?'#75d5a3':'#bca071';c.fillRect(x-42,y-9+4*Math.max(0,(hit-.8)*5),26,5);c.save();c.translate(x,y-35);c.rotate(hit*Math.PI*4+Math.sin(t*9)*.025);sprite(c,4,0,46*240/256-23,46);c.restore();return true}
- if(key==='bridge'){sprite(c,phase===0?7:8,x,y,48);lever(c,x-35,y,hit);return true}
- if(key==='lift'){reservoir(c,x-43,y,hit,t);sprite(c,[9,10,11][phase],x+8,y,54);return true}
- if(key==='ice'){sprite(c,19+Math.min(4,Math.floor(hit*5)),x,y,58);return true}
- if(key==='seal'){sprite(c,16+phase,x,y,60);c.save();c.strokeStyle=hit>.2?'#9ceaff':'#526779';c.lineWidth=2;for(const sign of [-1,1]){c.beginPath();c.moveTo(x,y-20);c.lineTo(x+sign*30,y-20);c.lineTo(x+sign*39,y-5);c.stroke();c.fillStyle=hit>.2?'#c9faff':'#526779';c.beginPath();c.arc(x+sign*39,y-5,3+hit*Math.sin(t*5)**2,0,Math.PI*2);c.fill()}c.restore();return true}
- return false;
+function frames(c, indices, x, y, size, amount) {
+  const pos = amount * (indices.length - 1), i = Math.floor(pos);
+  sprite(c, indices[i], x, y, size);
+  if (i + 1 < indices.length && pos > i) {
+    c.save();
+    c.globalAlpha *= pos - i;
+    sprite(c, indices[i + 1], x, y, size);
+    c.restore();
+  }
+}
+function wire(c, x, end, y, power) {
+  c.lineCap = 'round';
+  for (const [width, colour, fraction] of [[4,'#594e49',1],[2,'#a58c67',1],[1.6,'#a0f5ff',power]]) {
+    c.lineWidth = width;
+    c.strokeStyle = colour;
+    c.beginPath(); c.moveTo(x,y); c.lineTo(x+(end-x)*fraction,y); c.stroke();
+  }
+}
+function gear(c,x,y,size,angle) {
+  // The wheel hub is at (128,163) in its cell, below the cell centre.
+  c.save(); c.translate(x,y); c.rotate(angle);
+  sprite(c,4,0,(240-163)*size/256,size);
+  c.restore();
+}
+function gearbox(c,x,y,drive,latch,seconds) {
+  sprite(c,29,x,y,58);
+  const angle = drive * Math.PI + seconds;
+  gear(c,x-7,y-19,27,angle);
+  gear(c,x+7,y-19,20,-angle*27/20+.22);
+  // Chain links feed off the drive wheel and carry the sliding catch.
+  c.strokeStyle='#84705c'; c.lineWidth=1.4;
+  for(let link=0;link<4;link++){
+    const dx=x-17+link*4+(drive*8)%4;
+    c.beginPath(); c.ellipse(dx,y-11,2.2,1.1,0,0,2*Math.PI); c.stroke();
+  }
+  c.fillStyle='#584a41'; c.fillRect(x-17,y-10,27,4);
+  c.fillStyle='#dcc189'; c.fillRect(x-16+9*latch,y-9,15,2);
+}
+function reservoir(c,x,y,fill) {
+  frames(c,[19,20,21,22,23],x,y,51,fill);
+  const cy=y-34;
+  frames(c,[24,25,26,27,28],x,cy,32,fill);
+  const angle=-2.5+1.85*fill;
+  c.strokeStyle='#fff3bc'; c.lineWidth=1.3; c.beginPath();
+  c.moveTo(x,cy-1); c.lineTo(x+8*Math.cos(angle),cy-1+8*Math.sin(angle)); c.stroke();
+}
+function lamp(c,x,y,power) { frames(c,[16,17,18],x,y,45,power); }
+function handle(c,x,y,amount) {
+  // Use the painted base and cut the moving arm from the upright lever frame.
+  c.save(); c.translate(x,y); c.scale(46/256,46/256); c.translate(-128,-240);
+  const sx=4*256, sy=256;
+  c.drawImage(atlas,sx+44,sy+131,167,110,44,131,167,110);
+  // Replace the narrow baked-in shaft above its pivot with adjacent dial metal.
+  c.drawImage(atlas,sx+107,sy+131,15,38,123,131,15,38);
+  c.translate(132,176); c.rotate(-.68+1.38*amount);
+  c.drawImage(atlas,sx+114,sy+80,38,34,-18,-96,38,34);
+  c.drawImage(atlas,sx+125,sy+111,15,65,-7,-65,15,65);
+  c.restore();
+}
+function treadle(c,x,y,amount) {
+  // Compress the cap continuously, then hold the sheet's low detent.
+  c.save(); c.translate(x,y); c.scale(1,1-.14*amount);
+  frames(c,[7,8],0,0,42,amount); c.restore();
+}
+function portal(c,x,y,power) {
+  const size=106;
+  c.save(); c.translate(x,y); c.scale(size/256,size/256);
+  // Arch interior. Opaque centre covers the panorama before the party enters.
+  c.beginPath(); c.moveTo(-65,0); c.lineTo(-65,-122);
+  c.bezierCurveTo(-65,-189,65,-189,65,-122); c.lineTo(65,0); c.closePath();
+  c.clip(); c.globalAlpha*=segment(power,.22,.74);
+  const light=c.createRadialGradient(0,-90,5,0,-90,106);
+  light.addColorStop(0,'#fffdf0'); light.addColorStop(.58,'#91eaff'); light.addColorStop(1,'#527dc7');
+  c.fillStyle=light; c.fillRect(-68,-185,136,185); c.restore();
+  sprite(c,31,x,y,size);
+  // Frame jewels light first. Keep all surface light inside the stonework.
+  for (const [dx,dy] of [[-37,-30],[0,-84],[37,-30]]) {
+    c.save(); c.globalAlpha*=segment(power,0,.25); sprite(c,5,x+dx,y+dy,18); c.restore();
+  }
+}
+export function drawMechanism(c,device,y,power,seconds,dungeon) {
+  if (!atlas?.naturalWidth) return;
+  const stage=engineStage(device);
+  if (device==='portal') { portal(c,183,y,power); return; }
+  if (stage>=0) {
+    const state = i => stage>i?1:stage===i?power:0;
+    const unlocked=state(0),drive=state(1),charge=state(2);
+    wire(c,125,231,y-5,stage===2?segment(charge,.1,.75):0);
+    treadle(c,125,y,segment(unlocked,0,.36));
+    handle(c,150,y,segment(drive,0,.32));
+    gearbox(c,176,y,drive,segment(unlocked,.4,.88),stage===2?seconds*.9:0);
+    reservoir(c,207,y,.72*segment(drive,.44,1)+.28*segment(charge,0,.43));
+    const output=segment(charge,.55,1);
+    if (dungeon==='frozen-clock-tower') {
+      sprite(c,12,235,y,46);
+      c.save(); c.globalAlpha*=output; sprite(c,5,235,y-14,26); c.restore();
+    } else if (dungeon==='winter-citadel') {
+      sprite(c,30,235,y,45); lamp(c,235,y,output);
+    } else lamp(c,235,y,output);
+    return;
+  }
+  const input=segment(power,0,.38), transfer=segment(power,.33,.78), output=segment(power,.68,1);
+  wire(c,153,207,y-5,transfer);
+  if (device==='transmission'||device==='treadle') {
+    if(device==='transmission') handle(c,151,y,input); else treadle(c,151,y,input);
+    gearbox(c,201,y,transfer,output,0);
+  } else if (device==='pump') {
+    lamp(c,152,y,input); reservoir(c,204,y,transfer);
+  } else {
+    if (device==='dial') {
+      sprite(c,12,152,y,57);
+      const a=-1.6+input*2.8;
+      c.strokeStyle='#443e58';c.lineWidth=1.5;c.beginPath();c.moveTo(152,y-22);
+      c.lineTo(152+10*Math.cos(a),y-22+10*Math.sin(a));c.stroke();
+    } else lamp(c,152,y,Math.max(input,.07+.04*Math.sin(seconds*3)));
+    lamp(c,205,y,output);
+  }
 }
