@@ -479,15 +479,15 @@ export function walkingAction(c,loadout,t,atlas,state){
  const dragonAlpha=dragonCast?ease(span(attackTime,0,.32))*(1-ease(span(attackTime,.95,1.35))):0;
  const dragonX=24,dragonY=grounded?-sz*.39:-65;
  if(dragonAlpha>0){c.save();c.globalAlpha*=dragonAlpha;c.translate(dragonX,dragonY);c.scale(.78,.78);ally(c,0,0,t,charge);c.restore();}
- c.save();c.translate(0,moving&&!reduced?-2*Math.abs(Math.sin(t*10)):0);
+ c.save();c.translate(0,0);
  const phase=attack==='staff'?attackTime:0,tilt=attack==='staff'?(Math.PI/6)*ease(span(phase,0,.12))*(1-ease(span(phase,.27,.48))):0;
  let tip;
  if(atlas?.naturalWidth){
- const row=config.costume%5,col=config.gender*3+(moving&&version==='2'&&!reduced?[0,1,2,1][Math.floor(t*8)%4]:1);
+ const row=config.costume%5,col=config.gender*3+(moving&&version==='2'&&!reduced?[0,1,2,1][Math.floor((state.walkDistance||0)/14)%4]:1);
  const w=atlas.naturalWidth/6,h=atlas.naturalHeight/5;
  c.imageSmoothingEnabled=true;c.drawImage(atlas,col*w,row*h,w,h,-50,-100*230/256,100,100);
- c.save();c.translate(28,-32);c.rotate(tilt);c.scale(1.12,1.12);const p=drawWalkingStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0);c.restore();
- tip={x:28+1.12*(p.x*Math.cos(tilt)-p.y*Math.sin(tilt)),y:-32+1.12*(p.x*Math.sin(tilt)+p.y*Math.cos(tilt))};
+ c.save();c.translate(27,-32);c.rotate(tilt);c.scale(.98,.98);const p=drawWalkingStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0);c.restore();
+ tip={x:27+.98*(p.x*Math.cos(tilt)-p.y*Math.sin(tilt)),y:-32+.98*(p.x*Math.sin(tilt)+p.y*Math.cos(tilt))};
  drawBook(c,t,charge);
  }else{tip=wizard(c,0,0,t,0,moving);}
  if(attack==='staff'&&phase>.12&&phase<.46){
@@ -495,7 +495,7 @@ export function walkingAction(c,loadout,t,atlas,state){
  staffBeam(c,tip.x,tip.y,end,state.targetDistance!=null?((state.targetY??235)-285+jump)/1.35:tip.y,phase,p,a,staffProfile(),reduced);
  }
  if(dragonCast){const profile=staffProfile(),b=bookProfile(),[ox,oy]=dragonMouthOffset(sz),mx=dragonX+ox*.78,my=dragonY+oy*.78;
- if(attackTime<.52){glow(c,tip.x,tip.y,24,profile.color,charge);combatRune(c,tip.x,tip.y,20,t*3,b,charge,reduced);for(let i=0;i<8;i++){const u=(attackTime*3+i/8)%1;glow(c,lerp(tip.x,mx,u),lerp(tip.y,my,u),5,b.color,charge*Math.sin(u*Math.PI));}}
+ if(attackTime<.52){glow(c,tip.x,tip.y,24,profile.color,charge);combatRune(c,-32,-48,18+charge*(24+b.tier*4),t*3,b,charge,reduced);combatRune(c,tip.x,tip.y,20,t*3,b,charge,reduced);for(let i=0;i<8;i++){const u=(attackTime*3+i/8)%1;glow(c,lerp(tip.x,mx,u),lerp(tip.y,my,u),5,b.color,charge*Math.sin(u*Math.PI));}}
  if(attackTime>=.48&&attackTime<1.12){const p=ease(span(attackTime,.48,.72)),alpha=1-ease(span(attackTime,.85,1.12)),ex=(state.targetDistance??420)/1.35,ey=((state.targetY??210)-285+jump)/1.35;staffBeam(c,mx,my,ex,ey,attackTime,p,alpha,{...profile,power:7},reduced);runeTrail(c,mx,my,ex,ey,attackTime,p,alpha,reduced);}}
  c.restore();c.restore();
 }
