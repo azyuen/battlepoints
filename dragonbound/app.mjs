@@ -86,12 +86,12 @@ let encounterTicket=null;
 function battlePointPage(){
  if(run()){go('realm');return;}
  encounterTicket=null;
- app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Frostveil','leave-bp','link')+'<span>Battle Point encounter</span></div><iframe title="Frostveil Battle Point encounter" src="../phaser-demo/walking.html?game=1&v=arena5" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
+ app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Frostveil','leave-bp','link')+'<span>Battle Point encounter</span></div><iframe title="Frostveil Battle Point encounter" src="../phaser-demo/walking.html?game=1&v=arena6" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
  const back=app.querySelector('[data-act=leave-bp]');back.onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm('Leave encounter? Your entry fee will not be refunded.'))return;encounterTicket=null;go('realm');};
 }
 window.frostveilEncounter={
- info(){return page==='bp'?{bp:state.bp,loadout:loadout(state)}:null;},
- enter(){if(page!=='bp'||encounterTicket||run()||state.bp<50||!storageOK)return null;state.bp-=50;save();encounterTicket={};return state.bp;},
+ info(){return page==='bp'?{bp:state.bp,freeEntry:developerMode&&devAllowed(),loadout:loadout(state)}:null;},
+ enter(){const fee=developerMode&&devAllowed()?0:50;if(page!=='bp'||encounterTicket||run()||state.bp<fee||!storageOK)return null;state.bp-=fee;save();encounterTicket={};return state.bp;},
  finish(success){if(page!=='bp'||!encounterTicket)return null;encounterTicket=null;const item=success?awardLoot(state,state.history.length+1):null;save();return {bp:state.bp,item};}
 };
 function realmPage(){
