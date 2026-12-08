@@ -319,3 +319,14 @@ input:focus-visible,select:focus-visible,button:focus-visible,canvas:focus-visib
 .playing .game .compact-question .dialpad button{min-height:36px;padding:5px 7px}
 .playing .game .compact-question #feedback:not(:empty){margin:5px 0}
 @media(max-width:320px){.playing .game .compact-question .clock-layout{grid-template-columns:1fr}}
+
+/* Mobile game touch policy: allow intentional one-finger scrolling and clock dragging. */
+html,body{touch-action:pan-y;overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
+body{overscroll-behavior-y:none}
+button,a,[role="button"],label,select{touch-action:manipulation}
+button,canvas,.mapart,.hero,.portrait,.party-preview,.candidate-preview,.scenery,.spell-board{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+input,textarea,select,.field input,.field select,.playing .game .room input,.playing .game .room select{font-size:16px!important}
+input,textarea{user-select:text;-webkit-user-select:text}
+input[type="range"]{touch-action:pan-y}
+.dial,.spell-board,#instrument canvas{touch-action:none}
+.playing .room,.picker-items,dialog{overscroll-behavior:contain}
