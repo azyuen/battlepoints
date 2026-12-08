@@ -72,7 +72,7 @@ const assets=[
   "./phaser-demo/volt-atlas.png",
   "./phaser-demo/wizard-atlas.png"
 ];
-const optionalArt=['./dragonbound/assets/realm-atlas.webp','./dragonbound/assets/foundry-enemies.webp','./dragonbound/assets/foundry-machinery.webp','./dragonbound/assets/reward-atlas.webp','./dragonbound/assets/tower-machinery.webp','./dragonbound/assets/tide-machinery.webp','./dragonbound/tide-observatory-enemies.png',...['tower','tide','foundry'].flatMap(k=>[1,2,3].map(n=>'./dragonbound/assets/'+k+'-hall-'+n+'.webp'))];
+const optionalArt=['./dragonbound/assets/character-background.webp','./dragonbound/assets/realm-atlas.webp','./dragonbound/assets/foundry-enemies.webp','./dragonbound/assets/foundry-machinery.webp','./dragonbound/assets/reward-atlas.webp','./dragonbound/assets/tower-machinery.webp','./dragonbound/assets/tide-machinery.webp','./dragonbound/tide-observatory-enemies.png',...['tower','tide','foundry'].flatMap(k=>[1,2,3].map(n=>'./dragonbound/assets/'+k+'-hall-'+n+'.webp'))];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))).then(async()=>{const cache=await caches.open(cacheName);await Promise.allSettled(optionalArt.map(path=>cache.add(new Request(path,{cache:'reload'}))));return self.skipWaiting()}));
 });
