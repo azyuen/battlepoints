@@ -467,6 +467,8 @@ export function walkingParty(c,loadout,seconds,amount=1,strength=1,atlas=null){
  if(grounded&&n>=4){drawDragon();drawWizard()}else{drawWizard();drawDragon()}
 }
 
+const walkingStaffAtlas=new Image();walkingStaffAtlas.src=new URL('../phaser-demo/staff-walking-atlas.webp',import.meta.url).href;
+function drawWalkingStaff(c,p){if(!walkingStaffAtlas.complete||walkingStaffAtlas.naturalWidth!==1000)return drawStaff(c,p,0,0);const k=config.staff,scale=.34,tipX=17,tipY=-62;if(p>0)glow(c,tipX,tipY,10+staffPower[k]*4,spellColors[k],p*.75);c.drawImage(walkingStaffAtlas,(k%5)*200,Math.floor(k/5)*280,200,280,-90*scale,-194*scale,200*scale,280*scale);return {x:tipX,y:tipY};}
 export function walkingAction(c,loadout,t,atlas,state){
  Object.assign(config,loadout);
  const {x,face,jump,moving,summoned,attack,attackTime,version}=state;
@@ -484,7 +486,7 @@ export function walkingAction(c,loadout,t,atlas,state){
  const row=config.costume%5,col=config.gender*3+(moving&&version==='2'&&!reduced?[0,1,2,1][Math.floor(t*8)%4]:1);
  const w=atlas.naturalWidth/6,h=atlas.naturalHeight/5;
  c.imageSmoothingEnabled=true;c.drawImage(atlas,col*w,row*h,w,h,-50,-100*230/256,100,100);
- c.save();c.translate(28,-32);c.rotate(tilt);c.scale(1.12,1.12);const p=drawStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0,0,0);c.restore();
+ c.save();c.translate(28,-32);c.rotate(tilt);c.scale(1.12,1.12);const p=drawWalkingStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0);c.restore();
  tip={x:28+1.12*(p.x*Math.cos(tilt)-p.y*Math.sin(tilt)),y:-32+1.12*(p.x*Math.sin(tilt)+p.y*Math.cos(tilt))};
  drawBook(c,t,charge);
  }else{tip=wizard(c,0,0,t,0,moving);}
