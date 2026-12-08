@@ -444,3 +444,20 @@ export function eggPortrait(canvas,name,cracked=false){
  for(let i=0;i<p.length;i+=4){const R=p[i],G=p[i+1],B=p[i+2],max=Math.max(R,G,B),min=Math.min(R,G,B);if(!p[i+3])continue;const y=Math.floor(i/4/256),x=i/4%256;const gold=Math.max(0,Math.min(1,(R-B-25)/55))*Math.max(0,Math.min(1,(y-155)/35));const gem=Math.max(0,Math.min(1,(B-R-12)/35))*Math.max(0,Math.min(1,(y-155)/35));const edge=Math.max(0,Math.min(1,(y-205)/25));const mask=1-Math.max(gold,gem,edge);const l=(R*.299+G*.587+B*.114)/255;for(let k=0;k<3;k++){const tint=Math.min(255,rgb[k]*l*.95+255*Math.pow(l,3)*.45);p[i+k]=p[i+k]*(1-mask)+tint*mask}}ctx.putImageData(im,0,0);
  };paint();if(!rewardEggAtlas.complete)rewardEggAtlas.addEventListener('load',paint,{once:true});
 }
+
+
+// Walking Lab only: reuse the production costume, staff, rune and dragon artwork.
+// No combat or camp render paths are changed.
+export function walkingParty(c,loadout,seconds,amount=1,strength=1){
+ Object.assign(config,loadout);
+ const t=reduced?0:seconds, a=reduced?0:clamp(amount)*strength, phase=t*TAU*1.65;
+ const n=config.growth, sz=dragonSizes[n-1], grounded=dragonTextureReady();
+ const hx=154, dx=hx+(grounded?(n>=4?216-sz/2:104+sz/2):150)-65;
+ const dy=grounded?285-sz/2:206-n*5;
+ const heroX=hx+a*1.5*Math.sin(phase*.5), heroY=285-a*(.5+2.5*Math.abs(Math.sin(phase)));
+ const dragonX=dx+a*1.6*Math.sin(phase*.5-.9), dragonY=dy-a*(.4+1.9*Math.abs(Math.sin(phase-.8)));
+ const drawWizard=()=>{c.save();c.translate(heroX,heroY);c.rotate(a*(.014+.023*Math.sin(phase*.5)));c.scale(1.08,1.22);wizard(c,0,0,t,0,false);c.restore()};
+ const drawDragon=()=>ally(c,dragonX,dragonY,t,0);
+ if(grounded){c.save();c.fillStyle='#080b1577';c.beginPath();c.ellipse(dx,285,sz*.36*(1-a*.045*Math.abs(Math.sin(phase-.8))),Math.max(4,sz*.045),0,0,TAU);c.fill();c.restore()}
+ if(grounded&&n>=4){drawDragon();drawWizard()}else{drawWizard();drawDragon()}
+}
