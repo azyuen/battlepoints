@@ -34,15 +34,15 @@ export function hatch(s,name){
  s.rpg.eggs=s.rpg.eggs.filter(x=>x!==name);s.rpg.dragons[name]=0;return true;
 }
 
-export function awardLoot(s,completion,random=Math.random){
+export function awardLoot(s,completion,random=Math.random,special=false){
  const r=s.rpg;
  const eggs=species.filter(n=>!Object.hasOwn(r.dragons,n)&&!r.eggs.includes(n));
  const pick=items=>items[Math.floor(random()*items.length)];
- if(eggs.length&&(completion%balance.eggInterval===0||random()<.065)){
+ if(eggs.length&&((!special&&completion%balance.eggInterval===0)||random()<.065)){
   const name=pick(eggs);r.eggs.push(name);return {kind:'egg',name,rarity:'Rare'};
  }
- let roll=random()*100,rarity=0;
- while(rarity<4&&roll>=balance.rarities[rarity])roll-=balance.rarities[rarity++];
+ const weights=special?[0,25,40,25,10]:balance.rarities;let roll=random()*100,rarity=0;
+ while(rarity<4&&roll>=weights[rarity])roll-=balance.rarities[rarity++];
  const kind=pick(['costume','staff','book']);
  const pool=names[kind].map((_,i)=>i).filter(i=>tier(kind,i)===rarity);
  const missing=pool.filter(i=>!r.owned[kind].includes(i));
