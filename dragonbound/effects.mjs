@@ -492,7 +492,7 @@ export function walkingAction(c,loadout,t,atlas,state){
  }else{tip=wizard(c,0,0,t,0,moving);}
  if(dragonAlpha>0){c.save();c.globalAlpha*=dragonAlpha;c.translate(dragonX,dragonY);c.scale(.78*dragonFacing,.78);ally(c,0,0,t,charge);c.restore();}
  if(attack==='staff'&&phase>.12&&phase<.46){
- const p=ease(span(phase,.12,.24)),a=1-ease(span(phase,.27,.46)),end=(state.targetDistance??Math.max(40,Math.min(300,face>0?640-x:x)))/1.35;
+ const p=ease(span(phase,.12,.24)),a=1-ease(span(phase,.27,.46)),end=(state.targetDistance??Math.max(40,Math.min(state.attackRange??300,face>0?640-x:x)))/1.35;
  staffBeam(c,tip.x,tip.y,end,state.targetDistance!=null?((state.targetY??floor-50)-floor+jump)/1.35:tip.y,phase,p,a,staffProfile(),reduced);
  }
  if(dragonCast){
