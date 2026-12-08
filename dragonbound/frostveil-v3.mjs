@@ -6,7 +6,7 @@ import {allPlans,lifts,routes,actions,time as v2Time,mod as v2Mod} from './math.
 
 // Isolated 3.0 Frostveil time adventure. Pure question/progression logic.
 export const frostLevels=[
- {id:'snowfall-village',scene:'orchard',rooms:[['Village clock','clock5','F'],['Watch bell','quarter','F'],['Snow sprite','hour','F'],['Lantern dial','clock1','F'],['Frozen crossing','digital','I'],['Frost hare','clock5','F'],['Night gate','setclock','F'],['The village watch','final1','A']]},
+ {id:'snowfall-village',scene:'orchard',rooms:[['Snow slime','wholehour','F'],['Frost sprite','halfhour','F'],['Ice crawler','quarter','F'],['Snow imp','clock5','F'],['Frost wolf','clock1','F'],['Ice wraith','hour','F'],['Armoured frost creature','setclock','F'],['Portal door','final1','A']]},
  {id:'glacier-caverns',scene:'glacier',rooms:[['Cavern entrance','within','F'],['Ice crossing','across','F'],['Frost wraith','duration','I'],['Lantern relay','seconds','F'],['Crystal lift','start','I'],['Cavern sentinel','midnight','I'],['Frozen seal','setafter','I'],['The thawing passage','final2','A']]},
  {id:'frozen-clock-tower',scene:'tower',rooms:[['Clockwork gate','format','F'],['Ice crossing','across','F'],['Clockwork guardian','nextbell','I'],['Bell lift','timetable','I'],['Frozen barrier','batch','I'],['Sentinel patrol','start','I'],['Inner sanctum','setafter','I'],['The Bellkeeper','final3','A']]},
  {id:'winter-citadel',scene:'crown',rooms:[['Calendar gate','weekday','F'],['Frozen archive','month','F'],['Rime owl','leap','I'],['Watch rotation','midnight','I'],['Winter bridge','routes','I'],['Eclipse wyrm','deadline','A'],['Royal seal','calendarspan','I'],['The winter rescue','final4','A']]}
@@ -29,6 +29,7 @@ function extension(skill,seed,index=0,difficulty=1){
  const t=h*60+m+(index%2?720:0);
  const q=(story,fields,guide,extra={})=>({story,fields,guide,...extra});
  switch(skill){
+ case 'wholehour':case 'halfhour':{const v=(1+(seed%12))*60+(skill==='halfhour'?30:0);return q('Read the enchanted clock.',[time('Time',v)],'The short hand shows the hour; the long hand points to '+(skill==='halfhour'?'six.':'twelve.'),{clock:v});}
  case 'clock5':{const v=h*60+5*n(0,11,7)+(index%2?720:0);return q('Read the '+(v>=720?'afternoon':'morning')+' clock.',[time('Time',v)],'Each large mark represents five minutes. Read the last hour the short hand passed.',{clock:v});}
  case 'clock1':return q('Read the '+(t>=720?'afternoon':'morning')+' clock to the nearest minute.',[time('Time',t)],'Count each small minute mark from twelve.',{clock:t});
  case 'hour':{const v=h*60+n(35,59,8);return q('Which hour has already begun? Look carefully at the short hand.',[num('Hour',h)],'The short hand has not reached the next hour yet.',{clock:v});}
@@ -60,7 +61,7 @@ function extension(skill,seed,index=0,difficulty=1){
  }
 }
 // Stable v2 skill IDs, shared across different adventure contexts.
-export const skillIds={clock5:[0],clock1:[1],hour:[2],quarter:[16],setclock:[1],digital:[17],format:[17],within:[4],across:[3],duration:[4],seconds:[18],start:[19],midnight:[5],setafter:[3],nextbell:[3],timetable:[3,19],batch:[12],weekday:[8],month:[8],leap:[8],calendarspan:[8],routes:[13,14],deadline:[19],final1:[0,3],final2:[5,8],final3:[13,14],final4:[8,19]};
+export const skillIds={wholehour:[0],halfhour:[0],clock5:[0],clock1:[1],hour:[2],quarter:[16],setclock:[1],digital:[17],format:[17],within:[4],across:[3],duration:[4],seconds:[18],start:[19],midnight:[5],setafter:[3],nextbell:[3],timetable:[3,19],batch:[12],weekday:[8],month:[8],leap:[8],calendarspan:[8],routes:[13,14],deadline:[19],final1:[0,3],final2:[5,8],final3:[13,14],final4:[8,19]};
 export function difficultyFor(room,skills={}){return Math.max(1,Math.min(5,skills[skillIds[room[1]][0]]?.difficulty||1));}
 export function question(skill,seed,index=0,difficulty=1){
  const ids=skillIds[skill];if(!ids)throw Error('Unknown skill '+skill);
@@ -89,4 +90,4 @@ export function question(skill,seed,index=0,difficulty=1){
 export const frostKeys=['snowfall-village','glacier-caverns','frozen-clock-tower','winter-citadel'];
 export const isFrost=k=>frostKeys.includes(k);
 export const frostRoom=(k,step)=>frostLevels.find(l=>l.id===k).rooms[step];
-export const frostQuestion=(k,step,seed,index,level)=>{const r=frostRoom(k,step),q=question(r[1],seed,index,level);return {...q,name:r[0],scene:['gate','bridge','guardian','lift','charge','routes','cage','cage'][step],clue:r[0]+' restored.',guide:q.guide||'Work through each time interval carefully.'};};
+export const frostQuestion=(k,step,seed,index,level)=>{const r=frostRoom(k,step),q=question(r[1],seed,index,level);return {...q,story:k==='snowfall-village'?(step===7?'Unlock the portal by solving its three time seals. ':'Charge your dragon’s spell against the '+r[0].toLowerCase()+'. ')+q.story:q.story,name:r[0],scene:['gate','bridge','guardian','lift','charge','routes','cage','cage'][step],clue:r[0]+' restored.',guide:q.guide||'Work through each time interval carefully.'};};
