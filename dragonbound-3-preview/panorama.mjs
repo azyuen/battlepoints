@@ -1,3 +1,4 @@
+import {enemyKinds,groundShadow,smooth as ease} from '../dragonbound/encounter-art.mjs';
 // Frostveil preview only. Four independent artwork files, shared sprite overlays.
 // source floor anchor is measured in the original 2172 x 724 image.
 export const scenes={
@@ -23,8 +24,7 @@ export function loadPanorama(id){
  return pending.get(id);
 }
 function portal(c,x,y,hit,t){c.save();c.translate(x,y);c.fillStyle='#526879';c.beginPath();c.moveTo(-27,0);c.lineTo(-27,-43);c.quadraticCurveTo(-27,-68,0,-68);c.quadraticCurveTo(27,-68,27,-43);c.lineTo(27,0);c.closePath();c.fill();c.strokeStyle='#a5b9c7';c.lineWidth=3;c.stroke();c.save();c.beginPath();c.moveTo(-21,0);c.lineTo(-21,-43);c.quadraticCurveTo(-21,-61,0,-61);c.quadraticCurveTo(21,-61,21,-43);c.lineTo(21,0);c.closePath();c.clip();c.fillStyle=hit>.1?'#7ed8ed':'#14283a';c.fillRect(-22,-62,44,62);const w=21*(1-hit*.94);for(const sign of [-1,1]){c.fillStyle='#344f68';c.strokeStyle='#b6a477';c.lineWidth=1.4;c.beginPath();c.moveTo(sign*21,0);c.lineTo(sign*21,-61);c.lineTo(sign*(21-w),-61+hit*9);c.lineTo(sign*(21-w),-hit*7);c.closePath();c.fill();c.stroke()}if(hit<.5){c.fillStyle='#e5c67b';c.beginPath();c.arc(0,-28,4,0,Math.PI*2);c.fill()}c.restore();c.restore()}
-const enemyKinds=new Set(['cog','wraith','sentinel','bell']);
-const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+
 export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,valid=()=>true){
  const im=await loadPanorama(id);if(!im||!valid()||!canvas.isConnected)return null;
  const [effects,machines,enemies]=await Promise.all([import('../dragonbound/effects.mjs'),import('../dragonbound/machinery-art.mjs'),import('../dragonbound/tower-enemies.mjs')]);
@@ -44,7 +44,7 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
   const floor=f.floorY,show=advance<.5,alpha=1-ease((u-.72)/.17);
   if(show&&key!=='intro'){
    c.save();c.translate(0,floor-119);
-   if(enemy){c.globalAlpha=alpha;c.fillStyle='rgba(12,25,39,.28)';c.beginPath();c.ellipse(179,119,19,4,0,0,Math.PI*2);c.fill();enemies.towerEnemy(c,key,hit>0?'hit':'idle',179,119,t/1000);}
+   if(enemy){c.globalAlpha=alpha;groundShadow(c,179,119);enemies.towerEnemy(c,key,hit>0?'hit':'idle',179,119,t/1000);}
    else if(key==='portal'){portal(c,179,119,hit,t/1000);}
    else if(key==='lock'||key==='gear'){machines.prop(c,'tower',key,177,119,36,42,hit,1-hit*.65);}
    else {const index={gate:0,bridge:1,lift:3,ice:4,seal:6}[key];if(key==='bridge'){for(let i=0;i<3;i++)machines.prop(c,'tower','bridge',151+i*22,119-16*hit,24,13,hit);}else machines.towerProp(c,index,hit,t/1000);}

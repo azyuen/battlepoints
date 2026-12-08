@@ -1,3 +1,4 @@
+import {encounterBehaviour} from './encounter-art.mjs';
 import {frostKeys,isFrost} from './frostveil-v3.mjs';
 import {scenes,createPanoramaPlayback} from '../dragonbound-3-preview/panorama.mjs';
 import {loadout} from './rpg.mjs';
@@ -157,17 +158,17 @@ function msg(s){feedback=s;const node=$('#feedback');if(node)node.innerHTML='<di
 function answer(){
  const r=run();if(r?.set?.phase!=='question')return;
  if(developerMode&&devAllowed()){assist(r,'developer');r.devProgress=true}
- if(!submit(state,current())){msg('Complete each setting before activating the mechanism.');return}
+ if(!submit(state,current())){msg('Complete each answer before casting your spell.');return}
  feedback='';save();game();
 }
 function resetRoom(r){delete r.set;delete r.devFilled;r.tries=0;r.hints=0;r.assist=false;r.draft={};r.cleared=false}
 function readyAnimation(){
- const r=run(),t=r.set;
- if(!t){$('.room').innerHTML='<h2>Mechanism activated</h2>'+button('Watch animation →','watch','primary');return}
+ const r=run(),t=r.set, art=encounterBehaviour(scenes[r.dungeon]?.steps[r.step]||baseRoom().scene);
+ if(!t){$('.room').innerHTML='<h2>'+art.ready+'</h2>'+button(art.action+' →','watch','primary');return}
  const v=result(t,r.hardMode),noun=frostDungeons[r.dungeon]?'crystals':'runes';
- const title=v.perfect?'Perfect mastery':v.passed?'Mechanism activated':'Mechanism holds';
+ const title=v.passed?art.ready:art.failure;
  const reward=r.reviewId!==undefined?'Practice commission · no chest share':v.passed?v.xp+' XP · '+v.coins+' coins pending in chest':'No completion reward';
- $('.room').innerHTML='<div class="set-result '+(v.perfect?'gold':'')+'" role="status"><div class="kicker">'+(v.passed?'Pass':'Encounter failed')+'</div><h2>'+title+'</h2>'+runes(t)+'<p><b>'+v.score+'/'+t.seeds.length+' '+noun+' charged</b> · Required '+t.required+'/'+t.seeds.length+'</p><p>'+v.independent+' independent · '+v.hints+' hints · '+v.demos+' demonstrations</p><p>'+(v.perfect?'Independent bonus · '+v.multiplier*100+'%':'Perfect bonus forfeited')+'<br>'+reward+'</p>'+(v.passed&&r.reviewId===undefined?'<p class="sm">Journal · '+esc(baseRoom().clue)+'</p>':'')+button(v.passed?'Watch animation →':r.hardMode&&r.step?'Return to previous encounter →':'Retry with fresh questions →',v.passed?'watch':'retry-set','primary')+'</div>';
+ $('.room').innerHTML='<div class="set-result '+(v.perfect?'gold':'')+'" role="status"><div class="kicker">'+(v.passed?'Pass':'Encounter failed')+'</div><h2>'+title+'</h2>'+runes(t)+'<p><b>'+v.score+'/'+t.seeds.length+' '+noun+' charged</b> · Required '+t.required+'/'+t.seeds.length+'</p><p>'+v.independent+' independent · '+v.hints+' hints · '+v.demos+' demonstrations</p><p>'+(v.perfect?'Independent bonus · '+v.multiplier*100+'%':'Perfect bonus forfeited')+'<br>'+reward+'</p>'+(v.passed&&r.reviewId===undefined?'':'')+button(v.passed?art.action+' →':r.hardMode&&r.step?'Return to previous encounter →':'Retry with fresh questions →',v.passed?'watch':'retry-set','primary')+'</div>';
 }
 function evolutionScreen(d){
  const duration=d.stage===stages.length-1?7:d.stage===1?4:5;
@@ -185,12 +186,12 @@ function collectTreasure(r){
  const chest=$('#reward-chest'),openChest=$('#reward-chest-open'),canvas=$('#loot-item'),atlas=new Image();let opened=false;
  const frame=(target,index,shift=0,egg=false)=>{
  if(!target?.isConnected)return;target.width=target.height=256;const ctx=target.getContext('2d');
- if(atlas.complete&&atlas.naturalWidth){ctx.drawImage(atlas,index*256,0,256,256,0,0,256,256);if(shift){const im=ctx.getImageData(0,0,256,256),p=im.data;for(let i=0;i<p.length;i+=4){const R=p[i],G=p[i+1],B=p[i+2],max=Math.max(R,G,B),min=Math.min(R,G,B);if(!p[i+3]||(!egg&&!(R>G*1.18&&G>B*1.1&&max<185))||(egg&&!(max-min<65&&R>110&&G>B)))continue;const l=(R+G+B)/3,rad=shift*Math.PI/180;p[i]=Math.min(255,l*(1+.35*Math.cos(rad)));p[i+1]=Math.min(255,l*(1+.35*Math.cos(rad-2.094)));p[i+2]=Math.min(255,l*(1+.35*Math.cos(rad+2.094)))}ctx.putImageData(im,0,0)}}
+ if(atlas.complete&&atlas.naturalWidth){const w=atlas.naturalWidth/6,h=atlas.naturalHeight;ctx.drawImage(atlas,index*w,0,w,h,0,0,256,256);if(shift){const im=ctx.getImageData(0,0,256,256),p=im.data;for(let i=0;i<p.length;i+=4){const R=p[i],G=p[i+1],B=p[i+2],max=Math.max(R,G,B),min=Math.min(R,G,B);if(!p[i+3]||(!egg&&!(R>G*1.18&&G>B*1.1&&max<185))||(egg&&!(max-min<65&&R>110&&G>B)))continue;const l=(R+G+B)/3,rad=shift*Math.PI/180;p[i]=Math.min(255,l*(1+.35*Math.cos(rad)));p[i+1]=Math.min(255,l*(1+.35*Math.cos(rad-2.094)));p[i+2]=Math.min(255,l*(1+.35*Math.cos(rad+2.094)))}ctx.putImageData(im,0,0)}}
  else if(!atlas.complete)return;
  else if(egg)return;
  else{ctx.fillStyle='#81532f';ctx.fillRect(35,index===3?115:85,186,115);ctx.strokeStyle='#d9ac55';ctx.lineWidth=12;ctx.strokeRect(35,index===3?115:85,186,115);ctx.fillStyle='#d9ac55';ctx.fillRect(112,125,32,35);if(index===3){ctx.fillStyle='#81532f';ctx.fillRect(35,45,186,60);ctx.strokeRect(35,45,186,60)}}
  };
- const draw=()=>{frame(chest,2,hue);frame(openChest,3,hue);if(item.kind==='egg')eggPortrait(canvas,item.name);else if(canvas?.isConnected)lootPortrait(canvas,item.kind,item.id,state.rpg.gender)};
+ const draw=()=>{frame(chest,2,hue);frame(openChest,3,hue);if(atlas.naturalWidth){const bounds=target=>{const d=target.getContext('2d').getImageData(0,0,256,256).data;let l=256,r=0,b=0;for(let y=0;y<256;y++)for(let x=0;x<256;x++)if(d[(y*256+x)*4+3]>40){l=Math.min(l,x);r=Math.max(r,x);b=Math.max(b,y)}return {l,r,b}};for(const target of [chest,openChest]){const z=bounds(target);if(z.r<=z.l)continue;const copy=document.createElement('canvas');copy.width=copy.height=256;copy.getContext('2d').drawImage(target,0,0);const c=target.getContext('2d'),scale=172/(z.r-z.l+1);c.clearRect(0,0,256,256);c.drawImage(copy,128-(z.l+z.r)/2*scale,224-z.b*scale,256*scale,256*scale)}}if(item.kind==='egg')eggPortrait(canvas,item.name);else if(canvas?.isConnected)lootPortrait(canvas,item.kind,item.id,state.rpg.gender)};
  atlas.onload=draw;atlas.src=new URL('./assets/reward-atlas.webp',import.meta.url).href;draw();texturesReady.then(draw);
  let pending=d.evolved;
  const next=()=>{if(!pending)return;pending=false;evolutionScreen(d)};
