@@ -432,3 +432,5 @@ input[type="range"]{touch-action:pan-y}
 
 :root[data-theme=dark] dialog,:root[data-theme=dark] #sheet{background:var(--panel);color:var(--text);border-color:var(--line)}
 .appearance-settings{margin-top:16px}.appearance-settings h2{margin:0}.appearance-settings select{width:100%}
+
+.playing .game .hero.intro-hero{grid-template-rows:minmax(0,1fr)}.playing .game .dungeon-intro{padding:16px 16px 24px}.dungeon-intro .primary{width:100%;min-height:44px}.playing .hero.intro-hero .scene-story{top:12px;left:12px;right:12px;padding:12px 14px}@media(orientation:portrait){.playing .game.frost-panorama .hero.intro-hero{grid-template-rows:auto}}
