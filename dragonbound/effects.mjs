@@ -255,7 +255,7 @@ function doorPair(c,t){
  const grounded=dragonTextureReady(),n=config.growth,sz=[60,82,112,158,190][n-1],hx=65,dx=grounded?(n>=4?216-sz/2:104+sz/2):150,dy=grounded?285-sz/2:206;
  const ax=grounded?dx:dx+n*3,ay=grounded?dy:dy-n*5,mx=grounded?dx+dragonMouthOffset(sz)[0]:ax+28,my=grounded?dy+dragonMouthOffset(sz)[1]:ay-8;
  let tip;const drawWizard=()=>{c.save();c.translate(hx+swayIdle,285);c.scale(1.08,1.22);tip=wizard(c,0,0,idleTime||t,charge*fade,false);c.restore()},drawDragon=()=>ally(c,ax,ay,t,charge*fade);
- if(grounded){c.save();c.globalAlpha*=dragonOpacity;c.fillStyle='#080b1577';c.beginPath();c.ellipse(dx,285,sz*.36,Math.max(4,sz*.045),0,0,TAU);c.fill();c.restore()}
+ if(grounded){c.save();c.fillStyle='#080b1577';c.beginPath();c.ellipse(dx,285,sz*.36,Math.max(4,sz*.045),0,0,TAU);c.fill();c.restore()}
  if(grounded&&n>=4){drawDragon();drawWizard()}else{drawWizard();drawDragon()}
  const x=hx+tip.x*1.08,y=285+tip.y*1.22;
  if(t>.25&&t<1.55){const a=charge*(1-ease(span(t,1.15,1.55)));glow(c,x,y,(16+profile.power*7)*(reduced?1:.8+.2*Math.sin(t*17)),col,a*.85);combatRune(c,x,y,15+charge*(17+book.tier*3),m*2,book,a,reduced);
@@ -345,7 +345,7 @@ function staffScene(c,t,reduce,h,target,idleTime=0,labWizard=null,dragonOpacity=
  let tip;
  const drawWizard=()=>{c.save();c.translate(hx,285);c.scale(1.08,1.22);tip=labWizard?labWizard(c,t,charge*fade):wizard(c,0,0,t,charge*fade,false);c.restore()};
  const drawDragon=()=>{c.save();c.globalAlpha*=dragonOpacity;ally(c,ax+swayIdle*.75,ay,idleTime||t,charge*fade);c.restore()};
- if(grounded){c.save();c.fillStyle='#080b1577';c.beginPath();c.ellipse(dx,285,sz*.36,Math.max(4,sz*.045),0,0,TAU);c.fill();c.restore()}
+ if(grounded){c.save();c.globalAlpha*=dragonOpacity;c.fillStyle='#080b1577';c.beginPath();c.ellipse(dx,285,sz*.36,Math.max(4,sz*.045),0,0,TAU);c.fill();c.restore()}
  if(grounded&&n>=4){drawDragon();drawWizard()}else{drawWizard();drawDragon()}
  const x=hx+tip.x*1.08,y=285+tip.y*1.22;
  if(t>.25&&t<2.05){const a=charge*(1-ease(span(t,1.65,2.05))),pulse=reduce?1:.8+.2*Math.sin(t*17);
