@@ -47,7 +47,7 @@ export function awardLoot(s,completion,random=Math.random){
  const pool=names[kind].map((_,i)=>i).filter(i=>tier(kind,i)===rarity);
  const missing=pool.filter(i=>!r.owned[kind].includes(i));
  const id=pick(missing.length?missing:pool),duplicate=!missing.length;
- if(duplicate)s.xp+=balance.duplicatePoints;else r.owned[kind].push(id);
+ if(duplicate)s.bp=(s.bp??s.xp)+balance.duplicatePoints;else r.owned[kind].push(id);
  return {kind,id,name:names[kind][id],rarity:['Common','Uncommon','Rare','Epic','Legendary'][rarity],duplicate};
 }
 export function rewardDragon(s){
