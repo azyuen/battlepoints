@@ -1,7 +1,7 @@
 import {isFrost,frostRoom,frostQuestion} from './frostveil-v3.mjs';
 import {classification,generate} from './encounters.mjs';
 import {matches,errorTag} from './content.mjs';
-import {observe} from './state.mjs';
+import {observe,record} from './state.mjs';
 
 export const rules={F:[5,4],I:[3,2],A:[1,1],B:[1,1]};
 const crownSkills=[21,21,21,25,25,12,12];
@@ -65,7 +65,7 @@ export function submit(s,q){
  if(!a.developer){
   const context=r.dungeon+'/'+q.name;
   for(let i=0;i<a.hints+a.demos;i++)observe(s,q.skill,{hint:true,context});
-  observe(s,q.skill,{first:true,ok,independent,tag,context});
+  observe(s,q.skill,{first:true,ok,independent,tag,context,adaptiveSet:true});
   (s.assessments??=[]).push({...a,run:r.id,step:r.step,skills:q.skill,level:t.level,context,prompt:q.story,seed:t.seeds[t.index],question:t.index+1,type:t.type});
  }
  return true;
@@ -79,6 +79,7 @@ export function advance(s,base){
  if(!t.answers.some(a=>a.developer)){
   (s.encounters??=[]).push({...summary,run:r.id,dungeon:r.dungeon,step:r.step,skill:t.skill,level:t.level,type:t.type,date:new Date().toISOString()});
  }
+ if(!t.answers.some(a=>a.developer)){const v=s.skills[t.skill]??=record();v.masteredTiers??=[];const mastered=summary.independent>=t.required;const novel=mastered&&!v.masteredTiers.includes(t.level);if(novel)v.masteredTiers.push(t.level);v.difficulty=mastered?Math.min(5,t.level+1):summary.score<t.required-1||(!summary.passed&&v.failedTier===t.level)?Math.max(1,t.level-1):t.level;v.failedTier=summary.passed?null:t.level;const evidence=s.encounters.at(-1);evidence.newMastery=novel;evidence.newLearning=novel||!v.masteredTiers.includes(t.level);}
  if(summary.passed){
   r.cleared=true;
   if(r.reviewId===undefined){r.ledger[r.step]={...summary,level:t.level};r.clues[r.step]=base.clue;}
