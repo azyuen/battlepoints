@@ -49,7 +49,12 @@ function popup(html){$('#sheet').innerHTML=html;if(!modal.open){lockModalScroll(
 $('#close').onclick=()=>modal.close();
 function drawPortraits(){paint(state)}
 function evolutionArt(name,before){return '<div class="evolving">'+face(name).replace('data-face','data-stage="'+before+'" data-face')+face(name)+'</div>'}
-function revealDragon(title,previous){popup('<section class="reveal"><div class="kicker">Dragon sanctuary</div><h2>'+title+'</h2>'+(previous===undefined?'<canvas class="egg-sprite hatch-shell" data-egg="'+state.dragon+'" data-cracked></canvas>'+face(state.dragon):evolutionArt(state.dragon,previous))+'<p>'+state.dragon+' · '+stage()+'</p></section>')}
+function revealDragon(title,previous){
+ if(previous!==undefined){popup('<section class="reveal"><div class="kicker">Dragon sanctuary</div><h2>'+title+'</h2>'+evolutionArt(state.dragon,previous)+'<p>'+state.dragon+' · '+stage()+'</p></section>');return}
+ popup('<section class="reveal hatch-sequence"><div class="kicker">Dragon sanctuary</div><h2>Something is hatching…</h2><div class="hatch-stage"><canvas class="egg-sprite hatch-full" data-egg="'+state.dragon+'"></canvas><canvas class="egg-sprite hatch-open" data-egg="'+state.dragon+'" data-cracked></canvas>'+face(state.dragon).replace('class="portrait"','class="portrait hatch-dragon"')+'</div><div class="hatch-result"><h2>'+esc(title)+'</h2><p>'+esc(state.dragon)+' · '+stage()+'</p><button class="primary" id="hatch-done">Continue →</button></div></section>');
+ $('#hatch-done').onclick=()=>modal.close();
+}
+
 function showScene(q,mode='idle',done,context){
  film?.stop();
  film=playback($('.game .scenery'),context||shotContext(state,run(),q),mode,done,$('.shot-caption'));
