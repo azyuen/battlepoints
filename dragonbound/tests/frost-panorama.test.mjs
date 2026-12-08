@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {crop,scenes} from '../../dragonbound-3-preview/panorama.mjs';
+test('all four Frostveil panoramas have eight advancing crops and stable feet alignment',()=>{assert.equal(Object.keys(scenes).length,4);for(const s of Object.values(scenes)){assert.equal(s.steps.length,8);let prior=-1;for(let step=0;step<8;step++){const f=crop(2172,724,s.floor,step);assert.ok(f.sx>prior);assert.ok(f.sx+f.sw<=2172+.001);assert.ok(f.sy>=0&&f.sy+f.sh<=724+.001);assert.ok(Math.abs(f.floorY-118)<.001);prior=f.sx;}}});

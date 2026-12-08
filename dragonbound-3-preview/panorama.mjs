@@ -1,0 +1,58 @@
+// Frostveil preview only. Four independent artwork files, shared sprite overlays.
+// source floor anchor is measured in the original 2172 x 724 image.
+export const scenes={
+ 'snowfall-village':{file:'snowfall-panorama.webp',floor:570,steps:['gate','lock','cog','gear','bridge','wraith','seal','sentinel']},
+ 'glacier-caverns':{file:'glacier-panorama.webp',floor:600,steps:['gate','bridge','wraith','gear','lift','sentinel','ice','bell']},
+ 'frozen-clock-tower':{file:'tower-panorama.webp',floor:535,steps:['gate','bridge','cog','lift','ice','sentinel','seal','bell']},
+ 'winter-citadel':{file:'citadel-panorama.webp',floor:535,steps:['gate','lock','wraith','gear','bridge','sentinel','seal','bell']}
+};
+export function crop(width,height,floor,step){
+ const syFloor=floor*height/724;
+ const sh=Math.min(height,530*height/724,width*140/256);
+ const sw=sh*256/140;
+ const sy=Math.max(0,Math.min(height-sh,syFloor-sh*118/140));
+ return {sx:(width-sw)*Math.max(0,Math.min(7,step))/7,sy,sw,sh,floorY:(syFloor-sy)*140/sh};
+}
+const pending=new Map();
+export function loadPanorama(id){
+ if(!scenes[id]||typeof Image==='undefined')return Promise.resolve(null);
+ if(!pending.has(id)){
+  const job=new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im.naturalWidth?im:null);im.onerror=()=>resolve(null);im.src=new URL('../dragonbound/assets/'+scenes[id].file,import.meta.url).href;});
+  pending.set(id,job);
+ }
+ return pending.get(id);
+}
+const enemyKinds=new Set(['cog','wraith','sentinel','bell']);
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,valid=()=>true){
+ const im=await loadPanorama(id);if(!im||!valid()||!canvas.isConnected)return null;
+ const [effects,machines,enemies]=await Promise.all([import('../dragonbound/effects.mjs'),import('../dragonbound/machinery-art.mjs'),import('../dragonbound/tower-enemies.mjs')]);
+ await Promise.all([effects.texturesReady,machines.machineryReady,enemies.towerEnemiesReady]);
+ if(!valid()||!canvas.isConnected)return null;
+ const success=mode==='success',reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const duration=reduced?900:4600,key=scenes[id].steps[step],enemy=enemyKinds.has(key);
+ const c=canvas.getContext('2d');canvas.width=768;canvas.height=420;
+ let live=true,raf=0,elapsed=0,prev=null;
+ function stop(){live=false;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',visibility);}
+ function finish(){if(live){stop();done?.();}}
+ function draw(t){
+  const u=success?Math.min(1,t/duration):0,hit=success?ease((u-.48)/.33):0;
+  const advance=success&&step<7?ease((u-.84)/.16):0;
+  const f=crop(im.naturalWidth,im.naturalHeight,scenes[id].floor,step+advance);
+  c.setTransform(3,0,0,3,0,0);c.clearRect(0,0,256,140);c.imageSmoothingEnabled=true;c.drawImage(im,f.sx,f.sy,f.sw,f.sh,0,0,256,140);
+  const floor=f.floorY,show=advance<.5,alpha=1-ease((u-.72)/.17);
+  if(show){
+   c.save();c.translate(0,floor-119);
+   if(enemy){c.globalAlpha=alpha;enemies.towerEnemy(c,key,hit>0?'hit':'idle',179,119,t/1000);}
+   else if(key==='lock'||key==='gear'){machines.prop(c,'tower',key,177,119,36,42,hit,1-hit*.65);}
+   else {const index={gate:0,bridge:1,lift:3,ice:4,seal:6}[key];if(key==='bridge'){for(let i=0;i<3;i++)machines.prop(c,'tower','bridge',151+i*22,119-16*hit,24,13,hit);}else machines.towerProp(c,index,hit,t/1000);}
+   c.restore();
+  }
+  // Same party scale and ground anchor as the original v2 cinema. Only the dragon fires.
+  c.save();c.translate(0,floor-114);c.scale(.4,.4);effects.party(c,loadout,success?u*6.4:0,{x:179/.4,y:(85-(floor-114)+floor-118)/.4,environment:!enemy});c.restore();
+ }
+ function frame(now){if(!live||!valid()||!canvas.isConnected){stop();return;}if(document.hidden)return;if(prev!==null)elapsed+=Math.max(0,now-prev);prev=now;draw(elapsed);if(success&&elapsed>=duration){finish();return;}if(!reduced||success)raf=requestAnimationFrame(frame);}
+ function visibility(){cancelAnimationFrame(raf);prev=null;if(live&&!document.hidden)raf=requestAnimationFrame(frame);}
+ document.addEventListener('visibilitychange',visibility);draw(0);if(!reduced||success)raf=requestAnimationFrame(frame);
+ return {stop,finish};
+}

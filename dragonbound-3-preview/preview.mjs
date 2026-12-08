@@ -1,3 +1,4 @@
+import {scenes,loadPanorama,createPanoramaPlayback} from './panorama.mjs?v=5';
 import {worlds,available,rules} from './world.mjs';
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -26,7 +27,7 @@ function atlasPage(){
  party();
 }
 function detail(l){return '<details><summary>Level design</summary><ul>'+l.skills.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul><dl>'+[['Journey',l.journey],['Puzzles',l.puzzles],['Enemy concepts',l.enemies],['Objects',l.objects],['Reuse plan',l.reuse]].map(([a,b])=>'<dt>'+a+'</dt><dd>'+esc(b)+'</dd>').join('')+'</dl></details>';}
-function thumb(l,n){return l.art?'<div class="realmthumb"><img src="../dragonbound/assets/'+esc(l.art)+'" alt="'+esc(l.name)+' artwork" loading="lazy"></div>':'<div class="realmthumb unillustrated" aria-label="Artwork not yet created"><span class="level-symbol">'+n+'</span></div>';}
+function thumb(l,n){const newArt=scenes[l.id]?.file;const fallback=l.art?'../dragonbound/assets/'+esc(l.art):'';return newArt||fallback?'<div class="realmthumb unillustrated"><span class="level-symbol">'+n+'</span><img src="'+(newArt?'../dragonbound/assets/'+newArt:fallback)+'" alt="'+esc(l.name)+' artwork" loading="lazy" '+(fallback&&newArt?'data-fallback="'+fallback+'"':'')+' onerror="if(this.dataset.fallback){this.src=this.dataset.fallback;delete this.dataset.fallback}else{this.remove()}"></div>':'<div class="realmthumb unillustrated" aria-label="Artwork not yet created"><span class="level-symbol">'+n+'</span></div>';}
 function realmPage(){
  const w=wNow(),done=[...completed],eligible=available(w.guardian,done),portal=portals.has(w.id),roman=['I','II','III','IV','V','VI','VII'][worlds.indexOf(w)];
  const card=l=>{const isDone=completed.has(l.id),open=available(l,done);return '<article class="panel realmstop '+(!open?'sealed':'')+'">'+thumb(l,l.order)+'<div class="pad"><div class="kicker">Level '+l.order+' · '+(isDone?'Complete':open?'Unexplored':'Sealed')+'</div><h2>'+esc(l.name)+'</h2><p>'+esc(l.focus)+'</p><p class="meta">'+(!open?'Complete previous level':isDone?'Reward earned':'Adventure')+'</p>'+btn(isDone?'Completed':open?(w.id==='frostveil'?(adventure?.level.id===l.id?'Resume adventure →':'Enter level →'):'Simulate completion →'):'Locked','level:'+l.id,'primary',isDone||!open)+detail(l)+'</div></article>';};
@@ -50,11 +51,18 @@ function beginFrost(id){const level=frostLevels.find(l=>l.id===id);if(!level)ret
 function stopFilm(){film?.stop();film=null;serial++;}
 function drawAdventure(mode='idle',done){
  const a=adventure,canvas=$('#frost-scene'),token=++serial;if(!a||!canvas)return;
- Promise.all([import('../dragonbound/cinema.mjs'),import('../dragonbound/rpg.mjs')]).then(([cinema,rpg])=>{
- if(token!==serial||!canvas.isConnected)return;
- const context={id:a.level.scene,step:a.step,party:rpg.loadout(state),name:state.dragon,level:1,stage:0,item:'',variant:0,title:roomOf()[0],visual:null};
- film=cinema.playback(canvas,context,mode,()=>{if(token===serial&&canvas.isConnected)done?.();});
- }).catch(()=>{if(token===serial&&canvas.isConnected){canvas.hidden=true;done?.();}});
+ const valid=()=>token===serial&&canvas.isConnected;
+ const finish=()=>{if(valid())done?.();};
+ import('../dragonbound/rpg.mjs').then(async rpg=>{
+  if(!valid())return;
+  const party=rpg.loadout(state);
+  const custom=await createPanoramaPlayback(canvas,a.level.id,a.step,party,mode,finish,valid);
+  if(!valid()){custom?.stop();return;}
+  if(custom){film=custom;return;}
+  const cinema=await import('../dragonbound/cinema.mjs');if(!valid())return;
+  const context={id:a.level.scene,step:a.step,party,name:state.dragon,level:1,stage:0,item:'',variant:0,title:roomOf()[0],visual:null};
+  film=cinema.playback(canvas,context,mode,finish);
+ }).catch(()=>{if(valid()){canvas.hidden=true;done?.();}});
 }
 function gamePage(){
  stopFilm();const a=adventure;if(!a){go('realm');return;}const room=roomOf(),s=a.set,q=s.questions[s.index],last=s.answers.at(-1),label=worlds.find(w=>w.id==='frostveil').levels.find(l=>l.id===a.level.id).name;
