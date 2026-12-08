@@ -41,7 +41,7 @@ export function question(skill,seed,index=0,difficulty=1){
  case 'nextbell':{const s=720+h*60+m,d=mod(-s,15);return q('The guardian rings a bell on every quarter hour. It is '+fmt(s)+'. When is the next bell (or now if already on a bell)?',[time('Bell',s+d),num('Wait',d,'min')],'The bells ring at :00, :15, :30 and :45.');}
  case 'timetable':{const s=720+h*60+5*n(0,10,8),w=mod(-s,10);return q('You reach the lift at '+fmt(s)+'. It leaves every ten minutes, including on the hour. A ride takes '+a+' minutes. Find the departure and arrival.',[time('Departure',s+w),time('Arrival',s+w+a)],'Find the first departure at or after arrival, then add the ride.');}
  case 'batch':{const need=a*b+1;return q('The barrier needs '+need+' sparks. The dragon charges '+a+' sparks every '+k+' minutes in complete batches. How long does charging take?',[num('Minutes',(b+1)*k,'min')],'Round the required number of batches up, then multiply by time per batch.');}
- case 'weekday':{const d=n(1,28,9),v=n(1,6,10),start=n(0,6,11);return q('The watch begins on '+days[start]+' '+d+' January. What weekday is it '+v+' days later?',[pick('Weekday',days,days[(start+v)%7])],'Count forward through the seven weekdays.');}
+ case 'weekday':{const v=n(1,6,10),start=n(0,6,11);return q('The watch begins on '+days[start]+'. What weekday is it '+v+' days later?',[pick('Weekday',days,days[(start+v)%7])],'Count forward through the seven weekdays.');}
  case 'month':{const y=2027,mn=n(0,11,9),last=date(y,mn+1,0).getUTCDate(),s=date(y,mn,last-n(0,3,10)),end=date(y,mn,s.getUTCDate()+a);return q('The seal opens on '+dateName(s)+' '+s.getUTCFullYear()+'. It reopens '+a+' days later. Enter the new date.',[num('Day of month',end.getUTCDate()),pick('Month',months,months[end.getUTCMonth()])],'Count the remaining days in the month, then start at day one of the next.');}
  case 'leap':{const y=[2024,2025,2028,2100,2000,2032][n(0,5,10)],d=date(y,1,28+a);return q('In '+y+', a watch starts on 28 February. What March date is '+a+' days later?',[num('March date',d.getUTCDate())],'February has 29 days in leap years (century years must be divisible by 400).');}
  case 'calendarspan':{const s=date(2027,n(0,11,9),n(20,26,10)),end=new Date(s.getTime()+(a+b)*86400000);return q('A rescue starts on '+dateName(s)+' '+s.getUTCFullYear()+' and ends on '+dateName(end)+' '+end.getUTCFullYear()+'. How many days elapse?',[num('Days',dayDiff(s,end))],'Do not count the starting date as an elapsed day.');}
@@ -69,7 +69,7 @@ export function makeSet(room,seed,difficulty=1){
  return {questions,required,answers:[],index:0,phase:'question',hint:false};
 }
 export function submitSet(set,values){
- if(set.phase!=='question'||values.length!==set.questions[set.index].fields.length||values.some(v=>v===undefined||v===null||String(v).trim()===''))return false;
+ if(set.phase!=='question'||values.length!==set.questions[set.index].fields.length||set.questions[set.index].fields.some((_,i)=>values[i]===undefined||values[i]===null||String(values[i]).trim()===''))return false;
  const q=set.questions[set.index];set.answers.push({ok:q.fields.every((f,i)=>matches(f,values[i])),hint:set.hint});set.phase='feedback';return true;
 }
 export function advanceSet(set){if(set.phase!=='feedback')return false;if(set.index+1<set.questions.length){set.index++;set.phase='question';set.hint=false;return true;}set.phase='result';return true;}
