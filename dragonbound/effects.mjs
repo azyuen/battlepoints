@@ -254,7 +254,7 @@ function doorPair(c,t){
  const charge=ease(span(t,.25,1.25)),fade=1-ease(span(t,1.8,2.2)),profile=staffProfile(),book=bookProfile(),col=profile.color,m=reduced?0:t;
  const grounded=dragonTextureReady(),n=config.growth,sz=[60,82,112,158,190][n-1],hx=65,dx=grounded?(n>=4?216-sz/2:104+sz/2):150,dy=grounded?285-sz/2:206;
  const ax=grounded?dx:dx+n*3,ay=grounded?dy:dy-n*5,mx=grounded?dx+dragonMouthOffset(sz)[0]:ax+28,my=grounded?dy+dragonMouthOffset(sz)[1]:ay-8;
- let tip;const drawWizard=()=>{c.save();c.translate(hx,285);c.scale(1.08,1.22);tip=wizard(c,0,0,t,charge*fade,false);c.restore()},drawDragon=()=>ally(c,ax,ay,t,charge*fade);
+ let tip;const drawWizard=()=>{c.save();c.translate(hx+swayIdle,285);c.scale(1.08,1.22);tip=wizard(c,0,0,idleTime||t,charge*fade,false);c.restore()},drawDragon=()=>ally(c,ax,ay,t,charge*fade);
  if(grounded){c.save();c.fillStyle='#080b1577';c.beginPath();c.ellipse(dx,285,sz*.36,Math.max(4,sz*.045),0,0,TAU);c.fill();c.restore()}
  if(grounded&&n>=4){drawDragon();drawWizard()}else{drawWizard();drawDragon()}
  const x=hx+tip.x*1.08,y=285+tip.y*1.22;
@@ -330,7 +330,8 @@ function combatRune(c,x,y,r,t,b,a,reduce){if(config.book<0)return;
  if(tier>=4){c.save();c.translate(x,y);c.rotate(-spin*.35);c.globalAlpha=a*.5;for(let i=0;i<8;i++){let k=i*TAU/8,px=Math.cos(k)*rr*1.15,py=Math.sin(k)*rr*1.15;poly(c,[[px,py-4],[px+4,py],[px,py+4],[px-4,py]],col)}c.restore()}
  if(tier===5){c.save();c.translate(x,y);c.rotate(-spin*.28);c.globalAlpha=a*.3;runeMotif(c,f,rr*1.38,spin,col,3);c.restore()}
 }
-function staffScene(c,t,reduce,h,target){
+function staffScene(c,t,reduce,h,target,idleTime=0){
+ const idle=reduce?0:idleTime, swayIdle=Math.sin(idle*1.15)*1.8;
  const profile=staffProfile(),b=bookProfile(),col=profile.color,power=profile.power,hit=3;
  const charge=ease(span(t,.25,1.75)),fade=1-ease(span(t,2.8,3.45)),m=reduce?0:t;
  const X=target?.x??430,Y=target?.y??198,n=config.growth,sz=[60,82,112,158,190][n-1],grounded=dragonTextureReady(),hx=65,dx=grounded?(n>=4?216-sz/2:104+sz/2):150,dy=grounded?285-sz/2:206;
@@ -343,7 +344,7 @@ function staffScene(c,t,reduce,h,target){
  const mouthY=grounded?dy+oy*(reduce?1:1+Math.sin(t*2.5)*.012):ay-8;
  let tip;
  const drawWizard=()=>{c.save();c.translate(hx,285);c.scale(1.08,1.22);tip=wizard(c,0,0,t,charge*fade,false);c.restore()};
- const drawDragon=()=>ally(c,ax,ay,t,charge*fade);
+ const drawDragon=()=>ally(c,ax+swayIdle*.75,ay,idleTime||t,charge*fade);
  if(grounded){c.save();c.fillStyle='#080b1577';c.beginPath();c.ellipse(dx,285,sz*.36,Math.max(4,sz*.045),0,0,TAU);c.fill();c.restore()}
  if(grounded&&n>=4){drawDragon();drawWizard()}else{drawWizard();drawDragon()}
  const x=hx+tip.x*1.08,y=285+tip.y*1.22;
@@ -383,10 +384,10 @@ function draw(c,t,kind,reduce=false){t=clamp(t,0,D);c.setTransform(1,0,0,1,0,0);
 
 export {draw,config,growthNames,staffProfile,bookProfile};
 export function motion(value){reduced=value}
-export function party(c,loadout,t,target){
+export function party(c,loadout,t,target,idleTime=0){
  Object.assign(config,loadout);
  reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- staffScene(c,t,reduced,0,target);
+ staffScene(c,t,reduced,0,target,idleTime);
 }
 // Independent portrait framing keeps even the smallest hatchling visible
 // and avoids the combat formation's overlap at higher growth stages.

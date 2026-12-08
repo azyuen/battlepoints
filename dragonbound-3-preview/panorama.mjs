@@ -53,7 +53,8 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
    c.restore();
   }
   // Same party scale and ground anchor as the original v2 cinema. Only the dragon fires.
-  c.save();c.translate(0,floor-114);c.scale(.4,.4);effects.party(c,loadout,success?u*6.4:0,{x:179/.4,y:(85-(floor-114)+floor-118)/.4,environment:!enemy});c.restore();
+  c.save();c.translate(0,floor-114);c.scale(.4,.4);effects.party(c,loadout,success?u*6.4:0,{x:179/.4,y:(85-(floor-114)+floor-118)/.4,environment:!enemy},success||reduced?0:t/1000);c.restore();
+  if(!reduced){const outdoor=id==='snowfall-village';c.save();for(let i=0;i<(outdoor?24:9);i++){const speed=outdoor?3+i%4:0.8+i%3*.35;const y=((i*47.31+t/1000*speed)%150+150)%150-5;const x=((i*83.17+Math.sin(t/3800+i)*4+(outdoor?t/1000*1.2:0))%256+256)%256;c.globalAlpha=outdoor?.23+(i%3)*.09:.12+(i%3)*.045;c.fillStyle=outdoor?'#f5fbff':'#c6e9ff';c.beginPath();c.arc(x,y,outdoor?.35+(i%3)*.22:.3+(i%2)*.2,0,Math.PI*2);c.fill()}c.restore();}
  }
  function frame(now){if(!live||!valid()||!canvas.isConnected){stop();return;}if(document.hidden)return;if(prev!==null)elapsed+=Math.max(0,now-prev);prev=now;try{draw(elapsed)}catch(error){console.error('Panorama frame failed',error);finish();return}if(success&&elapsed>=duration){finish();return;}if(!reduced||success)raf=requestAnimationFrame(frame);}
  function visibility(){cancelAnimationFrame(raf);prev=null;if(live&&!document.hidden)raf=requestAnimationFrame(frame);}
