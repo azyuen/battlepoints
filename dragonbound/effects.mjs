@@ -477,8 +477,8 @@ export function walkingAction(c,loadout,t,atlas,state){
  const dx=grounded?(n>=4?216-sz/2:104+sz/2)-65:85,dy=grounded?-sz/2:-79-n*5;
  const dragonCast=attack==='dragon',charge=dragonCast?ease(span(attackTime,0,.42))*(1-ease(span(attackTime,.65,1.1))):0;
  const dragonAlpha=dragonCast?ease(span(attackTime,0,.32))*(1-ease(span(attackTime,.95,1.35))):0;
- const dragonX=24,dragonY=grounded?-sz*.39:-65;
- if(dragonAlpha>0){c.save();c.globalAlpha*=dragonAlpha;c.translate(dragonX,dragonY);c.scale(.78,.78);ally(c,0,0,t,charge);c.restore();}
+ const dragonX=52+sz*.18,dragonY=grounded?-sz*.39:-65;
+ 
  c.save();c.translate(0,0);
  const phase=attack==='staff'?attackTime:0,tilt=attack==='staff'?(Math.PI/6)*ease(span(phase,0,.12))*(1-ease(span(phase,.27,.48))):0;
  let tip;
@@ -490,6 +490,7 @@ export function walkingAction(c,loadout,t,atlas,state){
  tip={x:27+.98*(p.x*Math.cos(tilt)-p.y*Math.sin(tilt)),y:-32+.98*(p.x*Math.sin(tilt)+p.y*Math.cos(tilt))};
  drawBook(c,t,charge);
  }else{tip=wizard(c,0,0,t,0,moving);}
+ if(dragonAlpha>0){c.save();c.globalAlpha*=dragonAlpha;c.translate(dragonX,dragonY);c.scale(.78,.78);ally(c,0,0,t,charge);c.restore();}
  if(attack==='staff'&&phase>.12&&phase<.46){
  const p=ease(span(phase,.12,.24)),a=1-ease(span(phase,.27,.46)),end=(state.targetDistance??Math.max(40,Math.min(300,face>0?640-x:x)))/1.35;
  staffBeam(c,tip.x,tip.y,end,state.targetDistance!=null?((state.targetY??235)-285+jump)/1.35:tip.y,phase,p,a,staffProfile(),reduced);
