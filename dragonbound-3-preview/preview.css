@@ -1,0 +1,35 @@
+/* Keep the production v2 stylesheet as the visual source of truth. */
+.v3-preview .mapart{aspect-ratio:3/2}
+.v3-preview .mapart img{display:block;width:100%;height:100%;object-fit:fill}
+.v3-preview .maplabel{max-width:25%;white-space:nowrap}
+.v3-preview .maplabel.active{padding:4px 7px}
+.v3-preview .maplabel:focus-visible{outline:2px solid #627f65;outline-offset:3px}
+.v3-preview .mapfoot{gap:6px}
+.v3-preview .preview-note{font-size:12px;text-align:center;color:var(--muted);margin:8px 0}
+.v3-preview .realm-heading{max-width:760px;margin:0 auto 12px}
+.v3-preview .realm-heading h1{font-size:clamp(30px,5vw,42px)}
+.v3-preview .realmstop .realmthumb{min-height:145px}
+.v3-preview .realmthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.v3-preview .realmthumb.unillustrated{background:var(--panel);border-right:1px solid var(--line);display:grid;place-items:center;min-height:130px}
+.v3-preview .level-symbol{width:50px;height:50px;border-radius:50%;border:1px solid var(--line);background:#eeece3;display:grid;place-items:center;color:var(--gold);font:600 23px var(--serif)}
+.v3-preview .realmstop.sealed .realmthumb.unillustrated{filter:none;opacity:.75}
+.v3-preview .realmstop .pad{min-width:0}
+.v3-preview .realmstop h2{overflow-wrap:normal}
+.v3-preview .realmstop .primary{min-height:40px}
+.v3-preview .realmstop details{margin-top:10px;font-size:13px;color:var(--muted)}
+.v3-preview summary{cursor:pointer;color:var(--gold);font-weight:600}
+.v3-preview .realmstop dl{margin:8px 0}
+.v3-preview .realmstop dt{font-weight:700;color:var(--text)}
+.v3-preview .realmstop dd{margin:0 0 6px}
+.v3-preview .guardian-stop{border:1px solid #c4ad78}
+.v3-preview .guardian-stop .realmthumb.unillustrated{background:#eee8d7}
+.v3-preview .journal-preview{max-width:760px;margin:auto}
+.v3-preview .journal-preview details{border-bottom:1px solid var(--line);padding:12px 0}
+.v3-preview .journal-preview details:last-child{border-bottom:0}
+.v3-preview .journal-preview ul{margin:8px 0}
+.v3-preview footer a{font:600 12px system-ui,sans-serif;letter-spacing:0}
+.v3-preview .profile-preview{max-width:760px;margin:auto}
+.v3-preview .preview-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.v3-preview .preview-actions button{min-height:44px}
+.v3-preview .loadout-equipment button[data-picker]{cursor:default}
+@media(max-width:700px){.v3-preview .maplabel{font-size:clamp(8px,2.4vw,11px);padding:3px 5px}.v3-preview .maplabel.active{padding:4px 6px}.v3-preview .realmstop .pad{padding:12px}.v3-preview .realmstop .realmthumb{min-height:130px}.v3-preview .realmstop h2{font-size:21px}.v3-preview .realmstop .primary{font-size:12px;padding:8px}.v3-preview .level-symbol{width:40px;height:40px;font-size:20px}}
