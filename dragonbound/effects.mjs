@@ -471,10 +471,10 @@ export function walkingAction(c,loadout,t,atlas,state){
  Object.assign(config,loadout);
  const {x,face,jump,moving,summoned,attack,attackTime,version}=state;
  const n=config.growth,sz=dragonSizes[n-1],grounded=dragonTextureReady();
- c.save();c.translate(x,285-jump);c.scale(face,1);
+ c.save();c.translate(x,285-jump);c.scale(face*1.35,1.35);
  if(attack==='dragon'){
    c.translate(-65,-285);
-   staffScene(c,attackTime*1.15,reduced,0,{environment:true,x:65+(state.targetDistance??Math.min(420,face>0?640-x:x)),y:198+jump},t,atlas?.naturalWidth?(ctx,time,charge)=>{
+   staffScene(c,attackTime*1.15,reduced,0,{environment:true,x:65+(state.targetDistance??Math.min(420,face>0?640-x:x))/1.35,y:285+((state.targetY??235)-285+jump)/1.35},t,atlas?.naturalWidth?(ctx,time,charge)=>{
  const row=config.costume%5,col=config.gender*3+1,w=atlas.naturalWidth/6,h=atlas.naturalHeight/5;
  ctx.save();ctx.scale(1/1.08,1/1.22);ctx.imageSmoothingEnabled=true;
  ctx.drawImage(atlas,col*w,row*h,w,h,-50,-100*230/256,100,100);
@@ -498,8 +498,8 @@ export function walkingAction(c,loadout,t,atlas,state){
  drawBook(c,t,0);
  }else{tip=wizard(c,0,0,t,0,moving);}
  if(attack==='staff'&&phase>.12&&phase<.46){
- const p=ease(span(phase,.12,.24)),a=1-ease(span(phase,.27,.46)),end=state.targetDistance??Math.max(40,Math.min(300,face>0?640-x:x));
- staffBeam(c,tip.x,tip.y,end,state.targetDistance? -35+jump:tip.y,phase,p,a,staffProfile(),reduced);
+ const p=ease(span(phase,.12,.24)),a=1-ease(span(phase,.27,.46)),end=(state.targetDistance??Math.max(40,Math.min(300,face>0?640-x:x)))/1.35;
+ staffBeam(c,tip.x,tip.y,end,state.targetDistance!=null?((state.targetY??235)-285+jump)/1.35:tip.y,phase,p,a,staffProfile(),reduced);
  }
  c.restore();if(n<4)dragon();c.restore();
 }
