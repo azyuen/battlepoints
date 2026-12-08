@@ -1,3 +1,4 @@
+import {frostMechanism,frostMechanismsReady} from '../dragonbound/frost-mechanisms.mjs';
 import {enemyKinds,groundShadow,smooth as ease} from '../dragonbound/encounter-art.mjs';
 // Frostveil preview only. Four independent artwork files, shared sprite overlays.
 // source floor anchor is measured in the original 2172 x 724 image.
@@ -28,7 +29,7 @@ function portal(c,x,y,hit,t){c.save();c.translate(x,y);c.fillStyle='#526879';c.b
 export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,valid=()=>true){
  const im=await loadPanorama(id);if(!im||!valid()||!canvas.isConnected)return null;
  const [effects,machines,enemies]=await Promise.all([import('../dragonbound/effects.mjs'),import('../dragonbound/machinery-art.mjs'),import('../dragonbound/tower-enemies.mjs')]);
- await Promise.all([effects.texturesReady,machines.machineryReady,enemies.towerEnemiesReady]);
+ await Promise.all([effects.texturesReady,machines.machineryReady,enemies.towerEnemiesReady,frostMechanismsReady]);
  if(!valid()||!canvas.isConnected)return null;
  const success=mode==='success',reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const duration=reduced?900:4600,key=step<0?'intro':scenes[id].steps[step],enemy=enemyKinds.has(key);
@@ -45,6 +46,7 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
   if(show&&key!=='intro'){
    c.save();c.translate(0,floor-119);
    if(enemy){c.globalAlpha=alpha;groundShadow(c,179,119);enemies.towerEnemy(c,key,hit>0?'hit':'idle',179,119,t/1000);}
+   else if(frostMechanism(c,key,179,119,hit,t/1000)){}
    else if(key==='portal'){portal(c,179,119,hit,t/1000);}
    else if(key==='lock'||key==='gear'){machines.prop(c,'tower',key,177,119,36,42,hit,1-hit*.65);}
    else {const index={gate:0,bridge:1,lift:3,ice:4,seal:6}[key];if(key==='bridge'){for(let i=0;i<3;i++)machines.prop(c,'tower','bridge',151+i*22,119-16*hit,24,13,hit);}else machines.towerProp(c,index,hit,t/1000);}
