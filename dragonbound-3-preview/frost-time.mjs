@@ -1,3 +1,11 @@
+import {generate} from '../dragonbound/encounters.mjs';
+import {adaptive,challenge} from '../dragonbound/adaptive.mjs';
+import {boss} from '../dragonbound/bosses.mjs';
+import {matches as v2Matches,errorTag,tower} from '../dragonbound/content.mjs';
+import {observe,rank} from '../dragonbound/state.mjs';
+import {rules as v2Rules} from '../dragonbound/mastery.mjs';
+import {allPlans,lifts,routes,actions,time as v2Time,mod as v2Mod} from '../dragonbound/math.mjs';
+export {rank,lifts,routes,actions};
 // Isolated 3.0 Frostveil time adventure. Pure question/progression logic.
 export const frostLevels=[
  {id:'snowfall-village',scene:'orchard',rooms:[['Village clock','clock5','F'],['Watch bell','quarter','F'],['Snow sprite','hour','F'],['Lantern dial','clock1','F'],['Frozen crossing','digital','I'],['Frost hare','clock5','F'],['Night gate','setclock','F'],['The village watch','final1','A']]},
@@ -5,9 +13,8 @@ export const frostLevels=[
  {id:'frozen-clock-tower',scene:'tower',rooms:[['Clockwork gate','format','F'],['Ice crossing','across','F'],['Clockwork guardian','nextbell','I'],['Bell lift','timetable','I'],['Frozen barrier','batch','I'],['Sentinel patrol','start','I'],['Inner sanctum','setafter','I'],['The Bellkeeper','final3','A']]},
  {id:'winter-citadel',scene:'crown',rooms:[['Calendar gate','weekday','F'],['Frozen archive','month','F'],['Rime owl','leap','I'],['Watch rotation','midnight','I'],['Winter bridge','routes','I'],['Eclipse wyrm','deadline','A'],['Royal seal','calendarspan','I'],['The winter rescue','final4','A']]}
 ];
-export const gateRules={F:[5,4],I:[3,2],A:[1,1]};
-export const mod=(n,m)=>((n%m)+m)%m;
-export const fmt=(m,digital=false)=>{m=mod(m,1440);let h=Math.floor(m/60),s=String(m%60).padStart(2,'0');return digital?String(h).padStart(2,'0')+':'+s:(h%12||12)+':'+s+' '+(h<12?'am':'pm')};
+export const gateRules={F:v2Rules.F,I:v2Rules.I,A:v2Rules.A};
+export const mod=v2Mod,fmt=v2Time;
 const time=(label,value)=>({type:'time',label,value:mod(value,1440)});
 const num=(label,value,unit='')=>({type:'number',label,value,unit});
 const pick=(label,options,value)=>({type:'select',label,options,value});
@@ -18,7 +25,7 @@ const months=['January','February','March','April','May','June','July','August',
 const date=(y,m,d)=>new Date(Date.UTC(y,m,d));
 const dateName=d=>d.getUTCDate()+' '+months[d.getUTCMonth()];
 const dayDiff=(a,b)=>Math.round((b-a)/86400000);
-export function question(skill,seed,index=0,difficulty=1){
+function extension(skill,seed,index=0,difficulty=1){
  const n=(lo,hi,salt)=>{let x=(seed+Math.imul(salt,0x9e3779b9))>>>0;x=Math.imul(x^(x>>>16),0x45d9f3b);return lo+((x^(x>>>16))>>>0)%(hi-lo+1)};
  const h=n(1,11,1),m=n(1,59,2),span=n(12,49,3),a=n(3,10,4),b=n(4,12,5),k=n(2,5,6);
  const t=h*60+m+(index%2?720:0);
@@ -54,12 +61,41 @@ export function question(skill,seed,index=0,difficulty=1){
  default:throw Error('Unknown time skill '+skill);
  }
 }
+// Stable v2 skill IDs, shared across different adventure contexts.
+export const skillIds={clock5:[0],clock1:[1],hour:[2],quarter:[16],setclock:[1],digital:[17],format:[17],within:[4],across:[3],duration:[4],seconds:[18],start:[19],midnight:[5],setafter:[3],nextbell:[3],timetable:[3,19],batch:[12],weekday:[8],month:[8],leap:[8],calendarspan:[8],routes:[13,14],deadline:[19],final1:[0,3],final2:[5,8],final3:[13,14],final4:[8,19]};
+export function difficultyFor(room,skills={}){return Math.max(1,Math.min(5,skills[skillIds[room[1]][0]]?.difficulty||1));}
+export function question(skill,seed,index=0,difficulty=1){
+ const ids=skillIds[skill];if(!ids)throw Error('Unknown skill '+skill);
+ const L=Math.max(1,Math.min(5,difficulty)),v2=(id,i=index)=>generate('tower',0,id,L,seed,i,{},true);
+ let q,source='v2';
+ switch(skill){
+  case 'clock5':q=v2(0,index%4);break;
+  case 'clock1':case 'hour':case 'quarter':case 'format':case 'across':case 'batch':case 'month':q=v2(ids[0]);break;
+  case 'seconds':q=L>=3?adaptive(18,seed,L):v2(18);break;
+  case 'within':case 'start':q=adaptive(ids[0],seed,L);break;
+  case 'setafter':q=generate('tutorial',2,3,L,seed,index,{});break;
+  case 'timetable':q=boss('tower',seed,L);break;
+  case 'routes':q=challenge('observatory',seed,L);break;
+  case 'final2':q=boss('observatory',seed,L);break;
+  case 'final3':{
+   // Original v2 rescue puzzle and its authoritative plan validator.
+   q=generate('tutorial',7,13,L,seed,index,tower({gate:875})[7]);
+   q={...q,planStart:905+15*(seed%19)};
+   break;
+  }
+  default:q=extension(skill,seed,index,L);source='frostveil-extension';
+ }
+ return {...q,skill:ids,difficulty:L,source,guide:q.guide||q.hint,fields:q.fields.map(f=>f.type==='formattedTime'?{...f,type:'formatted'}:f)};
+}
 export function matches(field,raw){
  if(raw===null||raw===undefined||String(raw).trim()==='')return false;
- if(field.type==='number'||field.type==='dial')return /^\d+(?:\.\d+)?$/.test(String(raw).trim())&&Number(raw)===field.value;
- if(field.type==='select')return raw===field.value;
- if(field.type==='formatted')return String(raw).trim().toLowerCase().replace(/\s/g,'')===field.value.replace(/\s/g,'');
- const m=String(raw).trim().toLowerCase().match(/^(\d{1,2})[:. ]?(\d{2})\s*(am|pm)?$/);if(!m)return false;let h=+m[1],min=+m[2];if(h>23||min>59||m[3]&&(h<1||h>12))return false;if(m[3])h=h%12+(m[3]==='pm'?12:0);else if(h>=1&&h<=12)h=h%12+(field.value>=720?12:0);return h*60+min===field.value;
+ return v2Matches(field.type==='formatted'?{...field,type:'formattedTime'}:field,raw);
+}
+export function solutionPlan(q){if(!q.plan)return undefined;return allPlans(q.planStart).sort((a,b)=>a.end-b.end)[0];}
+export function assessAnswer(state,set,context){
+ const q=set.questions[set.index],a=set.answers.at(-1);if(!a||set.phase!=='feedback')return;
+ if(a.hint)observe(state,q.skill,{hint:true,context});
+ observe(state,q.skill,{first:true,ok:a.ok,independent:a.ok&&!a.hint,tag:a.tag,context,difficulty:q.difficulty});
 }
 export function answerText(f){return f.type==='time'?fmt(f.value):f.type==='dial'?fmt(f.value).split(' ')[0]:String(f.value)+(f.unit?' '+f.unit:'')}
 const signature=q=>JSON.stringify([q.story,q.clock,q.fields]);
@@ -68,9 +104,13 @@ export function makeSet(room,seed,difficulty=1){
  for(let i=0;i<size;i++){let q,key;for(let j=0;j<200;j++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;q=question(room[1],seed,i,difficulty);key=signature(q);if(!seen.has(key))break;}if(seen.has(key))throw Error('Question variants exhausted');seen.add(key);questions.push(q);}
  return {questions,required,answers:[],index:0,phase:'question',hint:false};
 }
-export function submitSet(set,values){
+export function submitSet(set,values,plan){
  if(set.phase!=='question'||values.length!==set.questions[set.index].fields.length||set.questions[set.index].fields.some((_,i)=>values[i]===undefined||values[i]===null||String(values[i]).trim()===''))return false;
- const q=set.questions[set.index];set.answers.push({ok:q.fields.every((f,i)=>matches(f,values[i])),hint:set.hint});set.phase='feedback';return true;
+ const q=set.questions[set.index];
+ if(q.plan&&(!plan||!Array.isArray(plan.order)||!plan.lift||!plan.route))return false;
+ const bad=q.fields.findIndex((f,i)=>!matches(f,values[i]));
+ const ok=q.plan?q.validate(values,plan.order,plan.lift,plan.route):q.validate?q.validate(values):bad===-1;
+ set.answers.push({ok,hint:set.hint,tag:ok?'':bad<0?'Rescue plan':errorTag(q.fields[bad],values[bad])});set.phase='feedback';return true;
 }
 export function advanceSet(set){if(set.phase!=='feedback')return false;if(set.index+1<set.questions.length){set.index++;set.phase='question';set.hint=false;return true;}set.phase='result';return true;}
 export const passed=set=>set.phase==='result'&&set.answers.filter(a=>a.ok).length>=set.required;
