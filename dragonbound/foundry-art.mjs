@@ -180,3 +180,5 @@ export function brassColossus(c,{t,u=0,pose}){
  if(attack||u>.45)for(let i=0;i<10;i++)sparkle(c,-36-i*3,55+Math.sin(i+t*4)*9,heat);
  c.restore();
 }
+
+export const foundryArtReady=Promise.all([...hallImages,...spriteAtlas].map(im=>new Promise(resolve=>{if(im.complete)resolve();else{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',resolve,{once:true})}})));
