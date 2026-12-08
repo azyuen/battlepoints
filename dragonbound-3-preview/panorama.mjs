@@ -51,7 +51,7 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
   // Same party scale and ground anchor as the original v2 cinema. Only the dragon fires.
   c.save();c.translate(0,floor-114);c.scale(.4,.4);effects.party(c,loadout,success?u*6.4:0,{x:179/.4,y:(85-(floor-114)+floor-118)/.4,environment:!enemy});c.restore();
  }
- function frame(now){if(!live||!valid()||!canvas.isConnected){stop();return;}if(document.hidden)return;if(prev!==null)elapsed+=Math.max(0,now-prev);prev=now;draw(elapsed);if(success&&elapsed>=duration){finish();return;}if(!reduced||success)raf=requestAnimationFrame(frame);}
+ function frame(now){if(!live||!valid()||!canvas.isConnected){stop();return;}if(document.hidden)return;if(prev!==null)elapsed+=Math.max(0,now-prev);prev=now;try{draw(elapsed)}catch(error){console.error('Panorama frame failed',error);finish();return}if(success&&elapsed>=duration){finish();return;}if(!reduced||success)raf=requestAnimationFrame(frame);}
  function visibility(){cancelAnimationFrame(raf);prev=null;if(live&&!document.hidden)raf=requestAnimationFrame(frame);}
  document.addEventListener('visibilitychange',visibility);draw(0);if(!reduced||success)raf=requestAnimationFrame(frame);
  return {stop,finish};
