@@ -3,6 +3,14 @@
 <meta name="build-version" content="__BUILD_VERSION__">
 <script>
 (() => {
+ const media=matchMedia('(prefers-color-scheme: dark)');
+ const key='dragonbound.appearance';
+ let preference='system';
+ try{const saved=localStorage.getItem(key);if(['system','light','dark'].includes(saved))preference=saved}catch{}
+ function apply(){const dark=preference==='dark'||(preference==='system'&&media.matches);document.documentElement.dataset.theme=dark?'dark':'light';document.querySelector('meta[name="theme-color"]').content=dark?'#151d21':'#f7f4eb'}
+ window.dragonboundAppearance={get:()=>preference,set:value=>{if(!['system','light','dark'].includes(value))return;preference=value;try{localStorage.setItem(key,value)}catch{}apply()}};
+ if(media.addEventListener)media.addEventListener('change',apply);else media.addListener(apply);
+ apply();
  let current=document.querySelector('meta[name="build-version"]').content;
  // Branch-based Pages serves source directly. Give its entire module graph
  // the same release key as the generated Pages artifact.
