@@ -378,3 +378,57 @@ input[type="range"]{touch-action:pan-y}
 
 /* Narrative belongs to the scene, not the maths form. */
 .playing .hero .scene-frame{position:relative;min-height:0;width:100%;height:100%;overflow:hidden;align-self:stretch}.playing .hero .scene-frame .scenery{display:block;width:100%;height:100%}.playing .hero .scene-story{position:absolute;z-index:2;top:8px;left:10px;right:10px;margin:0;padding:8px 12px;border-radius:6px;background:rgba(12,22,36,.79);color:#fff;font:italic clamp(14px,3.8vw,19px)/1.35 Georgia,'Times New Roman',serif;text-align:left;text-shadow:0 1px 2px #000;pointer-events:none}.playing .game.animating .scene-story{display:none}@media(orientation:portrait){.playing .game.frost-panorama .scene-frame{height:auto;aspect-ratio:256/140}.playing .game.frost-panorama .scene-frame .scenery{height:100%}}
+
+/* Device appearance and manual dark palette. */
+:root[data-theme=dark]{color-scheme:dark;--bg:#151d21;--panel:#202b30;--line:#3a4749;--gold:#e4c48a;--text:#f0eadb;--muted:#adb7b1}
+:root[data-theme=dark] body{background:var(--bg);color:var(--text)}
+:root[data-theme=dark] body:not(.playing)>header,:root[data-theme=dark] header{background:var(--bg);border-color:var(--line)}
+:root[data-theme=dark] button,:root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea{background:#273337;color:var(--text);border-color:#53635f}
+:root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea,:root[data-theme=dark] .field input,:root[data-theme=dark] .field select{background:#202b30;color:var(--text)}
+:root[data-theme=dark] input::placeholder,:root[data-theme=dark] textarea::placeholder{color:#aab7b1}
+:root[data-theme=dark] button:hover{border-color:#a4c3a2}
+:root[data-theme=dark] nav .on,:root[data-theme=dark] .camp-tabs [aria-pressed=true],:root[data-theme=dark] .battle button[aria-pressed=true]{background:#344c3e;color:#e1f0df;border-color:#789477;box-shadow:none}
+:root[data-theme=dark] .avatar,:root[data-theme=dark] .badge,:root[data-theme=dark] .mapfoot,:root[data-theme=dark] .loadout-stat-grid>div,:root[data-theme=dark] .equipment-slot,:root[data-theme=dark] .chart,:root[data-theme=dark] #notice:not(:empty){background:#273337;color:var(--text);border-color:var(--line)}
+:root[data-theme=dark] .mapfoot span:last-child,:root[data-theme=dark] .sectiontitle,:root[data-theme=dark] footer,:root[data-theme=dark] .field,:root[data-theme=dark] .room p,:root[data-theme=dark] .chart div,:root[data-theme=dark] .equipment-slot span,:root[data-theme=dark] .spell-caption span{color:var(--muted)}
+:root[data-theme=dark] .equipment-slot small,:root[data-theme=dark] .warn{color:#e4c48a}
+:root[data-theme=dark] .primary,:root[data-theme=dark] .primary:hover,:root[data-theme=dark] #update-game{background:#344c3e;color:#e1f0df;border:1px solid #789477;box-shadow:none}
+:root[data-theme=dark] .maplabel{background:#202b30ed;color:#f0eadb;box-shadow:0 1px 3px #1113}
+:root[data-theme=dark] .maplabel.active,:root[data-theme=dark] .mapnote{background:#665331;color:#fff0c7}
+:root[data-theme=dark] .mapframe{border-color:#53635f;outline-color:#3a4749}
+:root[data-theme=dark] .nursery,:root[data-theme=dark] .loadout,:root[data-theme=dark] .loadout-showcase,:root[data-theme=dark] .candidate-preview,:root[data-theme=dark] .companion .portrait{background:#273337;border-color:var(--line)}
+:root[data-theme=dark] .xp,:root[data-theme=dark] .rail b{background:#3a4749}
+:root[data-theme=dark] .xp i,:root[data-theme=dark] .rail .done{background:#789477}
+:root[data-theme=dark] .playing .game,:root[data-theme=dark] .playing .game.chronosia-theme,:root[data-theme=dark] .playing .game>.panel{background:var(--bg);color:var(--text)}
+:root[data-theme=dark] .playing .game .playbar,:root[data-theme=dark] .playing .game.chronosia-theme .playbar,:root[data-theme=dark] .playing .game.chronosia-theme:not(.theme-tower) .playbar{background:var(--bg);color:var(--text);border-color:var(--line)}
+:root[data-theme=dark] .playing .game .playbar button,:root[data-theme=dark] .playing .game.chronosia-theme .playbar button{color:var(--muted)}
+:root[data-theme=dark] .playing .game .hero .hud,:root[data-theme=dark] .playing .game .hero .rail,:root[data-theme=dark] .playing .game.chronosia-theme:not(.theme-tower) .hero :is(.hud,.rail){background:#273337;color:var(--text);border-color:var(--line)}
+:root[data-theme=dark] .playing .game .room,:root[data-theme=dark] .playing .game.chronosia-theme .room,:root[data-theme=dark] .playing .game.chronosia-theme:not(.theme-tower) .room{background:var(--panel);color:var(--text);border-color:var(--line)}
+:root[data-theme=dark] .playing .game.chronosia-theme .room h2{color:var(--text)}
+:root[data-theme=dark] .playing .game.chronosia-theme .room :is(input,select){background:#202b30;color:var(--text);border-color:#53635f}
+:root[data-theme=dark] .playing .game.chronosia-theme .room .primary{background:#344c3e;color:#e1f0df;border:1px solid #789477;box-shadow:none}
+:root[data-theme=dark] .runes,:root[data-theme=dark] .runes.frost{color:#e4c48a}
+:root[data-theme=dark] .runes .dormant{color:#aab7b1}
+:root[data-theme=dark] .runes .lit{background:#344c3e;color:#a9d4a8}
+:root[data-theme=dark] .runes .cracked{background:#4c3030;color:#f1a49b}
+:root[data-theme=dark] .feedback{background:#273337;color:var(--text)}
+:root[data-theme=dark] .gold h2,:root[data-theme=dark] .set-result.gold h2{color:#e4c48a;text-shadow:none}
+:root[data-theme=dark] .verdict.charged h2,:root[data-theme=dark] .picker-stats .gain{color:#a9d4a8}
+:root[data-theme=dark] .verdict.broken h2,:root[data-theme=dark] .picker-stats .loss{color:#f1a49b}
+:root[data-theme=dark] .battle-hud,:root[data-theme=dark] .spell-room,:root[data-theme=dark] #instrument{background:var(--panel);color:var(--text)}
+:root[data-theme=dark] .life span{color:var(--text)}
+:root[data-theme=dark] .charge-runes i{color:#aab7b1}
+:root[data-theme=dark] .charge-runes .charged{color:#a9d4a8;text-shadow:none}
+:root[data-theme=dark] .charge-runes .cracked{color:#f1a49b}
+:root[data-theme=dark] .spell-board text{fill:#f0eadb}
+:root[data-theme=dark] .picker-items .chosen{background:#344c3e;color:#e1f0df;border-color:#789477}
+:root[data-theme=dark] .evolution-modal{background:var(--bg);color:var(--text)}
+:root[data-theme=dark] .unlock-sandbox header:after{background:#665331;color:#fff0c7}
+:root[data-theme=dark] .fraction-strip{background:#273337;border-color:#789477}
+:root[data-theme=dark] .fraction-strip i{background:#202b30;border:1px solid #789477}
+:root[data-theme=dark] .fraction-strip .lit{background:#789477;box-shadow:none}
+:root[data-theme=dark] input:focus-visible,:root[data-theme=dark] select:focus-visible,:root[data-theme=dark] button:focus-visible,:root[data-theme=dark] canvas:focus-visible{outline-color:#a4c3a2}
+
+
+
+:root[data-theme=dark] dialog,:root[data-theme=dark] #sheet{background:var(--panel);color:var(--text);border-color:var(--line)}
+.appearance-settings{margin-top:16px}.appearance-settings h2{margin:0}.appearance-settings select{width:100%}
