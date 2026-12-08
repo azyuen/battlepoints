@@ -472,20 +472,11 @@ export function walkingAction(c,loadout,t,atlas,state){
  const {x,face,jump,moving,summoned,attack,attackTime,version}=state;
  const n=config.growth,sz=dragonSizes[n-1],grounded=dragonTextureReady();
  c.save();c.translate(x,285-jump);c.scale(face*1.35,1.35);
- if(attack==='dragon'){
-   c.translate(-65,-285);
-   staffScene(c,attackTime*1.15,reduced,0,{environment:true,x:65+(state.targetDistance??Math.min(420,face>0?640-x:x))/1.35,y:285+((state.targetY??235)-285+jump)/1.35},t,atlas?.naturalWidth?(ctx,time,charge)=>{
- const row=config.costume%5,col=config.gender*3+1,w=atlas.naturalWidth/6,h=atlas.naturalHeight/5;
- ctx.save();ctx.scale(1/1.08,1/1.22);ctx.imageSmoothingEnabled=true;
- ctx.drawImage(atlas,col*w,row*h,w,h,-50,-100*230/256,100,100);
- const tip=drawStaff(ctx,charge,23,-34);drawBook(ctx,time,charge);ctx.restore();
- return {x:tip.x/1.08,y:tip.y/1.22};
- }:null,ease(span(attackTime,.15,.95))*(1-ease(span(attackTime,2.95,3.8))));
-   c.restore();return;
- }
  const dx=grounded?(n>=4?216-sz/2:104+sz/2)-65:85,dy=grounded?-sz/2:-79-n*5;
- const dragon=()=>{if(!summoned)return;c.save();c.translate(dx,dy);ally(c,0,0,t,0);c.restore()};
- if(n>=4)dragon();
+ const dragonCast=attack==='dragon',charge=dragonCast?ease(span(attackTime,0,.42))*(1-ease(span(attackTime,.65,1.1))):0;
+ const dragonAlpha=dragonCast?ease(span(attackTime,0,.32))*(1-ease(span(attackTime,.95,1.35))):0;
+ const dragonX=24,dragonY=grounded?-sz*.39:-65;
+ if(dragonAlpha>0){c.save();c.globalAlpha*=dragonAlpha;c.translate(dragonX,dragonY);c.scale(.78,.78);ally(c,0,0,t,charge);c.restore();}
  c.save();c.translate(0,moving&&!reduced?-2*Math.abs(Math.sin(t*10)):0);
  const phase=attack==='staff'?attackTime:0,tilt=attack==='staff'?(Math.PI/6)*ease(span(phase,0,.12))*(1-ease(span(phase,.27,.48))):0;
  let tip;
@@ -493,13 +484,16 @@ export function walkingAction(c,loadout,t,atlas,state){
  const row=config.costume%5,col=config.gender*3+(moving&&version==='2'&&!reduced?[0,1,2,1][Math.floor(t*8)%4]:1);
  const w=atlas.naturalWidth/6,h=atlas.naturalHeight/5;
  c.imageSmoothingEnabled=true;c.drawImage(atlas,col*w,row*h,w,h,-50,-100*230/256,100,100);
- c.save();c.translate(23,-34);c.rotate(tilt);const p=drawStaff(c,attack==='staff'?1-ease(span(phase,.2,.48)):0,0,0);c.restore();
- tip={x:23+p.x*Math.cos(tilt)-p.y*Math.sin(tilt),y:-34+p.x*Math.sin(tilt)+p.y*Math.cos(tilt)};
- drawBook(c,t,0);
+ c.save();c.translate(34,-32);c.rotate(tilt);c.scale(.82,.82);const p=drawStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0,0,0);c.restore();
+ tip={x:34+.82*(p.x*Math.cos(tilt)-p.y*Math.sin(tilt)),y:-32+.82*(p.x*Math.sin(tilt)+p.y*Math.cos(tilt))};
+ drawBook(c,t,charge);
  }else{tip=wizard(c,0,0,t,0,moving);}
  if(attack==='staff'&&phase>.12&&phase<.46){
  const p=ease(span(phase,.12,.24)),a=1-ease(span(phase,.27,.46)),end=(state.targetDistance??Math.max(40,Math.min(300,face>0?640-x:x)))/1.35;
  staffBeam(c,tip.x,tip.y,end,state.targetDistance!=null?((state.targetY??235)-285+jump)/1.35:tip.y,phase,p,a,staffProfile(),reduced);
  }
- c.restore();if(n<4)dragon();c.restore();
+ if(dragonCast){const profile=staffProfile(),b=bookProfile(),[ox,oy]=dragonMouthOffset(sz),mx=dragonX+ox*.78,my=dragonY+oy*.78;
+ if(attackTime<.52){glow(c,tip.x,tip.y,24,profile.color,charge);combatRune(c,tip.x,tip.y,20,t*3,b,charge,reduced);for(let i=0;i<8;i++){const u=(attackTime*3+i/8)%1;glow(c,lerp(tip.x,mx,u),lerp(tip.y,my,u),5,b.color,charge*Math.sin(u*Math.PI));}}
+ if(attackTime>=.48&&attackTime<1.12){const p=ease(span(attackTime,.48,.72)),alpha=1-ease(span(attackTime,.85,1.12)),ex=(state.targetDistance??420)/1.35,ey=((state.targetY??210)-285+jump)/1.35;staffBeam(c,mx,my,ex,ey,attackTime,p,alpha,{...profile,power:7},reduced);runeTrail(c,mx,my,ex,ey,attackTime,p,alpha,reduced);}}
+ c.restore();c.restore();
 }
