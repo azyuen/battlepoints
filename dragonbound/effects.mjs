@@ -437,7 +437,7 @@ export function lootPortrait(canvas,kind,id,gender=0){
 const rewardEggAtlas=new Image();
 rewardEggAtlas.src=new URL('./assets/reward-atlas.webp',import.meta.url).href;
 export function eggPortrait(canvas,name,cracked=false){
- const paint=()=>{if(!canvas.isConnected)return;canvas.width=canvas.height=256;const ctx=canvas.getContext('2d');if(!rewardEggAtlas.naturalWidth){lootPortrait(canvas,'egg',name);return}
+ const paint=()=>{if(!canvas.isConnected)return;canvas.width=canvas.height=256;const ctx=canvas.getContext('2d');if(!rewardEggAtlas.naturalWidth)return
  const w=rewardEggAtlas.naturalWidth/6,h=rewardEggAtlas.naturalHeight;ctx.drawImage(rewardEggAtlas,(cracked?1:0)*w,0,w,h,0,0,256,256);
  const colors=elements.find(e=>e[0]===name)||elements[0],rgb=colors[2].slice(1).match(/../g).map(x=>parseInt(x,16)),im=ctx.getImageData(0,0,256,256),p=im.data;
  for(let i=0;i<p.length;i+=4){const R=p[i],G=p[i+1],B=p[i+2],max=Math.max(R,G,B),min=Math.min(R,G,B);if(!p[i+3])continue;const y=Math.floor(i/4/256),x=i/4%256;const gold=Math.max(0,Math.min(1,(R-B-25)/55))*Math.max(0,Math.min(1,(y-155)/35));const gem=Math.max(0,Math.min(1,(B-R-12)/35))*Math.max(0,Math.min(1,(y-155)/35));const edge=Math.max(0,Math.min(1,(y-205)/25));const mask=1-Math.max(gold,gem,edge);const l=(R*.299+G*.587+B*.114)/255;for(let k=0;k<3;k++){const tint=Math.min(255,rgb[k]*l*.95+255*Math.pow(l,3)*.45);p[i+k]=p[i+k]*(1-mask)+tint*mask}}ctx.putImageData(im,0,0);
