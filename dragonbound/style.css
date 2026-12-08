@@ -361,3 +361,5 @@ input[type="range"]{touch-action:pan-y}
 
 /* Expedition camp: painted scenery behind the live transparent party canvas. */
 .loadout-showcase .party-preview{background:#e8eddb url('./assets/character-background.webp') center bottom / cover no-repeat;border-radius:10px;}
+
+.loadout-showcase.panel{padding:0;overflow:hidden}.loadout-showcase .party-preview{width:100%;max-width:none;margin:0;border-radius:inherit;display:block}
