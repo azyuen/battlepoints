@@ -1,3 +1,8 @@
+import {tideArtReady} from './tide-art.mjs';
+import {foundryArtReady} from './foundry-art.mjs';
+import {backdropsReady} from './hall-backdrops.mjs';
+import {machineryReady} from './machinery-art.mjs';
+import {towerEnemiesReady} from './tower-enemies.mjs';
 import {wizardReady,lootPortrait,texturesReady,eggPortrait} from './effects.mjs';
 import {nursery,camp,face,paint,picker,currentItem,previewItem,paintCandidate} from './camp.mjs';
 import {awardLoot,stageOf,stages,thresholds,names,species,equip,hatch,locked} from './rpg.mjs';
@@ -67,7 +72,7 @@ function mapPage(){
  '</div><div class="mapfoot"><span>◆ Open realm &nbsp; ◇ Sealed realm</span><span>2 / 7</span></div></section>'+
  '<div class="atlascamp"><div class="atlas-party"><div class="atlas-member"><canvas id="atlas-wizard" class="portrait" aria-label="Equipped character"></canvas><div><b>'+esc(state.name)+'</b><div class="meta">Explorer · LV '+level()+'</div><progress max="100" value="'+state.xp%100+'"></progress><small>'+state.xp+' XP · '+(100-state.xp%100)+' to next level</small></div></div><div class="atlas-member">'+face(sel)+'<div><b>'+esc(sel)+'</b><div class="meta">'+stage()+'</div><progress max="'+((thresholds[stageOf(state.rpg.dragons[sel]||0)+1]||1)-(thresholds[stageOf(state.rpg.dragons[sel]||0)]||0)>0?(thresholds[stageOf(state.rpg.dragons[sel]||0)+1]||1)-(thresholds[stageOf(state.rpg.dragons[sel]||0)]||0):1)+'" value="'+(thresholds[stageOf(state.rpg.dragons[sel]||0)+1]?(state.rpg.dragons[sel]||0)-thresholds[stageOf(state.rpg.dragons[sel]||0)]:1)+'"></progress><small>'+(state.rpg.dragons[sel]||0)+' dragon XP</small></div></div></div><div class="atlas-resources meta">'+state.coins+' coins · '+state.crystals+' crystals</div>'+
  button(r?'Resume adventure →':'Continue adventure →','continue','primary')+'</div>';
- const mapCanvas=$('#map');atlas(mapCanvas);const mapImage=new Image();mapImage.onload=()=>{if(!mapCanvas.isConnected)return;mapCanvas.width=mapImage.naturalWidth;mapCanvas.height=mapImage.naturalHeight;mapCanvas.getContext('2d').drawImage(mapImage,0,0);mapCanvas.style.imageRendering='auto';mapCanvas.parentElement.style.aspectRatio='3 / 2';mapCanvas.parentElement.querySelector('.mapnote')?.remove();mapCanvas.parentElement.querySelectorAll('.maplabel').forEach((el,i)=>{el.style.left=mapAnchors[i][0]+'%';el.style.top=mapAnchors[i][1]+'%';});};mapImage.src=new URL('./assets/realm-atlas.webp',import.meta.url).href;const wizard=$('#atlas-wizard');const drawWizard=()=>{if(wizard.isConnected)lootPortrait(wizard,'costume',state.rpg.equipped.costume,state.rpg.gender||0)};drawWizard();texturesReady.then(drawWizard);
+ const mapCanvas=$('#map');const mapImage=new Image();mapImage.onload=()=>{if(!mapCanvas.isConnected)return;mapCanvas.width=mapImage.naturalWidth;mapCanvas.height=mapImage.naturalHeight;mapCanvas.getContext('2d').drawImage(mapImage,0,0);mapCanvas.style.imageRendering='auto';mapCanvas.parentElement.style.aspectRatio='3 / 2';mapCanvas.parentElement.querySelector('.mapnote')?.remove();mapCanvas.parentElement.querySelectorAll('.maplabel').forEach((el,i)=>{el.style.left=mapAnchors[i][0]+'%';el.style.top=mapAnchors[i][1]+'%';});};mapImage.onerror=()=>{if(mapCanvas.isConnected)atlas(mapCanvas)};mapImage.src=new URL('./assets/realm-atlas.webp',import.meta.url).href;const wizard=$('#atlas-wizard');const drawWizard=()=>{if(wizard.isConnected)lootPortrait(wizard,'costume',state.rpg.equipped.costume,state.rpg.gender||0)};drawWizard();texturesReady.then(drawWizard);
 }
 function realmPage(){
  const r=run();
@@ -174,7 +179,8 @@ function collectTreasure(r){
  const frame=(target,index,shift=0,egg=false)=>{
  if(!target?.isConnected)return;target.width=target.height=256;const ctx=target.getContext('2d');
  if(atlas.complete&&atlas.naturalWidth){ctx.drawImage(atlas,index*256,0,256,256,0,0,256,256);if(shift){const im=ctx.getImageData(0,0,256,256),p=im.data;for(let i=0;i<p.length;i+=4){const R=p[i],G=p[i+1],B=p[i+2],max=Math.max(R,G,B),min=Math.min(R,G,B);if(!p[i+3]||(!egg&&!(R>G*1.18&&G>B*1.1&&max<185))||(egg&&!(max-min<65&&R>110&&G>B)))continue;const l=(R+G+B)/3,rad=shift*Math.PI/180;p[i]=Math.min(255,l*(1+.35*Math.cos(rad)));p[i+1]=Math.min(255,l*(1+.35*Math.cos(rad-2.094)));p[i+2]=Math.min(255,l*(1+.35*Math.cos(rad+2.094)))}ctx.putImageData(im,0,0)}}
- else if(egg)lootPortrait(target,'egg',item.name,state.rpg.gender);
+ else if(!atlas.complete)return;
+ else if(egg)return;
  else{ctx.fillStyle='#81532f';ctx.fillRect(35,index===3?115:85,186,115);ctx.strokeStyle='#d9ac55';ctx.lineWidth=12;ctx.strokeRect(35,index===3?115:85,186,115);ctx.fillStyle='#d9ac55';ctx.fillRect(112,125,32,35);if(index===3){ctx.fillStyle='#81532f';ctx.fillRect(35,45,186,60);ctx.strokeRect(35,45,186,60)}}
  };
  const draw=()=>{frame(chest,2,hue);frame(openChest,3,hue);if(item.kind==='egg')eggPortrait(canvas,item.name);else if(canvas?.isConnected)lootPortrait(canvas,item.kind,item.id,state.rpg.gender)};
@@ -243,4 +249,5 @@ document.addEventListener('click',e=>{
  else if(a==='export')download('dragonbound-save.json',unlockBackup||state);else if(a==='records')download('dragonbound-learning.json',learningReport());
 });
 app.innerHTML='<p class="panel pad" role="status">Preparing your adventurer…</p>';
-wizardReady.then(()=>render());
+const preloadArt=path=>new Promise(resolve=>{const im=new Image();im.onload=im.onerror=resolve;im.src=new URL(path,import.meta.url).href});
+Promise.all([texturesReady,tideArtReady,foundryArtReady,backdropsReady,machineryReady,towerEnemiesReady,preloadArt('./assets/realm-atlas.webp'),preloadArt('./assets/reward-atlas.webp')]).then(()=>render());
