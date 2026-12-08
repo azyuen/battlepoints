@@ -363,3 +363,7 @@ input[type="range"]{touch-action:pan-y}
 .loadout-showcase .party-preview{background:#e8eddb url('./assets/character-background.webp') center bottom / cover no-repeat;border-radius:10px;}
 
 .loadout-showcase.panel{padding:0;overflow:hidden}.loadout-showcase .party-preview{width:100%;max-width:none;margin:0;border-radius:inherit;display:block}
+
+/* Frostveil: edge-to-edge scene, no clipping or horizontal travel on screen. */
+.travel-veil{position:fixed;inset:0;z-index:2147483647;background:#081322;opacity:0;transition:opacity 350ms ease;pointer-events:auto}.travel-veil.opaque{opacity:1}@media(prefers-reduced-motion:reduce){.travel-veil{transition:none}}
+@media(orientation:portrait){.playing .game.frost-panorama>.panel,.playing .game.frost-panorama.animating>.panel,.playing .game.frost-panorama.victory>.panel{grid-template-rows:auto minmax(0,1fr);padding:0;gap:0}.playing .game.frost-panorama .hero{display:grid;grid-template-rows:auto auto auto;width:100%;padding:0;margin:0;min-height:0;overflow:visible}.playing .game.frost-panorama .hero .scenery{display:block;width:100%;max-width:none;height:auto;aspect-ratio:256/140;object-fit:contain;margin:0;border-radius:0;image-rendering:auto}.playing .game.frost-panorama{padding-left:0;padding-right:0;width:100%;max-width:none}.playing .game.frost-panorama>.panel{border-left:0;border-right:0;border-radius:0}}

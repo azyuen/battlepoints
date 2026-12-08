@@ -37,7 +37,7 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
  function finish(){if(live){stop();done?.();}}
  function draw(t){
   const u=success?Math.min(1,t/duration):0,hit=success?ease((u-.48)/.33):0;
-  const advance=success&&step<7?ease((u-.84)/.16):0;
+  const advance=0; // Next camera position is revealed only after the full-screen fade.
   const f=crop(im.naturalWidth,im.naturalHeight,scenes[id].floor,step+advance);
   c.setTransform(3,0,0,3,0,0);c.clearRect(0,0,256,140);c.imageSmoothingEnabled=true;c.drawImage(im,f.sx,f.sy,f.sw,f.sh,0,0,256,140);
   const floor=f.floorY,show=advance<.5,alpha=1-ease((u-.72)/.17);
