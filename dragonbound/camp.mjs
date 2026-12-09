@@ -1,7 +1,7 @@
 import {dungeons} from './dungeons.mjs';
 import {campPortrait,dragonIcon,texturesReady,lootPortrait,eggPortrait} from './effects.mjs';
 import {names,species,loadout,stageOf,stages,thresholds,tier,balance,power,damage,locked} from './rpg.mjs';
-import {combatStats,enemyProfile} from './encounter-stats.mjs?v=balance15';
+import {combatStats,enemyProfile} from './encounter-stats.mjs?v=rpgscale16';
 import {tiers} from './catalogue.mjs';
 export const face=name=>'<canvas class="portrait" data-face="'+name+'" aria-label="'+name+' dragon"></canvas>';
 export function paint(s){
