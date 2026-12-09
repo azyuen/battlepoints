@@ -106,7 +106,7 @@ function realmPage(){
  document.querySelectorAll('[data-preview]').forEach(canvas=>{const scene=scenes[canvas.dataset.dungeon];if(!scene)return;const im=new Image();im.onload=()=>{if(!canvas.isConnected)return;canvas.width=512;canvas.height=280;const c=canvas.getContext('2d');c.drawImage(im,0,0,im.naturalWidth,im.naturalHeight,0,0,512,280)};im.src=new URL('./assets/'+scene.file,import.meta.url).href;});
 }
 function stormBattlePage(){
- app.innerHTML='<div class="game frost-panorama">'+button('← Stormreach','storm-back','link')+'<iframe title="Stormreach Skywalk combat preview" src="../phaser-demo/walking.html?game=1&stormreach=1&v=skywalk1" style="display:block;width:100%;height:calc(100dvh - 112px);border:0" allow="fullscreen"></iframe></div>';
+ app.innerHTML='<div class="game frost-panorama">'+button('← Stormreach','storm-back','link')+'<iframe title="Stormreach Skywalk combat preview" src="../phaser-demo/walking.html?game=1&stormreach=1&v=observatory2" style="display:block;width:100%;height:calc(100dvh - 112px);border:0" allow="fullscreen"></iframe></div>';
 }
 window.stormreachPreview={info(){return page==='storm-bp'?{bp:state.bp,freeEntry:true,loadout:loadout(state)}:null},enter(){return page==='storm-bp'?state.bp:null},finish(){return {bp:state.bp,item:null,recovered:0}},returnToAtlas(){go('stormreach')}};
 let stormDungeon=0;
