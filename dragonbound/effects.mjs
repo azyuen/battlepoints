@@ -477,7 +477,7 @@ export function walkingAction(c,loadout,t,atlas,state){
  c.save();const floor=state.floorY??277;c.translate(x,floor-jump);c.scale(face*1.35,1.35);
  const dx=grounded?(n>=4?216-sz/2:104+sz/2)-65:85,dy=grounded?-sz/2:-79-n*5;
  const dragonCast=attack==='dragon',charge=dragonCast?ease(span(attackTime,0,.42))*(1-ease(span(attackTime,.65,1.1))):0;
- const dragonAlpha=dragonCast&&state.dragonBlocked<(state.dragonBlockLimit??Infinity)?ease(span(attackTime,0,.18))*(1-ease(span(attackTime,1.12,1.4))):0;
+ const dragonAlpha=state.dragonLife>0?Math.min(1,state.dragonLife/.25)*(dragonCast?ease(span(attackTime,0,.18)):1):0;
  const dragonX=state.dragonScreen!=null?(state.dragonScreen-x)*face/1.35:52+sz*.18,dragonY=(grounded?-sz*.39:-65)+jump/1.35-(state.dragonFloorOffset||0)/1.35,dragonFacing=(state.dragonFace||face)*face;
  
  c.save();c.translate(0,0);
@@ -492,11 +492,11 @@ export function walkingAction(c,loadout,t,atlas,state){
  drawBook(c,t,charge);
  }else{tip=wizard(c,0,0,t,0,moving);}
  if(dragonAlpha>0){c.save();c.globalAlpha*=dragonAlpha;c.translate(dragonX,dragonY);c.scale(.78*dragonFacing,.78);ally(c,0,0,t,charge);c.restore();}
- if(attack==='staff'&&state.magicMode!=='tracking'&&phase>.12){const speed=state.magicMode==='burst'?1050:440,dist=Math.min(state.attackRange||300,(phase-.12)*speed)/1.35,tail=Math.max(0,dist-(state.magicMode==='burst'?100:18));const col=staffProfile().color;glow(c,tip.x+dist,tip.y,13,col,.8);staffBeam(c,tip.x+tail,tip.y,tip.x+dist,tip.y,phase,1,Math.max(0,1-Math.max(0,phase-.12-(state.attackRange||300)/speed)/.12),staffProfile(),reduced);}else if(attack==='staff'&&phase>.12&&phase<.46){
+ if(attack==='staff'&&state.magicMode==='tracking'&&phase>.12&&phase<.46){
  const p=ease(span(phase,.12,.24)),a=1-ease(span(phase,.27,.46)),end=(state.targetDistance??(state.attackRange??300))/1.35;
  staffBeam(c,tip.x,tip.y,end,state.targetDistance!=null?((state.targetY??floor-50)-floor+jump)/1.35:tip.y,phase,p,a,staffProfile(),reduced);
  }
- if(dragonCast){
+ if(dragonCast&&state.dragonLife>0){
  const profile=staffProfile(),b=bookProfile(),col=profile.color,power=profile.power,[ox,oy]=dragonMouthOffset(sz),mx=dragonX+ox*.78*dragonFacing,my=dragonY+oy*.78;
  const a=charge*(1-ease(span(attackTime,.43,.55))),m=reduced?0:attackTime*3;
  if(attackTime<.55){
