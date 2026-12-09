@@ -92,7 +92,7 @@ function battlePointPage(){
 }
 window.frostveilEncounter={
  info(){return page==='bp'?{bp:state.bp,freeEntry:developerMode&&devAllowed(),loadout:loadout(state)}:null;},
- enter(){const fee=developerMode&&devAllowed()?0:100;if(page!=='bp'||encounterTicket||run()||state.bp<fee||!storageOK)return null;state.bp-=fee;save();encounterTicket={fee};return state.bp;},
+ enter(){const fee=developerMode&&devAllowed()?0:100;if(page!=='bp'||encounterTicket||run()||state.bp<fee||!storageOK)return null;if(fee){state.bp-=fee;save();if(!storageOK){state.bp+=fee;return null;}}encounterTicket={fee};return state.bp;},
  returnToAtlas(){if(page==='bp'&&!encounterTicket)go('atlas');},
  finish(success,cleared=0){if(page!=='bp'||!encounterTicket)return null;const recovered=!success&&encounterTicket.fee?10*Math.max(0,Math.min(3,Math.floor(Number(cleared)||0))):0;encounterTicket=null;state.bp+=recovered;const item=success?awardLoot(state,state.history.length+1,Math.random,true):null;save();return {bp:state.bp,item,recovered};}
 };
@@ -283,4 +283,4 @@ document.addEventListener('click',e=>{
 });
 app.innerHTML='<p class="panel pad" role="status">Preparing your adventurer…</p>';
 const preloadArt=path=>new Promise(resolve=>{const im=new Image();im.onload=im.onerror=resolve;im.src=new URL(path,import.meta.url).href});
-Promise.all([texturesReady,tideArtReady,foundryArtReady,backdropsReady,machineryReady,towerEnemiesReady,preloadArt('./assets/realm-atlas.webp'),preloadArt('./assets/reward-atlas.webp')]).then(()=>render());
+Promise.all([texturesReady,tideArtReady,foundryArtReady,backdropsReady,machineryReady,towerEnemiesReady,preloadArt('./assets/realm-atlas.webp'),preloadArt('./assets/reward-atlas.webp')]).then(()=>{if(page!=='bp')render();});
