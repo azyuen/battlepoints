@@ -1,4 +1,5 @@
 // Fractions stay as integer pairs through generation, display and assessment.
+import {windPuzzle} from './windhaven.mjs';
 import {num,pick} from './content.mjs';
 export const frostDungeons={
  grotto:{title:'Prism Grotto',focus:'Read, compare and rebuild fractions',art:'prism',skills:[21,22,23,24,25,22,24],requires:[],realm:'frostveil'},
@@ -63,6 +64,7 @@ export function fractionMatches(expected,input){
 }
 const names={grotto:['The Prism Gate','Twin Ice Lenses','The Shard Cutter','The Mirror Fork','The Lantern Flock','The Echo Lens','The Split Crossing','The Faceted Lynx'],glacier:['The Cairn Stair','The Meltwater Channel','The Leaking Cistern','The Aurora Flock','The Joining of Streams','The Broken Floe','The Summit Marker','The Aurora Stag']};
 export function fractionPuzzle(id,seed,L=1){
+ if(id>=36)return windPuzzle(id,seed,L);
  const d=[4,6,8,10,12][Math.min(4,L-1+(seed%2))],n=1+(seed%(d-1)),k=2+Math.floor(seed/11)%Math.min(2+L,6);
  if(id>=29)return trailPuzzle(id,seed,L);
  const bar=(n,d)=>({kind:'fraction',n,d});

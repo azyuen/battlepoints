@@ -1,9 +1,12 @@
 import {encounters,engineStage} from '../dragonbound/frost-encounters.mjs';
 import {drawMechanism,segment,frostMechanismsReady} from '../dragonbound/frost-mechanisms.mjs';
+import {WINDHAVEN,windRooms} from '../dragonbound/windhaven.mjs';
+import {stormArtReady,stormEnemy,stormMechanism,stormAim} from '../dragonbound/stormreach-art.mjs';
 import {enemyKinds,groundShadow} from '../dragonbound/encounter-art.mjs';
 // Shared production and preview playback. Keep each finale on one camera crop.
 // source floor anchor is measured in the original 2172 x 724 image.
 export const scenes={
+ [WINDHAVEN]:{file:'stormreach-skywalk.webp',floor:414/512*724,steps:windRooms.map(r=>r.device)},
  'snowfall-village':{file:'snowfall-panorama.webp',floor:570,steps:encounters['snowfall-village'].map(room=>room.device)},
  'glacier-caverns':{file:'glacier-panorama.webp',floor:600,steps:encounters['glacier-caverns'].map(room=>room.device)},
  'frozen-clock-tower':{file:'tower-panorama.webp',floor:535,steps:encounters['frozen-clock-tower'].map(room=>room.device)},
@@ -28,10 +31,11 @@ export function loadPanorama(id){
 export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,valid=()=>true,review=false){
  const im=await loadPanorama(id);if(!im||!valid()||!canvas.isConnected)return null;
  const [effects,enemies]=await Promise.all([import('../dragonbound/effects.mjs'),import('../dragonbound/tower-enemies.mjs')]);
- await Promise.all([effects.texturesReady,enemies.towerEnemiesReady,frostMechanismsReady]);
+ const storm=id===WINDHAVEN;
+ await Promise.all([effects.texturesReady,enemies.towerEnemiesReady,frostMechanismsReady,...(storm?[stormArtReady]:[])]);
  if(!valid()||!canvas.isConnected)return null;
  const success=mode==='success',reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const key=review?'relay':step<0?'intro':scenes[id].steps[step];
+ const key=review?(storm?'wind-relay':'relay'):step<0?'intro':scenes[id].steps[step];
  const enemy=enemyKinds.has(key),stage=engineStage(key),portal=key==='portal';
  const plate=key==='treadle'||stage===0,lever=key==='transmission'||stage===1;
  const duration=reduced?900:portal?4400:stage===2?3800:plate||lever?2600:2900;
@@ -56,8 +60,8 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
     segment(spell,3,portal?4.65:5.65);
   if(enemy){
     c.save();c.globalAlpha=1-segment(spell,3.35,5.4);
-    groundShadow(c,183,floor);enemies.towerEnemy(c,key,spell>=3?'hit':'idle',183,floor,seconds);c.restore();
-  }else if(key!=='intro')drawMechanism(c,key,floor,power,seconds,id);
+    groundShadow(c,183,floor);if(storm)stormEnemy(c,key,spell>=4?'defeat':spell>=2.8?'hit':'idle',183,floor,seconds);else enemies.towerEnemy(c,key,spell>=3?'hit':'idle',183,floor,seconds);c.restore();
+  }else if(key!=='intro'){if(storm)stormMechanism(c,key,floor,power,seconds);else drawMechanism(c,key,floor,power,seconds,id);}
   const controlX=stage===0?125:stage===1?150:151;
   const walk=portal?segment(u,.65,.93):plate?segment(u,.06,.60):lever?segment(u,.06,.55):0;
   const endX=portal?183:plate?controlX:controlX-9;
@@ -65,7 +69,7 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
   const offset=startX-34+(endX-startX)*walk;
   const jump=plate?Math.sin(Math.PI*segment(u,.40,.60))*12+segment(u,.40,.60)*(18-power*4):stage===1?14*(1-walk):0;
   const targetX=enemy||portal?183:stage===2?207:152;
-  const targetY=enemy?floor-enemies.towerEnemyAim(key,183,floor,seconds).y:portal?48:stage===2?23:19;
+  const targetY=enemy?floor-(storm?stormAim(key):enemies.towerEnemyAim(key,183,floor,seconds).y):portal?48:stage===2?23:19;
   const alpha=portal?1-segment(u,.85,.98):1;
   party.setTransform(3,0,0,3,0,0);party.clearRect(0,0,256,140);
   party.save();party.translate(0,floor-114);party.scale(.4,.4);
@@ -74,7 +78,7 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
     dragonOpacity:portal?1-segment(u,.52,.64):1
   });
   party.restore();c.save();c.globalAlpha=alpha;c.drawImage(layer,0,0,256,140);c.restore();
-  if(!reduced){const outdoor=id==='snowfall-village';c.save();for(let i=0;i<(outdoor?24:9);i++){const speed=outdoor?3+i%4:0.8+i%3*.35;const y=((i*47.31+t/1000*speed)%150+150)%150-5;const x=((i*83.17+Math.sin(t/3800+i)*4+(outdoor?t/1000*1.2:0))%256+256)%256;c.globalAlpha=outdoor?.23+(i%3)*.09:.12+(i%3)*.045;c.fillStyle=outdoor?'#f5fbff':'#c6e9ff';c.beginPath();c.arc(x,y,outdoor?.35+(i%3)*.22:.3+(i%2)*.2,0,Math.PI*2);c.fill()}c.restore();}
+  if(!reduced&&!storm){const outdoor=id==='snowfall-village';c.save();for(let i=0;i<(outdoor?24:9);i++){const speed=outdoor?3+i%4:0.8+i%3*.35;const y=((i*47.31+t/1000*speed)%150+150)%150-5;const x=((i*83.17+Math.sin(t/3800+i)*4+(outdoor?t/1000*1.2:0))%256+256)%256;c.globalAlpha=outdoor?.23+(i%3)*.09:.12+(i%3)*.045;c.fillStyle=outdoor?'#f5fbff':'#c6e9ff';c.beginPath();c.arc(x,y,outdoor?.35+(i%3)*.22:.3+(i%2)*.2,0,Math.PI*2);c.fill()}c.restore();}
  }
  function frame(now){if(!live||!valid()||!canvas.isConnected){stop();return;}if(document.hidden)return;if(prev!==null)elapsed+=Math.max(0,now-prev);prev=now;try{draw(elapsed)}catch(error){console.error('Panorama frame failed',error);finish();return}if(success&&elapsed>=duration){finish();return;}if(!reduced||success)raf=requestAnimationFrame(frame);}
  function visibility(){cancelAnimationFrame(raf);prev=null;if(live&&!document.hidden)raf=requestAnimationFrame(frame);}

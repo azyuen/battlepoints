@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {WINDHAVEN,windRooms,windQuestion} from '../windhaven.mjs';
+import {fresh,newRun,validate,claim} from '../state.mjs';
+import {dungeons,expedition,unlocked} from '../dungeons.mjs';
+import {openSet,question,submit,advance,retry} from '../mastery.mjs';
+import {matches} from '../content.mjs';
+import {crop,scenes} from '../../dragonbound-3-preview/panorama.mjs';
+import {cuts} from '../stormreach-art.mjs';
+test('Windhaven uses actual BP panorama and eight native encounters',()=>{
+ assert.equal(scenes[WINDHAVEN].file,'stormreach-skywalk.webp');assert.equal(dungeons[WINDHAVEN].title,'Windhaven Village');
+ let prior=-1;for(let step=0;step<8;step++){const f=crop(1536,512,scenes[WINDHAVEN].floor,step);assert.ok(f.sx>prior);assert.ok(Math.abs(f.floorY-118)<.001);prior=f.sx}
+ for(const box of cuts.boss)assert.ok(box[0]+box[2]<=1024&&box[1]+box[3]<=1536);
+});
+test('seeded five-tier questions have valid fields and visual models',()=>{
+ for(let step=0;step<8;step++)for(let level=1;level<=5;level++)for(let seed=0;seed<100;seed++){
+  const q=windQuestion(step,seed,0,level);assert.deepEqual(q,windQuestion(step,seed,0,level));assert.ok(q.fields.length<=4);
+  for(const f of q.fields){assert.ok(matches(f,String(f.value))||matches(f,f.value));if(f.options)assert.ok(f.options.includes(f.value))}
+  for(const m of q.models){assert.ok(m.d>0&&m.n>=0&&m.n<=m.d);if(m.weights)assert.equal(m.weights.length,m.d)}
+  if(q.line)assert.ok(q.line.mark<=q.line.ticks);
+  if(step===0){const equal=q.models.find(m=>!m.weights);assert.equal(q.fields[0].value,equal.label)}
+  if(step===6&&level<3){const [a,b]=q.models;assert.equal(q.fields[0].value,a.n*b.d===b.n*a.d?'Yes':'No')}
+  if(step===7){const [a,b]=q.models;assert.equal(q.fields[1].value,2*a.n);assert.equal(b.d,2*a.d)}
+ }
+});
+test('native mastery, duplicate submission guard, adaptive tiers, persistence and reward',()=>{
+ const s=fresh();assert.ok(unlocked(s,WINDHAVEN));s.run=newRun(s,WINDHAVEN);
+ for(let step=0;step<8;step++){const r=s.run;r.step=step;delete r.set;r.cleared=false;r.draft={};const base=expedition(r)[step];const t=openSet(s,base);assert.equal(t.seeds.length,step<5?5:step<7?3:1);assert.equal(t.required,step<5?4:step<7?2:1);
+  for(let i=0;i<t.seeds.length;i++){const q=question(r,base);r.draft=Object.fromEntries(q.fields.map((f,i)=>[i,f.value]));assert.ok(submit(s,q));assert.equal(submit(s,q),false);assert.ok(advance(s,base))}
+  assert.ok(r.cleared);assert.equal(s.skills[windRooms[step].skill].difficulty,2);validate(JSON.parse(JSON.stringify(s)));
+ }
+ assert.ok(claim(s));assert.equal(s.history.at(-1).dungeon,WINDHAVEN);assert.ok(s.xp>0);validate(JSON.parse(JSON.stringify(s)));
+});
