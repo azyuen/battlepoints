@@ -483,9 +483,9 @@ export function walkingAction(c,loadout,t,atlas,state){
  c.save();c.translate(0,0);
  const phase=attack==='staff'?attackTime:0,tilt=attack==='staff'?(Math.PI/6)*ease(span(phase,0,.12))*(1-ease(span(phase,.27,.48))):0;
  let tip;
- atlas=walkingWizardAtlases[Math.floor(config.costume/5)]||atlas;
+ atlas=walkingWizardAtlases[Math.floor(config.costume/5)]?.naturalWidth?walkingWizardAtlases[Math.floor(config.costume/5)]:atlas;
  if(atlas?.naturalWidth){
- const row=config.costume%5,col=config.gender*3+(moving&&!reduced?[0,1,2,1][Math.floor((state.walkDistance||0)/14)%4]:1);
+ const row=config.costume%5,col=config.gender*3+(moving?[0,1,2,1][Math.floor((state.walkDistance||0)/14)%4]:1);
  const w=atlas.naturalWidth/6,h=atlas.naturalHeight/5;
  c.imageSmoothingEnabled=true;c.drawImage(atlas,col*w,row*h,w,h,-50,-100*226/256,100,100);
  c.save();c.translate(27,-32);c.rotate(tilt);c.scale(.98,.98);const p=drawWalkingStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0);c.restore();
