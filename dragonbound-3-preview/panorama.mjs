@@ -1,11 +1,12 @@
 import {encounters,engineStage} from '../dragonbound/frost-encounters.mjs';
 import {drawMechanism,segment,frostMechanismsReady} from '../dragonbound/frost-mechanisms.mjs';
-import {WINDHAVEN,SKYFORGE,isStormEducation,skyRooms,windRooms} from '../dragonbound/windhaven.mjs';
+import {WINDHAVEN,SKYFORGE,CLOUDSPIRE,cloudRooms,isStormEducation,skyRooms,windRooms} from '../dragonbound/windhaven.mjs';
 import {stormArtReady,stormEnemy,stormMechanism,stormAim} from '../dragonbound/stormreach-art.mjs';
 import {enemyKinds,groundShadow} from '../dragonbound/encounter-art.mjs';
 // Shared production and preview playback. Keep each finale on one camera crop.
 // source floor anchor is measured in the original 2172 x 724 image.
 export const scenes={
+ [CLOUDSPIRE]:{file:'stormreach-tower.webp',floor:690,steps:cloudRooms.map(r=>r.device)},
  [SKYFORGE]:{file:'stormreach-observatory.webp',floor:630,steps:skyRooms.map(r=>r.device)},
  [WINDHAVEN]:{file:'stormreach-skywalk.webp',floor:431/512*724,steps:windRooms.map(r=>r.device)},
  'snowfall-village':{file:'snowfall-panorama.webp',floor:570,steps:encounters['snowfall-village'].map(room=>room.device)},

@@ -3,9 +3,9 @@ import {reasoning} from './reasoning.mjs';
 import {adaptive,challenge} from './adaptive.mjs';
 import {boss} from './bosses.mjs';
 import {frostRooms,frostDungeons} from './fractions.mjs';
-import {WINDHAVEN,SKYFORGE,isStormEducation,skyDungeon,windDungeon,windExpedition} from './windhaven.mjs';
+import {WINDHAVEN,SKYFORGE,CLOUDSPIRE,cloudDungeon,isStormEducation,skyDungeon,windDungeon,windExpedition} from './windhaven.mjs';
 export const dungeons={
- [WINDHAVEN]:windDungeon,[SKYFORGE]:skyDungeon,
+ [WINDHAVEN]:windDungeon,[SKYFORGE]:skyDungeon,[CLOUDSPIRE]:cloudDungeon,
  ...frostDungeons,
  ...Object.fromEntries(frostKeys.map((k,i)=>[k,{title:['Snowfall Village','Glacier Caverns','Frozen Clock Tower','Winter Citadel'][i],focus:['Reading clocks','Elapsed time','Clockwork schedules','Calendars & complex planning'][i],skills:Array.from({length:7},(_,j)=>skillIds[frostRoom(k,j)[1]][0]),art:'gate',requires:i?[frostKeys[i-1]]:[]}])) ,
  tower:{title:'Frozen Clock Tower',focus:'Time fundamentals',skills:[0,16,2,3,4,19,1],art:'gate',requires:[]},

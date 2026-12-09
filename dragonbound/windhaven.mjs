@@ -18,6 +18,7 @@ const bar=(d,n=0,label='',weights)=>({kind:'bar',d,n,label,weights});
 const dots=(d,n,label)=>({kind:'dots',d,n,label});
 function random(seed,salt,max){let x=(seed+Math.imul(salt+1,0x9e3779b9))>>>0;x=Math.imul(x^(x>>>16),0x45d9f3b);return ((x^(x>>>16))>>>0)%max}
 export function windPuzzle(skill,seed,L=1,index=0){
+ if(skill>=52)return cloudPuzzle(skill,seed,L);
  if(skill>=44)return skyPuzzle(skill,seed,L);
  L=Math.max(1,Math.min(5,L));const roll=(s,m)=>random(seed,s,m);
  const d=2+(L-1)*2+roll(0,5),n=1+roll(1,d-1),k=2+roll(2,L+2),m=1+roll(3,d-1);
@@ -75,7 +76,7 @@ export const windDungeon={title:'Windhaven Village',focus:'Understanding fractio
 export function windExpedition(r){return stormRooms(r.dungeon).map((room,i)=>windQuestion(i,((r.seed||0)+7919*i)>>>0,0,r.adaptiveLevels?.[room.skill]||1,r.dungeon))}
 
 export const SKYFORGE='skyforge';
-export const isStormEducation=k=>k===WINDHAVEN||k===SKYFORGE;
+export const isStormEducation=k=>k===WINDHAVEN||k===SKYFORGE||k===CLOUDSPIRE;
 export const skySkills=['Equivalent fraction scaling','Fraction reduction','Common denominator comparison','Fraction ordering','Like-denominator addition','Unlike-denominator addition','Fraction subtraction','Mixed fraction operations'];
 export const skyRooms=[
  ['The calibration receiver','wind-crystal','Calibrate the crystal receiver to match the original charge.','The crystal transfers its charge to the receiver.','Calibrate','F'],
@@ -87,7 +88,7 @@ export const skyRooms=[
  ['The discharge valve','sky-chain','Calculate the remaining charge to engage the receiver, turbine and crystal in sequence.','The receiver starts the turbine, which powers the crystal.','Activate machine','I'],
  ['The observatory exit engine','sky-portal','Balance the exit engine’s three readings to power its receiver, turbine and portal.','The engine starts, the portal opens and the passage is restored.','Unlock exit','A']
 ].map(([name,device,discovery,clue,action,type],i)=>({name,device,discovery,clue,action,type,skill:44+i}));
-export const stormRooms=k=>k===SKYFORGE?skyRooms:windRooms;
+export const stormRooms=k=>k===CLOUDSPIRE?cloudRooms:k===SKYFORGE?skyRooms:windRooms;
 const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
 export function skyPuzzle(skill,seed,L=1){
  L=Math.max(1,Math.min(5,L));const roll=(s,m)=>random(seed,s,m),d=3+L+roll(0,4),n=1+roll(1,d-2),k=2+roll(2,L+2),b=d+1+roll(3,L+1),m=1+roll(4,b-1),g=gcd(n,d);
@@ -106,3 +107,31 @@ export function skyPuzzle(skill,seed,L=1){
  }
 }
 export const skyDungeon={title:'Skyforge',focus:'Equivalent fractions & arithmetic',skills:skyRooms.slice(0,7).map(r=>r.skill),art:'wind',requires:[],realm:'stormreach'};
+
+export const CLOUDSPIRE='cloudspire-observatory';
+export const cloudSkills=['Decimal place value','Fraction to decimal','Decimal comparison','Decimal addition and subtraction','Percentage meaning','Fraction decimal percentage conversion','Percentage of quantities','Mixed decimal and percentage reasoning'];
+export const cloudRooms=[
+ ['The decimal calibration crystal','wind-crystal','Calibrate the crystal using its decimal place values.','The crystal powers the receiver.','Calibrate','F'],
+ ['The rogue rotor','cog','Decode the fractional charge as a decimal.','The rotor shuts down.','Cast spell','F'],
+ ['The wind comparator','wind-regulator','Compare decimal readings to start the turbine.','The mounted turbine starts.','Start turbine','I'],
+ ['The cloud wraith','wraith','Calculate the remaining decimal charge.','The wraith disperses.','Cast spell','I'],
+ ['The percentage receiver','wind-relay','Read the percentage of the charged cells.','The receivers synchronise.','Synchronise','I'],
+ ['The tower griffin','sentinel','Convert the shield reading between fractions, decimals and percentages.','The griffin yields.','Cast spell','I'],
+ ['The three-stage wind engine','sky-chain','Calculate the percentage of the available crystals needed by the engine.','The receiver starts the turbine and charges the crystal.','Start engine','I'],
+ ['The Cloudspire exit','sky-portal','Complete the engine’s decimal and percentage calibrations to unlock the exit.','The machinery powers the glowing portal.','Unlock exit','A']
+].map(([name,device,discovery,clue,action,type],i)=>({name,device,discovery,clue,action,type,skill:52+i}));
+export const cloudDungeon={title:'Cloudspire Observatory',focus:'Decimals & percentages',skills:cloudRooms.slice(0,7).map(r=>r.skill),art:'wind',requires:[],realm:'stormreach'};
+export function cloudPuzzle(skill,seed,L=1){
+ L=Math.max(1,Math.min(5,L));const roll=(s,m)=>random(seed,s,m),scale=L<3?10:L<5?100:1000,a=1+roll(0,scale-1),b=1+roll(1,scale-1),d=[2,4,5,10,20,25,50,100][roll(2,Math.min(8,L+3))],n=1+roll(3,d-1),p=n*100/d,qty=d*(2+roll(4,5*L)),dec=x=>String(x/scale);
+ const q=(story,fields,guide,models=[])=>({story,fields,guide,hint:guide,models,skill:[skill],difficulty:L});
+ switch(skill){
+ case 52:return q('The crystal reads '+dec(a)+'. What digit is in the '+(scale===10?'tenths':scale===100?'hundredths':'thousandths')+' place?',[num('Digit',a%10)],'Count decimal places from the decimal point.');
+ case 53:return q('Convert '+n+'/'+d+' to a decimal.',[num('Decimal',n/d)],'Divide numerator by denominator.');
+ case 54:return q('Which reading is greater: A = '+dec(a)+' or B = '+String(b/(L===1?scale:scale*10))+'?',[pick('Greater reading',['A','B','Equal'],a*(L===1?1:10)===b?'Equal':a*(L===1?1:10)>b?'A':'B')],'Align decimal points and compare place values.');
+ case 55:return q('A reservoir has '+dec(Math.max(a,b))+' units. It releases '+dec(Math.min(a,b))+'. How much remains?',[num('Remaining',Math.abs(a-b)/scale)],'Align decimal points before subtracting.');
+ case 56:return q(n+' of '+d+' equal cells are charged. What percentage is charged?',[num('Percentage',p)],'Percent means out of 100.',L<3?[bar(d,n,'Charge cells')]:[]);
+ case 57:return q('Convert '+n+'/'+d+' into a decimal and a percentage.',[num('Decimal',n/d),num('Percentage',p)],'Divide to get the decimal, then multiply by 100.');
+ case 58:return q('The engine needs '+p+'% of '+qty+' crystals. How many crystals does it need?',[num('Crystals',qty*n/d)],'Multiply the total by the percentage divided by 100.');
+ default:return q('Set the exit engine: convert '+n+'/'+d+' to a decimal and percentage, find '+p+'% of '+qty+' crystals, then combine '+dec(a)+' and '+dec(b)+' units.',[num('Decimal',n/d),num('Percentage',p),num('Crystals',qty*n/d),num('Combined units',(a+b)/scale)],'Convert the fraction, scale the quantity, then align decimal places to add.');
+ }
+}
