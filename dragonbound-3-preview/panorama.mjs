@@ -60,12 +60,12 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
     segment(spell,3,portal?4.65:5.65);
   if(enemy){
     c.save();c.globalAlpha=1-segment(spell,3.35,5.4);
-    groundShadow(c,183,floor);if(storm)stormEnemy(c,key,spell>=4?'defeat':spell>=2.8?'hit':'idle',183,floor,seconds);else enemies.towerEnemy(c,key,spell>=3?'hit':'idle',183,floor,seconds);c.restore();
+    groundShadow(c,183,floor+(storm&&key==='sentinel'?4:0));if(storm)stormEnemy(c,key,spell>=4?'defeat':spell>=2.8?'hit':'idle',183,floor,seconds);else enemies.towerEnemy(c,key,spell>=3?'hit':'idle',183,floor,seconds);c.restore();
   }else if(key!=='intro'){if(storm)stormMechanism(c,key,floor,power,seconds);else drawMechanism(c,key,floor,power,seconds,id);}
   const controlX=stage===0?125:stage===1?150:151;
   const walk=portal?Math.max(0,Math.min(1,(u-.43)/.53)):plate?segment(u,.06,.60):lever?segment(u,.06,.55):0;
   const endX=portal?(storm?205:183):plate?controlX:controlX-9;
-  const shift=stage<0?12:0;
+  const shift=stage<0?22:0;
   const startX=stage===1?125:stage===2?141:34+shift;
   const offset=startX-34-shift+(endX-startX)*walk;
   const jump=plate?Math.sin(Math.PI*segment(u,.40,.60))*12+segment(u,.40,.60)*(18-power*4):stage===1?14*(1-walk):0;
