@@ -478,16 +478,16 @@ export function walkingAction(c,loadout,t,atlas,state){
  const dx=grounded?(n>=4?216-sz/2:104+sz/2)-65:85,dy=grounded?-sz/2:-79-n*5;
  const dragonCast=attack==='dragon',charge=dragonCast?ease(span(attackTime,0,.42))*(1-ease(span(attackTime,.65,1.1))):0;
  const dragonAlpha=state.dragonLife>0?Math.min(1,state.dragonLife/.25)*(dragonCast?ease(span(attackTime,0,.18)):1):0;
- const dragonX=state.dragonScreen!=null?(state.dragonScreen-x)*face/1.35:52+sz*.18,dragonY=(grounded?-sz*.39:-65)+jump/1.35-(state.dragonFloorOffset||0)/1.35,dragonFacing=(state.dragonFace||face)*face;
+ const dragonX=state.dragonScreen!=null?(state.dragonScreen-x)*face/1.35:52+sz*.18,dragonY=(grounded?-sz*.39:-65)+(state.playerHeight??jump)/1.35-(state.dragonFloorOffset||0)/1.35,dragonFacing=(state.dragonFace||face)*face;
  
  c.save();c.translate(0,0);
- const phase=attack==='staff'||attack==='melee'?attackTime:0,tilt=attack==='melee'?(Math.PI*75/180)*ease(span(phase,.04,.22))*(1-ease(span(phase,.28,.55))):attack==='staff'?(Math.PI/6)*ease(span(phase,0,.12))*(1-ease(span(phase,.27,.48))):0;
+ const phase=attack==='staff'||attack==='melee'?attackTime:0,tilt=attack==='melee'?(Math.PI/4)*ease(span(phase,.04,.18))*(1-ease(span(phase,.28,.55))):attack==='staff'?(Math.PI/6)*ease(span(phase,0,.12))*(1-ease(span(phase,.27,.48))):0;
  let tip;
  atlas=walkingWizardAtlases[Math.floor(config.costume/5)]?.naturalWidth?walkingWizardAtlases[Math.floor(config.costume/5)]:atlas;
  if(atlas?.naturalWidth){
  const row=config.costume%5,col=config.gender*3+(jump>1?2:moving?[0,1,2,1][Math.floor((state.walkDistance||0)/23)%4]:1);
  const w=atlas.naturalWidth/6,h=atlas.naturalHeight/5;
- c.imageSmoothingEnabled=true;c.save();c.translate(27,-32);c.rotate(tilt);c.scale(.98,.98);const p=drawWalkingStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0);c.restore();c.drawImage(atlas,col*w,row*h,w,h,-50,-100*226/256,100,100);
+ c.imageSmoothingEnabled=true;c.save();c.translate(attack==='melee'?22:27,-32);c.rotate(tilt);c.scale(.98,.98);const p=drawWalkingStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0);c.restore();c.drawImage(atlas,col*w,row*h,w,h,-50,-100*226/256,100,100);
  tip={x:27+.98*(p.x*Math.cos(tilt)-p.y*Math.sin(tilt)),y:-32+.98*(p.x*Math.sin(tilt)+p.y*Math.cos(tilt))};
  drawBook(c,t,charge);
  }else{tip=wizard(c,0,0,t,0,moving);}
