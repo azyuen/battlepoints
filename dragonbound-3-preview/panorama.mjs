@@ -68,7 +68,7 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
   const startX=stage===1?125:stage===2?141:34;
   const offset=startX-34+(endX-startX)*walk;
   const jump=plate?Math.sin(Math.PI*segment(u,.40,.60))*12+segment(u,.40,.60)*(18-power*4):stage===1?14*(1-walk):0;
-  const targetX=enemy||portal?183:stage===2?207:152;
+  const targetX=storm&&key==='bell'?158:enemy||portal?183:stage===2?207:152;
   const targetY=enemy?floor-(storm?stormAim(key):enemies.towerEnemyAim(key,183,floor,seconds).y):portal?48:stage===2?23:19;
   const alpha=portal?1-segment(u,.85,.98):1;
   party.setTransform(3,0,0,3,0,0);party.clearRect(0,0,256,140);

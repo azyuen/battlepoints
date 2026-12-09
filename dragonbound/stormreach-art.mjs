@@ -37,4 +37,4 @@ export function stormEnemy(c,key,pose,x,y,t){
  const row={cog:0,wraith:1,sentinel:2}[key]??0,w=418,top=[.12,.12,.09][row],bottom=[.79,.87,col===0?.87:col===1?.90:.91][row];
  paint(c,enemy.im,[col*w,row*w+w*top,w,w*(bottom-top)],x,y-(row===2?0:12+Math.sin(t*2)*2),row===2?72:54);
 }
-export function stormAim(key){return key==='bell'?47:key==='sentinel'?27:31}
+export function stormAim(key){return key==='bell'?27:key==='sentinel'?27:31}

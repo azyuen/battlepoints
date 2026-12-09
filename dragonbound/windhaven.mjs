@@ -55,6 +55,7 @@ export function windPuzzle(skill,seed,L=1,index=0){
   return q(L<3?'Which is the larger share of identical shield plates?':L===3?'Which unit fraction is greater: A = 1/'+left+' or B = 1/'+right+'?':'Two equally large shields are each divided into equal sectors. Which single sector protects more of the shield: A = 1/'+left+' or B = 1/'+right+'?', [pick('Larger share',sides,flip?'B':'A')],'For the same whole, dividing into more equal parts makes each part smaller.',L<3?[bar(left,1,'A'),bar(right,1,'B')]:[],L<3?{}:{});
  }
  case 42:{
+  if(L<=2&&roll(7,3)===0){const a=d*k,b=d*(k+1),flip=roll(8,2),left=flip?b:a,right=flip?a:b;return q('Both receivers send '+n+'/'+d+' of their own collection. Which sends more crystals?', [pick('Larger delivery',sides,flip?'A':'B')],'A fraction describes a share of a particular whole; the larger collection sends more.',[dots(left,flip?n*(k+1):n*k,'A'),dots(right,flip?n*k:n*(k+1),'B')]);}
   if(L<=2){const equal=roll(6,2)===0;return q('Both receivers have the same total size. Do the blue shares represent the same fraction?',[pick('Same share?',['Yes','No'],equal?'Yes':'No')],'Each original part can be divided into two smaller equal parts; compare the selected areas.',[bar(d,n,'A'),bar(d*2,n*2+(equal?0:1),'B')]);}
   if(L===3)return q('Both receivers have the same total size. Receiver A is '+n+'/'+d+' full. How many of B’s '+d*k+' cells must glow to match it?', [num('Cells in B',n*k)],'Split every old cell into '+k+' equal new cells, including the selected ones.');
   const a=d*k,b=d*(k+1);

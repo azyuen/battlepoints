@@ -19,7 +19,7 @@ test('seeded five-tier questions have valid fields and visual models',()=>{
   for(const m of q.models){assert.ok(m.d>0&&m.n>=0&&m.n<=m.d);if(m.weights)assert.equal(m.weights.length,m.d)}
   if(q.line)assert.ok(q.line.mark<=q.line.ticks);
   if(step===0){const equal=q.models.find(m=>!m.weights);assert.equal(q.fields[0].value,equal.label)}
-  if(step===6&&level<3){const [a,b]=q.models;assert.equal(q.fields[0].value,a.n*b.d===b.n*a.d?'Yes':'No')}
+  if(step===6&&level<3){const [a,b]=q.models;if(a.kind==='bar')assert.equal(q.fields[0].value,a.n*b.d===b.n*a.d?'Yes':'No');else assert.equal(q.fields[0].value,a.n>b.n?'A':'B')}
   if(step===7){const [a,b]=q.models;assert.equal(q.fields[1].value,2*a.n);assert.equal(b.d,2*a.d)}
  }
 });
@@ -30,4 +30,13 @@ test('native mastery, duplicate submission guard, adaptive tiers, persistence an
   assert.ok(r.cleared);assert.equal(s.skills[windRooms[step].skill].difficulty,2);validate(JSON.parse(JSON.stringify(s)));
  }
  assert.ok(claim(s));assert.equal(s.history.at(-1).dungeon,WINDHAVEN);assert.ok(s.xp>0);validate(JSON.parse(JSON.stringify(s)));
+});
+
+test('failed foundational set retries and assisted answers do not raise mastery tier',()=>{
+ const s=fresh();s.run=newRun(s,WINDHAVEN);const r=s.run,base=expedition(r)[0],first=openSet(s,base);
+ for(let i=0;i<first.seeds.length;i++){const q=question(r,base);r.draft={0:q.fields[0].value==='A'?'B':'A'};assert.ok(submit(s,q));advance(s,base)}
+ assert.equal(r.cleared,false);assert.ok(retry(r));const second=openSet(s,base);
+ assert.notDeepEqual(first.seeds,second.seeds);
+ for(let i=0;i<second.seeds.length;i++){const q=question(r,base);r.set.hints=1;r.draft={0:q.fields[0].value};assert.ok(submit(s,q));advance(s,base)}
+ assert.ok(r.cleared);assert.equal(s.skills[36].difficulty,1);
 });
