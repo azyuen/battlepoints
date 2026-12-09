@@ -9,7 +9,7 @@ import {backdropsReady} from './hall-backdrops.mjs';
 import {machineryReady} from './machinery-art.mjs';
 import {towerEnemiesReady} from './tower-enemies.mjs';
 import {wizardReady,lootPortrait,texturesReady,eggPortrait} from './effects.mjs';
-import {nursery,camp,face,paint,picker,currentItem,previewItem,paintCandidate} from './camp.mjs?v=guardian12';
+import {nursery,camp,face,paint,picker,currentItem,previewItem,paintCandidate} from './camp.mjs?v=guardian13';
 import {awardLoot,stageOf,stages,thresholds,names,species,equip,hatch,locked} from './rpg.mjs';
 import {battleView} from './combat-view.mjs';
 import {enemies} from './combat.mjs';
@@ -87,7 +87,7 @@ let encounterTicket=null;
 function battlePointPage(){
  if(run()){go('realm');return;}
  encounterTicket=null;
- app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Frostveil','leave-bp','link')+'<span>Battle Point encounter</span></div><iframe title="Frostveil Battle Point encounter" src="../phaser-demo/walking.html?game=1&v=guardian12" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
+ app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Frostveil','leave-bp','link')+'<span>Battle Point encounter</span></div><iframe title="Frostveil Battle Point encounter" src="../phaser-demo/walking.html?game=1&v=guardian13" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
  const back=app.querySelector('[data-act=leave-bp]');back.onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm('Leave encounter? Your entry fee will not be refunded.'))return;encounterTicket=null;go('realm');};
 }
 window.frostveilEncounter={
