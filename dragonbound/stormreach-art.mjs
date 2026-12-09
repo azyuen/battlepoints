@@ -26,7 +26,9 @@ export function stormMechanism(c,key,y,power,seconds){
   frame(c,'portal',b>.82?2:b>.15?1:0,205,y,76);
  }else if(key==='wind-regulator'){
   frame(c,'lever',Math.round(a*2),151,y,38);
-  frame(c,'fan',b>.1?1+Math.floor(seconds*9)%2:0,204,y,49);
+  // Stationary brass housing, with the rotor axle centred in its opening.
+  paint(c,mech.im,[645,190,151,128],204,y,58);
+  frame(c,'fan',b>.1?1+Math.floor(seconds*9)%2:0,204,y-6,38);
  }else if(key==='wind-crystal'){
   frame(c,'crystal',a>.35?1:0,151,y,32);
   frame(c,'receiver',Math.round(b*2),205,y,42);
