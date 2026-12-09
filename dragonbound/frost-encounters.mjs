@@ -48,6 +48,7 @@ export const encounters = {
 export const engineStage = device => ['engine-plate','engine-lever','engine-core'].indexOf(device);
 
 export const dungeonIntroductions={
+ 'skyforge':'The observatory’s charge engines have stalled. Restore the machines, clear the sky guardians and power the exit portal.',
  'windhaven-village':'Windhaven’s skywalk has fallen silent. Restore the village wind mechanisms, defeat the creatures along the lane and unlock the sealed wind portal.',
  'snowfall-village':'Something’s awry in Frostveil. Strange creatures roam the streets! Clear the village and find the portal into the mountains.',
  'glacier-caverns':'The miners are trapped beneath the glacier. Defeat the creatures in the tunnels and restore the pump house to signal for help.',

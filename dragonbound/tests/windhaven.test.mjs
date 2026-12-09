@@ -42,3 +42,4 @@ test('failed foundational set retries and assisted answers do not raise mastery 
 });
 
 test('Windhaven finale is a portal and mechanism frames preserve scale and baseline',()=>{assert.equal(windRooms.at(-1).device,'wind-portal');assert.equal(scenes[WINDHAVEN].steps.at(-1),'wind-portal');for(const key of ['lever','fan','crystal','receiver','portal']){const frames=cuts[key].map((_,i)=>mechanismFrame(key,i,150,118,40));for(const f of frames){assert.equal(f.scale,frames[0].scale);assert.equal(f.anchorX,150);assert.equal(f.anchorY,frames[0].anchorY)}}});
+

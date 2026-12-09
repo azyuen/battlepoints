@@ -18,6 +18,7 @@ const bar=(d,n=0,label='',weights)=>({kind:'bar',d,n,label,weights});
 const dots=(d,n,label)=>({kind:'dots',d,n,label});
 function random(seed,salt,max){let x=(seed+Math.imul(salt+1,0x9e3779b9))>>>0;x=Math.imul(x^(x>>>16),0x45d9f3b);return ((x^(x>>>16))>>>0)%max}
 export function windPuzzle(skill,seed,L=1,index=0){
+ if(skill>=44)return skyPuzzle(skill,seed,L);
  L=Math.max(1,Math.min(5,L));const roll=(s,m)=>random(seed,s,m);
  const d=2+(L-1)*2+roll(0,5),n=1+roll(1,d-1),k=2+roll(2,L+2),m=1+roll(3,d-1);
  const q=(story,fields,guide,models=[],extra={})=>({story,fields,hint:guide,guide,models,...extra,skill:[skill],difficulty:L});
@@ -69,6 +70,39 @@ export function windPuzzle(skill,seed,L=1,index=0){
  }
  }
 }
-export function windQuestion(step,seed,index=0,L=1){const r=windRooms[step];return {...windPuzzle(r.skill,seed,L,index),...r,skill:[r.skill],scene:r.device,difficulty:L}}
+export function windQuestion(step,seed,index=0,L=1,key=WINDHAVEN){const r=stormRooms(key)[step];return {...windPuzzle(r.skill,seed,L,index),...r,skill:[r.skill],scene:r.device,difficulty:L}}
 export const windDungeon={title:'Windhaven Village',focus:'Understanding fractions',skills:windRooms.slice(0,7).map(r=>r.skill),art:'wind',requires:[],realm:'stormreach'};
-export function windExpedition(r){return windRooms.map((room,i)=>windQuestion(i,((r.seed||0)+7919*i)>>>0,0,r.adaptiveLevels?.[room.skill]||1))}
+export function windExpedition(r){return stormRooms(r.dungeon).map((room,i)=>windQuestion(i,((r.seed||0)+7919*i)>>>0,0,r.adaptiveLevels?.[room.skill]||1,r.dungeon))}
+
+export const SKYFORGE='skyforge';
+export const isStormEducation=k=>k===WINDHAVEN||k===SKYFORGE;
+export const skySkills=['Equivalent fraction scaling','Fraction reduction','Common denominator comparison','Fraction ordering','Like-denominator addition','Unlike-denominator addition','Fraction subtraction','Mixed fraction operations'];
+export const skyRooms=[
+ ['The calibration receiver','wind-crystal','Calibrate the crystal receiver to match the original charge.','The crystal transfers its charge to the receiver.','Calibrate','F'],
+ ['The rogue drone','cog','Reduce the drone’s shield reading to its simplest form.','The drone shuts down.','Cast the spell','F'],
+ ['The balancing turbine','wind-regulator','Compare the two charge readings to set the turbine regulator.','The regulator starts the mounted turbine.','Start turbine','I'],
+ ['The cloud wraith','wraith','Order the captured charges to break the wraith’s shield.','The wraith disperses.','Cast the spell','I'],
+ ['The charge accumulator','wind-relay','Combine the two charges in the accumulator.','The first receiver charges the second.','Combine charges','I'],
+ ['The observatory griffin','sentinel','Combine unlike shield fractions to break the defence.','The griffin yields.','Cast the spell','I'],
+ ['The discharge valve','sky-chain','Calculate the remaining charge to engage the receiver, turbine and crystal in sequence.','The receiver starts the turbine, which powers the crystal.','Activate machine','I'],
+ ['The observatory exit engine','sky-portal','Balance the exit engine’s three readings to power its receiver, turbine and portal.','The engine starts, the portal opens and the passage is restored.','Unlock exit','A']
+].map(([name,device,discovery,clue,action,type],i)=>({name,device,discovery,clue,action,type,skill:44+i}));
+export const stormRooms=k=>k===SKYFORGE?skyRooms:windRooms;
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+export function skyPuzzle(skill,seed,L=1){
+ L=Math.max(1,Math.min(5,L));const roll=(s,m)=>random(seed,s,m),d=3+L+roll(0,4),n=1+roll(1,d-2),k=2+roll(2,L+2),b=d+1+roll(3,L+1),m=1+roll(4,b-1),g=gcd(n,d);
+ const q=(story,fields,guide,models=[])=>({story,fields,guide,hint:guide,models,skill:[skill],difficulty:L});
+ const reduced=(label,a,b)=>[num(label+' numerator',a/gcd(a,b)),num(label+' denominator',b/gcd(a,b))];
+ const compare=(a,b,c,d)=>a*d===c*b?'Equal':a*d>c*b?'A':'B';
+ switch(skill){
+ case 44:return q('Match '+n+'/'+d+' using '+d*k+' equal chambers.',[num('Charged chambers',n*k)],'Multiply both numerator and denominator by the same factor.',L<3?[bar(d,n,'Original'),bar(d*k,0,'Receiver')]:[]);
+ case 45:return q('Reduce '+n*k+'/'+d*k+' to its simplest form.',reduced('Simplest fraction',n,d),'Divide both numbers by their greatest common factor.',L===1?[bar(d*k,n*k,'Shield')]:[]);
+ case 46:return q('Which charge is larger: A = '+n+'/'+d+' or B = '+m+'/'+b+'?',[pick('Larger charge',['A','B','Equal'],compare(n,d,m,b))],'Use equal denominators or compare cross products.',L<3?[bar(d,n,'A'),bar(b,m,'B')]:[]);
+ case 47:{const vals=[['A',n,d],['B',m,b],['C',1,d+b]].sort((a,b)=>a[1]*b[2]-b[1]*a[2]||a[0].localeCompare(b[0]));return q('Order from smallest to largest (if equal, use alphabetical order): A = '+n+'/'+d+', B = '+m+'/'+b+', C = 1/'+(d+b)+'.',[pick('Order',['A B C','A C B','B A C','B C A','C A B','C B A'],vals.map(v=>v[0]).join(' '))],'Compare using a common denominator.');}
+ case 48:return q('Combine '+n+'/'+d+' and '+m+'/'+d+' of the same charge capacity.',[frac('Total',n+m,d)],'Add numerators; keep the denominator.',L<3?[bar(d,n,'First charge'),bar(d,Math.min(m,d),'Second charge')]:[]);
+ case 49:return q('Combine '+n+'/'+d+' and '+m+'/'+b+'.',[frac('Total',n*b+m*d,d*b)],'Convert to a common denominator before adding.');
+ case 50:{const a=Math.max(n*b,m*d),c=Math.min(n*b,m*d);return q('A tank contains '+a+'/'+(d*b)+' of its capacity. Release '+c+'/'+(d*b)+'. What remains?',[frac('Remaining charge',a-c,d*b)],'Subtract numerators when denominators match.');}
+ default:return q('Set the engine: simplify '+n*k+'/'+d*k+', combine '+n+'/'+d+' and '+m+'/'+b+', then calculate the remaining charge after releasing '+n+'/'+d+' from one whole.',[...reduced('Calibration',n,d),frac('Combined charge',n*b+m*d,d*b),frac('Remaining charge',d-n,d)],'Simplify by common factors, add using a common denominator, then subtract from one whole.');
+ }
+}
+export const skyDungeon={title:'Skyforge',focus:'Equivalent fractions & arithmetic',skills:skyRooms.slice(0,7).map(r=>r.skill),art:'wind',requires:[],realm:'stormreach'};

@@ -18,10 +18,16 @@ function paint(c,im,box,x,y,width){if(!im?.naturalWidth)return;const [sx,sy,sw,s
 const anchors={lever:[[87,311],[188,311],[288,311]],fan:[[879,254],[1014,254],[1148,254]],crystal:[[1310,314],[1440,314]],receiver:[[365,477],[467,477],[570,477]],portal:[[735,478],[878,478],[1024,478]]};
 export function mechanismFrame(key,i,x,y,width){const box=cuts[key][i],scale=width/cuts[key][0][2],w=box[2]*scale,h=box[3]*scale;const [ax,ay]=anchors[key][i],base=anchors[key][0][1];const bottom=cuts[key][0][1]+cuts[key][0][3]-base;return {box,x:x-(ax-box[0])*scale,y:y-(ay-box[1]+bottom)*scale,w,h,scale,anchorX:x,anchorY:y-bottom*scale}}
 function frame(c,key,i,x,y,w){if(!mech.im?.naturalWidth)return;const f=mechanismFrame(key,i,x,y,w);c.drawImage(mech.im,...f.box,f.x,f.y,f.w,f.h)}
-export function stormMechanism(c,key,y,power,seconds){
+export function stormMechanism(c,key,y,power,seconds,portalOnly=false){
  const a=segment(power,0,.35),b=segment(power,.42,.95);
- if(key==='wind-portal'){
-  frame(c,'receiver',Math.round(a*2),151,y,38);
+ if(key==='sky-chain'||key==='sky-portal'){
+  const first=segment(power,0,.28),second=segment(power,.28,.58),third=segment(power,.60,1);
+  frame(c,'receiver',Math.round(first*2),132,y,30);
+  paint(c,mech.im,[645,190,151,128],166,y,37);frame(c,'fan',second>.1?1+Math.floor(seconds*9)%2:0,166,y-4,24);
+  if(key==='sky-portal'){stormMechanism(c,'wind-portal',y,third,seconds,true);}else frame(c,'crystal',third>.3?1:0,211,y,32);
+  if(power>0&&power<1){const x=power<.58?132+34*segment(power,.15,.58):166+39*segment(power,.58,1);c.save();c.fillStyle='#bafaff';c.shadowColor='#65ddff';c.shadowBlur=8;c.beginPath();c.arc(x,y-24,2.5,0,Math.PI*2);c.fill();c.restore()}return;
+ }else if(key==='wind-portal'){
+  if(!portalOnly)frame(c,'receiver',Math.round(a*2),151,y,38);
   const opening=segment(b,.15,.95);if(opening>0){c.save();c.globalAlpha=opening;const cx=205,cy=y-39;c.beginPath();c.ellipse(cx,cy,24,32,0,0,Math.PI*2);c.clip();const g=c.createRadialGradient(cx-4,cy-5,2,cx,cy,35);g.addColorStop(0,'#b7f9ff');g.addColorStop(.28,'#367da5');g.addColorStop(.65,'#26355e');g.addColorStop(1,'#10152e');c.fillStyle=g;c.fillRect(cx-26,cy-34,52,68);c.strokeStyle='#83dfff';c.lineWidth=1.2;for(let j=0;j<3;j++){c.globalAlpha=opening*.35;c.beginPath();for(let k=0;k<80;k++){const a=k/79*Math.PI*3.5+seconds*.8+j*2.1,r=2+k/79*28;const px=cx+Math.cos(a)*r*.75,py=cy+Math.sin(a)*r;if(k===0)c.moveTo(px,py);else c.lineTo(px,py)}c.stroke()}c.restore()}
   frame(c,'portal',b>.82?2:b>.15?1:0,205,y,76);
  }else if(key==='wind-regulator'){
@@ -40,7 +46,7 @@ export function stormMechanism(c,key,y,power,seconds){
   frame(c,'receiver',Math.round(b*2),205,y,42);
  }
  // A visible pulse travels between the painted input and output.
- const u=segment(power,.35,.72);if(u>0&&u<1){c.save();c.fillStyle='#bbf8ff';c.shadowColor='#69ddff';c.shadowBlur=5;for(let j=0;j<5;j++){const v=Math.max(0,u-j*.055);c.globalAlpha=1-j*.16;c.beginPath();c.arc(151+54*v,y-23-9*Math.sin(Math.PI*v),2.1-j*.25,0,Math.PI*2);c.fill()}c.restore()}
+ const u=portalOnly?0:segment(power,.35,.72);if(u>0&&u<1){c.save();c.fillStyle='#bbf8ff';c.shadowColor='#69ddff';c.shadowBlur=5;for(let j=0;j<5;j++){const v=Math.max(0,u-j*.055);c.globalAlpha=1-j*.16;c.beginPath();c.arc(151+54*v,y-23-9*Math.sin(Math.PI*v),2.1-j*.25,0,Math.PI*2);c.fill()}c.restore()}
 }
 export function stormEnemy(c,key,pose,x,y,t){
  const col=pose==='defeat'?2:pose==='hit'?1:0;
