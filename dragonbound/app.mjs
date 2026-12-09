@@ -87,14 +87,14 @@ let encounterTicket=null;
 function battlePointPage(){
  if(run()){go('realm');return;}
  encounterTicket=null;
- app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Frostveil','leave-bp','link')+'<span>Battle Point encounter</span></div><iframe title="Frostveil Battle Point encounter" src="../phaser-demo/walking.html?game=1&v=bpmessage7" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
+ app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Frostveil','leave-bp','link')+'<span>Battle Point encounter</span></div><iframe title="Frostveil Battle Point encounter" src="../phaser-demo/walking.html?game=1&v=defeat8" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
  const back=app.querySelector('[data-act=leave-bp]');back.onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm('Leave encounter? Your entry fee will not be refunded.'))return;encounterTicket=null;go('realm');};
 }
 window.frostveilEncounter={
  info(){return page==='bp'?{bp:state.bp,freeEntry:developerMode&&devAllowed(),loadout:loadout(state)}:null;},
- enter(){const fee=developerMode&&devAllowed()?0:100;if(page!=='bp'||encounterTicket||run()||state.bp<fee||!storageOK)return null;state.bp-=fee;save();encounterTicket={};return state.bp;},
+ enter(){const fee=developerMode&&devAllowed()?0:100;if(page!=='bp'||encounterTicket||run()||state.bp<fee||!storageOK)return null;state.bp-=fee;save();encounterTicket={fee};return state.bp;},
  returnToAtlas(){if(page==='bp'&&!encounterTicket)go('atlas');},
- finish(success){if(page!=='bp'||!encounterTicket)return null;encounterTicket=null;const item=success?awardLoot(state,state.history.length+1,Math.random,true):null;save();return {bp:state.bp,item};}
+ finish(success,cleared=0){if(page!=='bp'||!encounterTicket)return null;const recovered=!success&&encounterTicket.fee?10*Math.max(0,Math.min(3,Math.floor(Number(cleared)||0))):0;encounterTicket=null;state.bp+=recovered;const item=success?awardLoot(state,state.history.length+1,Math.random,true):null;save();return {bp:state.bp,item,recovered};}
 };
 function realmPage(){
  const r=run();
