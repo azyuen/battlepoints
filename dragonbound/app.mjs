@@ -87,7 +87,7 @@ let encounterTicket=null;
 function battlePointPage(){
  if(run()){go('realm');return;}
  encounterTicket=null;
- app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Frostveil','leave-bp','link')+'<span>Battle Point encounter</span></div><iframe title="Frostveil Battle Point encounter" src="../phaser-demo/walking.html?game=1&v=arena9" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
+ app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Frostveil','leave-bp','link')+'<span>Battle Point encounter</span></div><iframe title="Frostveil Battle Point encounter" src="../phaser-demo/walking.html?game=1&v=platform1" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
  const back=app.querySelector('[data-act=leave-bp]');back.onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm('Leave encounter? Your entry fee will not be refunded.'))return;encounterTicket=null;go('realm');};
 }
 window.frostveilEncounter={
