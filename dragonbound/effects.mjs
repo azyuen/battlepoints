@@ -404,6 +404,11 @@ export function campPortrait(canvas,loadout){
   c.save();c.translate(158-110*zoom,174-285*zoom);c.scale(zoom,zoom);
   staffScene(c,0,true,0,{environment:true,x:430,y:198});
   c.restore();
+  if(canvas.classList.contains('atlas-portrait')){
+   const pixels=c.getImageData(0,0,360,190).data;let l=360,r=0,t=190,b=0;
+   for(let y=0;y<190;y++)for(let x=0;x<360;x++)if(pixels[(y*360+x)*4+3]>32){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+   if(r>l&&b>t){const copy=document.createElement('canvas');copy.width=360;copy.height=190;copy.getContext('2d').drawImage(canvas,0,0);canvas.width=320;canvas.height=300;const w=r-l+1,h=b-t+1,k=Math.min(296/w,276/h);c.imageSmoothingEnabled=true;c.drawImage(copy,l,t,w,h,(320-w*k)/2,(300-h*k)/2,w*k,h*k);}
+  }
  }finally{Object.assign(config,previous)}
 }
 export function dragonIcon(canvas,element,growth,evolution=false){
