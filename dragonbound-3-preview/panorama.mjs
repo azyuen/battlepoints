@@ -6,7 +6,7 @@ import {enemyKinds,groundShadow} from '../dragonbound/encounter-art.mjs';
 // Shared production and preview playback. Keep each finale on one camera crop.
 // source floor anchor is measured in the original 2172 x 724 image.
 export const scenes={
- [WINDHAVEN]:{file:'stormreach-skywalk.webp',floor:414/512*724,steps:windRooms.map(r=>r.device)},
+ [WINDHAVEN]:{file:'stormreach-skywalk.webp',floor:431/512*724,steps:windRooms.map(r=>r.device)},
  'snowfall-village':{file:'snowfall-panorama.webp',floor:570,steps:encounters['snowfall-village'].map(room=>room.device)},
  'glacier-caverns':{file:'glacier-panorama.webp',floor:600,steps:encounters['glacier-caverns'].map(room=>room.device)},
  'frozen-clock-tower':{file:'tower-panorama.webp',floor:535,steps:encounters['frozen-clock-tower'].map(room=>room.device)},
@@ -36,7 +36,7 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
  if(!valid()||!canvas.isConnected)return null;
  const success=mode==='success',reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const key=review?(storm?'wind-relay':'relay'):step<0?'intro':scenes[id].steps[step];
- const enemy=enemyKinds.has(key),stage=engineStage(key),portal=key==='portal';
+ const enemy=enemyKinds.has(key),stage=engineStage(key),portal=key==='portal'||key==='wind-portal';
  const plate=key==='treadle'||stage===0,lever=key==='transmission'||stage===1;
  const duration=reduced?900:portal?4400:stage===2?3800:plate||lever?2600:2900;
  const camera=stage>=0?7:Math.max(0,step);
@@ -64,16 +64,16 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
   }else if(key!=='intro'){if(storm)stormMechanism(c,key,floor,power,seconds);else drawMechanism(c,key,floor,power,seconds,id);}
   const controlX=stage===0?125:stage===1?150:151;
   const walk=portal?segment(u,.65,.93):plate?segment(u,.06,.60):lever?segment(u,.06,.55):0;
-  const endX=portal?183:plate?controlX:controlX-9;
+  const endX=portal?(storm?205:183):plate?controlX:controlX-9;
   const startX=stage===1?125:stage===2?141:34;
   const offset=startX-34+(endX-startX)*walk;
   const jump=plate?Math.sin(Math.PI*segment(u,.40,.60))*12+segment(u,.40,.60)*(18-power*4):stage===1?14*(1-walk):0;
-  const targetX=storm&&key==='bell'?158:enemy||portal?183:stage===2?207:152;
-  const targetY=enemy?floor-(storm?stormAim(key):enemies.towerEnemyAim(key,183,floor,seconds).y):portal?48:stage===2?23:19;
+  const targetX=storm?(enemy?183:151):enemy||portal?183:stage===2?207:152;
+  const targetY=storm?(enemy?floor-stormAim(key):floor-23):enemy?floor-enemies.towerEnemyAim(key,183,floor,seconds).y:portal?48:stage===2?23:19;
   const alpha=portal?1-segment(u,.85,.98):1;
   party.setTransform(3,0,0,3,0,0);party.clearRect(0,0,256,140);
   party.save();party.translate(0,floor-114);party.scale(.4,.4);
-  effects.party(party,loadout,spell,{x:targetX/.4,y:(114-targetY)/.4,environment:!enemy},seconds,{
+  effects.party(party,loadout,spell,{x:targetX/.4,y:storm?(targetY-floor+114)/.4:(114-targetY)/.4,environment:!enemy},seconds,{
     offset:offset/.4,rise:jump/.4,walking:walk>0&&walk<1,walkTime:walk>0?offset/25:seconds,
     dragonOpacity:portal?1-segment(u,.52,.64):1
   });

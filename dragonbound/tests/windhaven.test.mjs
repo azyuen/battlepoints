@@ -6,7 +6,7 @@ import {dungeons,expedition,unlocked} from '../dungeons.mjs';
 import {openSet,question,submit,advance,retry} from '../mastery.mjs';
 import {matches} from '../content.mjs';
 import {crop,scenes} from '../../dragonbound-3-preview/panorama.mjs';
-import {cuts} from '../stormreach-art.mjs';
+import {cuts,mechanismFrame} from '../stormreach-art.mjs';
 test('Windhaven uses actual BP panorama and eight native encounters',()=>{
  assert.equal(scenes[WINDHAVEN].file,'stormreach-skywalk.webp');assert.equal(dungeons[WINDHAVEN].title,'Windhaven Village');
  let prior=-1;for(let step=0;step<8;step++){const f=crop(1536,512,scenes[WINDHAVEN].floor,step);assert.ok(f.sx>prior);assert.ok(Math.abs(f.floorY-118)<.001);prior=f.sx}
@@ -40,3 +40,5 @@ test('failed foundational set retries and assisted answers do not raise mastery 
  for(let i=0;i<second.seeds.length;i++){const q=question(r,base);r.set.hints=1;r.draft={0:q.fields[0].value};assert.ok(submit(s,q));advance(s,base)}
  assert.ok(r.cleared);assert.equal(s.skills[36].difficulty,1);
 });
+
+test('Windhaven finale is a portal and mechanism frames preserve scale and baseline',()=>{assert.equal(windRooms.at(-1).device,'wind-portal');assert.equal(scenes[WINDHAVEN].steps.at(-1),'wind-portal');for(const key of ['lever','fan','crystal','receiver','portal']){const frames=cuts[key].map((_,i)=>mechanismFrame(key,i,150,118,40));for(const f of frames){assert.equal(f.scale,frames[0].scale);assert.ok(Math.abs(f.y+f.h-118)<1e-9)}}});

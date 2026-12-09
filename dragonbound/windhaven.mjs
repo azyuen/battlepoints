@@ -9,7 +9,7 @@ export const windRooms=[
  ['The wind gauge','wind-gauge','The brass receiver has lost its position along the wind scale. Find the correct fraction of the scale.','The receiver sends a wind pulse.','Set the gauge','F'],
  ['The skywalk griffin','sentinel','An armoured griffin guards the wind tower. Compare the size of its shield sectors to break the defence.','The griffin yields and the path is clear.','Cast the spell','I'],
  ['The twin receivers','wind-relay','Two receivers must balance their charges. Check the size of each whole before sending the final signal.','The receivers flash in sequence.','Synchronise receivers','I'],
- ['The Tempest Guardian','bell','The guardian of the wind tower draws power from a segmented shield. Solve its four inscriptions to release the village.','The guardian falls, and Windhaven’s winds return.','Cast the final spell','A']
+ ['The sealed wind portal','wind-portal','A sealed portal blocks the end of the skywalk. Solve the four inscriptions on its crystal-powered unlocking device to open the passage.','The receiver sends its charge to the lock. The portal opens and Windhaven’s winds return.','Unlock the portal','A']
 ].map(([name,device,discovery,clue,action,type],i)=>({name,device,discovery,clue,action,type,skill:36+i}));
 const num=(label,value)=>({type:'number',label,value});
 const pick=(label,options,value)=>({type:'select',label,options,value});
@@ -63,9 +63,9 @@ export function windPuzzle(skill,seed,L=1,index=0){
  }
  default:{
   const a=d*k,b=d*(k+1);
-  return q('The guardian’s shield has four inscriptions. Read the blue shield share, match it on a shield with twice as many cells, identify the marked number-line position, then decide which collection sends more when both send '+n+'/'+d+'. A has '+a+' crystals; B has '+b+'.',
+  return q('The portal lock has four inscriptions. Read the blue chamber share, match it on a panel with twice as many cells, identify the marked number-line position, then decide which collection sends more when both send '+n+'/'+d+'. A has '+a+' crystals; B has '+b+'.',
    [frac('Blue share',n,d),num('Matching cells',2*n),frac('Marked position',m,d),pick('Larger crystal delivery',compare,'B')],
-   'Count equal cells, double both counts for an equivalent share, count gaps on the scale, and compare the two reference wholes.',[bar(d,n,'Shield'),bar(d*2,0,'Matching shield')],{line:{start:0,end:1,ticks:d,mark:m}});
+   'Count equal cells, double both counts for an equivalent share, count gaps on the scale, and compare the two reference wholes.',[bar(d,n,'Lock panel'),bar(d*2,0,'Matching panel')],{line:{start:0,end:1,ticks:d,mark:m}});
  }
  }
 }

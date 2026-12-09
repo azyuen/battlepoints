@@ -9,13 +9,19 @@ export const cuts={
  fan:[[812,188,136,127],[950,188,132,127],[1084,188,133,127]],
  crystal:[[1265,184,97,132],[1370,175,119,141]],
  receiver:[[313,341,105,139],[416,340,109,140],[524,337,114,143]],
+ portal:[[665,330,143,151],[808,330,139,151],[949,330,151,151]],
  boss:[[185,0,655,440],[185,448,660,448],[185,898,660,390]]
 };
 function paint(c,im,box,x,y,width){if(!im?.naturalWidth)return;const [sx,sy,sw,sh]=box,h=width*sh/sw;c.drawImage(im,sx,sy,sw,sh,x-width/2,y-h,width,h)}
-function frame(c,key,i,x,y,w){paint(c,mech.im,cuts[key][i],x,y,w)}
+// Preserve a common source-pixel scale and baseline across each animation.
+export function mechanismFrame(key,i,x,y,width){const box=cuts[key][i],scale=width/cuts[key][0][2],w=box[2]*scale,h=box[3]*scale;return {box,x:x-w/2,y:y-h,w,h,scale}}
+function frame(c,key,i,x,y,w){if(!mech.im?.naturalWidth)return;const f=mechanismFrame(key,i,x,y,w);c.drawImage(mech.im,...f.box,f.x,f.y,f.w,f.h)}
 export function stormMechanism(c,key,y,power,seconds){
  const a=segment(power,0,.35),b=segment(power,.42,.95);
- if(key==='wind-regulator'){
+ if(key==='wind-portal'){
+  frame(c,'receiver',Math.round(a*2),151,y,38);
+  frame(c,'portal',b>.82?2:b>.15?1:0,205,y,76);
+ }else if(key==='wind-regulator'){
   frame(c,'lever',Math.round(a*2),151,y,38);
   frame(c,'fan',b>.1?1+Math.floor(seconds*9)%2:0,204,y,49);
  }else if(key==='wind-crystal'){
