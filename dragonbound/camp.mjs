@@ -1,7 +1,7 @@
 import {dungeons} from './dungeons.mjs';
 import {campPortrait,dragonIcon,texturesReady,lootPortrait,eggPortrait} from './effects.mjs';
 import {names,species,loadout,stageOf,stages,thresholds,tier,balance,power,damage,locked} from './rpg.mjs';
-import {combatStats,enemyProfile} from './encounter-stats.mjs';
+import {combatStats,enemyProfile} from './encounter-stats.mjs?v=guardian11';
 import {tiers} from './catalogue.mjs';
 export const face=name=>'<canvas class="portrait" data-face="'+name+'" aria-label="'+name+' dragon"></canvas>';
 export function paint(s){
@@ -15,9 +15,9 @@ export function nursery(s,esc){
 const fmt=n=>Number(n.toFixed(2));
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):'None';
 const metrics=s=>{const v=combatStats(loadout(s));return [
-['HP',v.hp],['MP',v.mp],['Staff damage',v.staffDamage],['Staff range',v.range],['Staff MP cost',v.cost,true],['Dragon damage',v.dragonDamage],['Summon MP cost',v.summonCost,true],['Defence %',v.defense*100],['Movement speed',v.speed],['MP per second',v.regen],['Critical chance %',v.crit*100],['Rune bonus %',v.boost*100],['Armour penetration %',v.penetration*100],['Dragon blocks',v.blocks]];};
+['HP',v.hp],['MP',v.mp],['Staff damage',v.staffDamage],['Staff range',v.range],['Staff MP cost',v.cost,true],['Dragon damage',v.dragonDamage],['Summon MP cost',v.summonCost,true],['Defence %',v.defense*100],['Movement speed',v.speed],['MP per second',v.regen],['Critical chance %',v.crit*100],['Rune bonus %',v.boost*100],['Armour penetration %',v.penetration*100],['Melee damage',v.meleeDamage],['Melee knockback',v.knockback],['Strike recovery (s)',v.recovery,true],['Projectile speed',v.projectileSpeed],['Guardian HP',v.guardianHP],['Guardian duration (s)',v.guardianDuration]];};
 const abilities={fire:'Burn (3 seconds)',frost:'Freeze (1.5 seconds)',lightning:'Chain lightning (nearby target)',earth:'Stagger (interrupt)',water:'Soak (50% more lightning damage)',nature:'Restore 5 HP',light:'Radiance (50% bonus against wraiths)',void:'Corrupt (20% more damage taken)',time:'Slow (1 second)',arcane:'Restore 8 MP'};
-const affinities=s=>{const v=combatStats(loadout(s));return 'Staff: '+cap(v.staffElement)+' · Rune: '+cap(v.runeElement)+' · Dragon: '+cap(v.dragonElement)+' · Resistance: '+cap(v.resist)+'<br>Staff ability: '+(abilities[v.staffElement]||'None')+' · Dragon ability: '+(abilities[v.dragonElement]||'None')+' (25% activation chance)';};
+const affinities=s=>{const v=combatStats(loadout(s));return 'Magic attack: '+({projectile:'Projectile',heavy:'Heavy projectile',burst:'Burst beam',piercing:'Piercing beam',tracking:'Tracking beam'}[v.magicMode]||'Projectile')+'<br>Staff: '+cap(v.staffElement)+' · Rune: '+cap(v.runeElement)+' · Dragon: '+cap(v.dragonElement)+' · Resistance: '+cap(v.resist)+'<br>Staff ability: '+(abilities[v.staffElement]||'None')+' · Dragon ability: '+(abilities[v.dragonElement]||'None')+' (25% activation chance)';};
 const bestiary=()=>'<details class="panel pad"><summary>Frostveil enemy guide</summary>'+[['cog','Frost crawler'],['wraith','Ice wraith'],['sentinel','Frozen sentinel'],['bell','Bellkeeper']].map(([k,n])=>{const p=enemyProfile(k);return '<p><b>'+n+'</b><br>Weak: '+p.weak.map(cap).join(', ')+'<br>Resists: '+p.resist.map(cap).join(', ')+' · Armour '+fmt(p.armor*100)+'%'+(k==='bell'?'<br>Glacial barrage: jump or block. Frozen ground: jump before impact. Below 30% HP: faster attacks and a four-second shield.':'')+'</p>';}).join('')+'</details>';
 export function camp(s,dev){
  const r=s.rpg,busy=locked(s),xp=r.dragons[s.dragon]||0,stage=stageOf(xp),next=thresholds[stage+1],floor=thresholds[stage];
