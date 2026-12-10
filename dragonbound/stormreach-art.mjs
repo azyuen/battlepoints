@@ -1,6 +1,6 @@
 // Measured painted atlas rectangles: mechanisms 1536×512 (irregular rows),
 // enemies 1254×1254 (3×3), guardian 1024×1536 (three vertical poses).
-import {segment,gearbox,wire,lamp} from './frost-mechanisms.mjs';
+import {segment,gearbox,wire,lamp,reservoir} from './frost-mechanisms.mjs';
 const load=name=>{if(typeof Image==='undefined')return {im:null,ready:Promise.resolve(false)};const im=new Image();const ready=new Promise(resolve=>{im.onload=()=>resolve(true);im.onerror=()=>resolve(false);im.src=new URL('./assets/'+name+'.webp',import.meta.url).href});return {im,ready}};
 const mech=load('stormreach-mechanisms'),enemy=load('stormreach-enemies'),boss=load('stormreach-boss');
 export const stormArtReady=Promise.all([mech.ready,enemy.ready,boss.ready]);
@@ -20,7 +20,36 @@ export function mechanismFrame(key,i,x,y,width){const box=cuts[key][i],scale=wid
 function frame(c,key,i,x,y,w){if(!mech.im?.naturalWidth)return;const f=mechanismFrame(key,i,x,y,w);c.drawImage(mech.im,...f.box,f.x,f.y,f.w,f.h)}
 export function stormMechanism(c,key,y,power,seconds,portalOnly=false){
  const a=segment(power,0,.35),b=segment(power,.42,.95);
- if(key==='cloud-lift'||key==='cloud-engine'||key==='cloud-turbine'){
+ if(key==='dock-airlift'){
+ const drive=segment(power,.24,.56),rise=segment(power,.55,1);
+ wire(c,132,195,y-4,drive);
+ gearbox(c,132,y,segment(power,0,.32),drive,drive>0?seconds:0);
+ // Horizontal turbine viewed edge-on beneath the suspended cargo platform.
+ c.save();c.translate(195,y-7);c.scale(1,.32);
+ paint(c,mech.im,[380,184,132,136],0,0,58);
+ frame(c,'fan',drive>.1?1+Math.floor(seconds*12)%2:0,0,-3,44);c.restore();
+ if(drive>0){c.save();c.strokeStyle='#b7eaff';c.globalAlpha=.48*drive;c.lineWidth=1;for(let i=0;i<5;i++){const x=178+i*8,dy=(seconds*36+i*9)%24;c.beginPath();c.moveTo(x,y-15-dy);c.lineTo(x+2,y-23-dy);c.stroke()}c.restore()}
+ paint(c,mech.im,[1358,57,168,89],195,y-25-rise*37,55);return;
+ }else if(key==='dock-pump'){
+ const fill=segment(power,.25,.76),out=segment(power,.76,1);
+ wire(c,132,218,y-5,fill);
+ lamp(c,132,y,a);reservoir(c,175,y,fill);
+ frame(c,'crystal',out>.2?1:0,218,y,32);return;
+ }else if(key==='dock-crane'){
+ const drive=segment(power,.22,.65),lift=segment(power,.55,1);
+ wire(c,132,178,y-5,drive);frame(c,'receiver',Math.round(a*2),132,y,31);
+ gearbox(c,175,y,drive,lift,drive>0?seconds:0);
+ c.save();c.strokeStyle='#98794f';c.lineWidth=3;c.beginPath();c.moveTo(222,y);c.lineTo(222,y-76);c.lineTo(194,y-76);c.stroke();c.strokeStyle='#d4c29b';c.lineWidth=1.3;c.beginPath();c.moveTo(198,y-76);c.lineTo(198,y-23-lift*32);c.stroke();c.restore();
+ paint(c,mech.im,[1358,57,168,89],198,y-6-lift*32,32);return;
+ }else if(key==='dock-navigation'||key==='dock-launch'){
+ const drive=segment(power,.18,.42),fill=segment(power,.42,.70),out=segment(power,.70,1);
+ wire(c,124,231,y-4,segment(power,.12,.95));
+ lamp(c,124,y,segment(power,0,.18));
+ gearbox(c,155,y,drive,fill,drive>0?seconds:0);
+ reservoir(c,190,y,fill);
+ frame(c,'crystal',out>.25?1:0,230,y,30);
+ if(out>.1){c.save();c.globalAlpha=out*.65;c.strokeStyle='#c7f7ff';c.lineWidth=1.5;for(let i=0;i<3;i++){c.beginPath();c.arc(230,y-27,8+i*5+Math.sin(seconds*4)*2,0,Math.PI*2);c.stroke()}c.restore()}return;
+ }else if(key==='cloud-lift'||key==='cloud-engine'||key==='cloud-turbine'){
  const drive=segment(power,.25,.65),output=segment(power,.65,1);
  wire(c,132,218,y-5,segment(power,.12,.9));
  if(key==='cloud-turbine'){

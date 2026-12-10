@@ -52,7 +52,7 @@ export function gearbox(c,x,y,drive,latch,seconds) {
   c.fillStyle='#584a41'; c.fillRect(x-17,y-10,27,4);
   c.fillStyle='#dcc189'; c.fillRect(x-16+9*latch,y-9,15,2);
 }
-function reservoir(c,x,y,fill) {
+export function reservoir(c,x,y,fill) {
   frames(c,[19,20,21,22,23],x,y,51,fill);
   const cy=y-34;
   frames(c,[24,25,26,27,28],x,cy,32,fill);

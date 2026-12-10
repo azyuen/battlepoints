@@ -140,14 +140,14 @@ export function cloudPuzzle(skill,seed,L=1){
 export const STORMHEART='stormheart-citadel';
 export const heartSkills=['Improper fractions and mixed numbers','Fraction multiplication','Fraction division','Recovering the whole','Successive fractional changes','Percentage change','Ratio and proportional reasoning','Integrated cargo planning'];
 export const heartRooms=[
- ['The cargo lift','dock-lift','Convert the cargo manifest to a mixed number to raise the loading platform.','The lift raises its platform.','Raise lift','I'],
+ ['The cargo lift','dock-airlift','Convert the cargo manifest to a mixed number to raise the loading platform.','The engine starts the floor turbine, lifting the cargo platform on a cushion of air.','Raise lift','I'],
  ['The rogue dock drone','cog','Calculate a fraction of a fractional charge to disable the drone.','The drone falls silent.','Cast spell','I'],
  ['The ration distributor','wind-crystal','Divide the supply into fractional portions to calibrate the distributor.','The receiver accepts the charge.','Distribute supplies','I'],
  ['The cargo wraith','wraith','Recover the original cargo quantity from the fraction captured by the wraith.','The wraith releases the cargo.','Cast spell','I'],
- ['The linked cargo engine','dock-chain','Calculate successive fractional changes to start the cargo lift and turbine.','The receiver raises the lift and starts the turbine.','Start cargo engine','I'],
- ['The dock griffin','sentinel','Calculate the shield’s percentage change to defeat the guardian.','The griffin yields.','Cast spell','I'],
- ['The navigation engine','sky-chain','Balance the cargo and fuel ratio to activate the navigation machinery.','The receiver starts the turbine and charges the crystal.','Calibrate navigation','I'],
- ['The departure seal','sky-portal','Complete the cargo, fuel and navigation calculations to unlock the airship departure passage.','The engine powers the glowing departure portal.','Unlock departure','A']
+ ['The cargo pressure pump','dock-pump','Calculate successive fractional changes to fill the cargo pressure reservoir.','The lamp activates the pump, filling the reservoir and charging the crystal.','Start cargo engine','I'],
+ ['The loading crane','dock-crane','Calculate the crane’s percentage change in energy.','The gearbox winds the crane cable and raises the cargo.','Raise cargo','I'],
+ ['The navigation engine','dock-navigation','Balance the cargo and fuel ratio to activate the navigation machinery.','The lamp starts the gears, fills the reservoir and energises the navigation crystal.','Calibrate navigation','I'],
+ ['The departure engine','dock-launch','Complete the cargo, fuel and navigation calculations to power the airship departure engine.','The linked machinery charges the departure beacon.','Power departure','A']
 ].map(([name,device,discovery,clue,action,type],i)=>({name,device,discovery,clue,action,type,skill:60+i}));
 export const heartDungeon={title:'Stormheart Citadel',focus:'Advanced fraction reasoning',skills:heartRooms.slice(0,7).map(r=>r.skill),art:'wind',requires:[],realm:'stormreach'};
 export function heartPuzzle(skill,seed,L=1){
