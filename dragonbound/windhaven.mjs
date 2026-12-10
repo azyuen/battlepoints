@@ -112,14 +112,14 @@ export const skyDungeon={title:'Skyforge',focus:'Equivalent fractions & arithmet
 export const CLOUDSPIRE='cloudspire-observatory';
 export const cloudSkills=['Decimal place value','Fraction to decimal','Decimal comparison','Decimal addition and subtraction','Percentage meaning','Fraction decimal percentage conversion','Percentage of quantities','Mixed decimal and percentage reasoning'];
 export const cloudRooms=[
- ['The decimal calibration crystal','wind-crystal','Calibrate the crystal using its decimal place values.','The crystal powers the receiver.','Calibrate','F'],
+ ['The decimal calibration crystal','cloud-lift','Calibrate the crystal using its decimal place values.','The crystal charges the receiver and raises the platform.','Calibrate','F'],
  ['The rogue rotor','cog','Decode the fractional charge as a decimal.','The rotor shuts down.','Cast spell','F'],
- ['The wind comparator','wind-regulator','Compare decimal readings to start the turbine.','The mounted turbine starts.','Start turbine','I'],
+ ['The wind comparator','cloud-turbine','Compare decimal readings to start the turbine.','The mounted turbine drives the gears and charges the crystal.','Start turbine','I'],
  ['The cloud wraith','wraith','Calculate the remaining decimal charge.','The wraith disperses.','Cast spell','I'],
- ['The percentage receiver','wind-relay','Read the percentage of the charged cells.','The receivers synchronise.','Synchronise','I'],
- ['The tower griffin','sentinel','Convert the shield reading between fractions, decimals and percentages.','The griffin yields.','Cast spell','I'],
- ['The three-stage wind engine','sky-chain','Calculate the percentage of the available crystals needed by the engine.','The receiver starts the turbine and charges the crystal.','Start engine','I'],
- ['The Cloudspire exit','sky-portal','Complete the engine’s decimal and percentage calibrations to unlock the exit.','The machinery powers the glowing portal.','Unlock exit','A']
+ ['The percentage receiver','cloud-orbs','Read the percentage of the charged cells.','A glowing orb travels between the receivers.','Synchronise','I'],
+ ['The conversion lift','cloud-engine','Convert the lift calibration between fractions, decimals and percentages.','The gearbox raises the lift.','Cast spell','I'],
+ ['The three-stage wind engine','cloud-engine','Calculate the percentage of the available crystals needed by the engine.','The crystal drives the gearbox and raises the suspended platform.','Start engine','I'],
+ ['The Cloudspire exit','cloud-portal','Complete the engine’s decimal and percentage calibrations to unlock the exit.','The machinery powers the glowing portal.','Unlock exit','A']
 ].map(([name,device,discovery,clue,action,type],i)=>({name,device,discovery,clue,action,type,skill:52+i}));
 export const cloudDungeon={title:'Cloudspire Observatory',focus:'Decimals & percentages',skills:cloudRooms.slice(0,7).map(r=>r.skill),art:'wind',requires:[],realm:'stormreach'};
 export function cloudPuzzle(skill,seed,L=1){

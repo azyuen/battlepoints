@@ -20,7 +20,31 @@ export function mechanismFrame(key,i,x,y,width){const box=cuts[key][i],scale=wid
 function frame(c,key,i,x,y,w){if(!mech.im?.naturalWidth)return;const f=mechanismFrame(key,i,x,y,w);c.drawImage(mech.im,...f.box,f.x,f.y,f.w,f.h)}
 export function stormMechanism(c,key,y,power,seconds,portalOnly=false){
  const a=segment(power,0,.35),b=segment(power,.42,.95);
- if(key==='observatory-drive'){
+ if(key==='cloud-lift'||key==='cloud-engine'||key==='cloud-turbine'){
+ const drive=segment(power,.25,.65),output=segment(power,.65,1);
+ wire(c,132,218,y-5,segment(power,.12,.9));
+ if(key==='cloud-turbine'){
+  paint(c,mech.im,[645,190,151,128],132,y,48);
+  frame(c,'fan',a>.1?1+Math.floor(seconds*9)%2:0,132,y-3.1,31);
+  gearbox(c,177,y,drive,output,drive>0?seconds*.9:0);
+  frame(c,'crystal',output>.3?1:0,218,y,29);
+ }else{
+  frame(c,'crystal',a>.3?1:0,132,y,30);
+  if(key==='cloud-engine')gearbox(c,174,y,drive,output,drive>0?seconds*.9:0);
+  else frame(c,'receiver',Math.round(drive*2),174,y,29);
+  c.save();c.strokeStyle='#a88955';c.lineWidth=2;c.beginPath();c.moveTo(204,y);c.lineTo(204,y-65);c.moveTo(232,y);c.lineTo(232,y-65);c.stroke();c.restore();
+  paint(c,mech.im,[1190,48,154,112],218,y-4-output*36,38);
+ }return;
+ }else if(key==='cloud-orbs'){
+ const travel=segment(power,.25,.78),charge=segment(power,0,.25),receive=segment(power,.78,1);
+ frame(c,'receiver',Math.round(charge*2),145,y,42);
+ frame(c,'receiver',Math.round(receive*2),213,y,42);
+ if(travel>0&&travel<1){const x=157+(204-157)*travel,py=y-43-22*Math.sin(Math.PI*travel);c.save();c.fillStyle='#e5fbff';c.shadowColor='#69ddff';c.shadowBlur=10;c.beginPath();c.arc(x,py,3,0,Math.PI*2);c.fill();c.restore()}return;
+ }else if(key==='cloud-portal'){
+ frame(c,'receiver',Math.round(a*2),132,y,35);
+ wire(c,132,205,y-5,segment(power,.25,.65));
+ stormMechanism(c,'wind-portal',y,segment(power,.48,1),seconds,true);return;
+ }else if(key==='observatory-drive'){
   const drive=segment(power,.28,.72),output=segment(power,.72,1);
   wire(c,132,218,y-5,segment(power,.18,.9));
   frame(c,'receiver',Math.round(a*2),132,y,30);
