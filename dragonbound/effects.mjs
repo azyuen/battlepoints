@@ -481,8 +481,8 @@ export function walkingAction(c,loadout,t,atlas,state){
  const n=config.growth,sz=dragonSizes[n-1],grounded=dragonTextureReady();
  c.save();const floor=state.floorY??277;c.translate(x,floor-jump);c.scale(face*1.35,1.35);
  const dx=grounded?(n>=4?216-sz/2:104+sz/2)-65:85,dy=grounded?-sz/2:-79-n*5;
- const dragonCast=attack==='dragon',charge=dragonCast?ease(span(attackTime,0,.42))*(1-ease(span(attackTime,.65,1.1))):0;
- const dragonAlpha=state.dragonLife>0?Math.min(1,state.dragonLife/.25)*(dragonCast?ease(span(attackTime,0,.18)):1):0;
+ const da=state.dragonAction||(attack==='dragon'?state:null),sa=state.staffAction||(attack==='staff'?state:null),dragonCast=!!da,dragonTime=da?.attackTime||0,charge=dragonCast?ease(span(dragonTime,0,.42))*(1-ease(span(dragonTime,.65,1.1))):0;
+ const dragonAlpha=state.dragonLife>0?Math.min(1,state.dragonLife/.25)*(dragonCast?ease(span(dragonTime,0,.18)):1):0;
  const dragonX=state.dragonScreen!=null?(state.dragonScreen-x)*face/1.35:52+sz*.18,dragonY=(grounded?-sz*.39:-65)+(state.playerHeight??jump)/1.35-(state.dragonFloorOffset||0)/1.35,dragonFacing=(state.dragonFace||face)*face;
  
  c.save();c.translate(0,0);
@@ -497,25 +497,25 @@ export function walkingAction(c,loadout,t,atlas,state){
  drawBook(c,t,charge);
  }else{tip=wizard(c,0,0,t,0,moving);}
  if(dragonAlpha>0){c.save();c.globalAlpha*=dragonAlpha;c.translate(dragonX,dragonY);c.scale(.78*dragonFacing,.78);ally(c,0,0,t,charge);c.restore();}
- if(attack==='staff'&&state.magicMode==='tracking'&&phase>.12&&phase<.46){
- const p=ease(span(phase,.12,.24)),a=1-ease(span(phase,.27,.46)),end=(state.targetDistance??(state.attackRange??300))/1.35;
- staffBeam(c,tip.x,tip.y,end,state.targetDistance!=null?((state.targetY??floor-50)-floor+jump)/1.35:tip.y,phase,p,a,staffProfile(),reduced);
+ if(sa&&sa.magicMode==='tracking'&&sa.attackTime>.12&&sa.attackTime<.46){const phase=sa.attackTime;
+ const p=ease(span(phase,.12,.24)),a=1-ease(span(phase,.27,.46)),end=(sa.targetDistance??(sa.attackRange??300))/1.35;
+ staffBeam(c,tip.x,tip.y,end,sa.targetDistance!=null?((sa.targetY??floor-50)-floor+jump)/1.35:tip.y,phase,p,a,staffProfile(),reduced);
  }
  if(dragonCast&&state.dragonLife>0){
  const profile=staffProfile(),b=bookProfile(),col=profile.color,power=profile.power,[ox,oy]=dragonMouthOffset(sz),mx=dragonX+ox*.78*dragonFacing,my=dragonY+oy*.78;
- const a=charge*(1-ease(span(attackTime,.43,.55))),m=reduced?0:attackTime*3;
- if(attackTime<.55){
+ const a=charge*(1-ease(span(dragonTime,.43,.55))),m=reduced?0:dragonTime*3;
+ if(dragonTime<.55){
  glow(c,tip.x,tip.y,(16+power*7)*(reduced?1:.8+.2*Math.sin(m*17)),col,a*.85);
  combatRune(c,tip.x,tip.y,15+charge*(17+b.tier*3),m*2,b,a,reduced);
  for(let i=0;i<12+b.tier*2;i++){const k=i*TAU/(12+b.tier*2)+m*2.6,rr=(55-i%3*7)*(1-.38*charge);c.save();c.globalAlpha=a;rect(c,tip.x+Math.cos(k)*rr,tip.y+Math.sin(k)*rr,2+i%2,2+i%2,b.color);c.restore();}
- const transfer=ease(span(attackTime,.12,.28))*(1-ease(span(attackTime,.43,.55)));
- for(let i=0;i<12;i++){const u=reduced?i/12:(attackTime*5+i/12)%1,px=lerp(tip.x,mx,u),py=lerp(tip.y,my,u)-12*Math.sin(u*Math.PI);c.save();c.globalAlpha=transfer*Math.sin(u*Math.PI);glow(c,px,py,7,b.color,transfer*.6);rect(c,px,py,2+i%2,2+i%2,i%2?col:b.color);c.restore();}
+ const transfer=ease(span(dragonTime,.12,.28))*(1-ease(span(dragonTime,.43,.55)));
+ for(let i=0;i<12;i++){const u=reduced?i/12:(dragonTime*5+i/12)%1,px=lerp(tip.x,mx,u),py=lerp(tip.y,my,u)-12*Math.sin(u*Math.PI);c.save();c.globalAlpha=transfer*Math.sin(u*Math.PI);glow(c,px,py,7,b.color,transfer*.6);rect(c,px,py,2+i%2,2+i%2,i%2?col:b.color);c.restore();}
  glow(c,mx,my,15+power*4,col,transfer*.7);
  }
- const ex=(state.targetDistance??(dragonX*1.35+(state.attackRange??420)*dragonFacing))/1.35,ey=((state.targetY??floor-75)-floor+jump)/1.35;
- if(attackTime>=.48&&attackTime<1.12){const p=ease(span(attackTime,.48,.72)),alpha=1-ease(span(attackTime,.85,1.12));staffBeam(c,mx,my,ex,ey,m,p,alpha,{...profile,power:Math.min(7,power*.75+n*.45)},reduced);runeTrail(c,mx,my,ex,ey,m,p,alpha,reduced);}
- if(state.target&&attackTime>.64&&attackTime<1.35){const end=1.35,alpha=ease(span(attackTime,.64,.75))*(1-ease(span(attackTime,1.05,end))),radius=25+ease(span(attackTime,.64,1.02))*(20+b.tier*10);combatRune(c,ex,ey,radius,m,b,alpha,reduced);}
- if(state.target&&attackTime>=.72){const impact=(attackTime-.72)*3; runeImpact(c,ex,ey,impact,reduced);glow(c,ex,ey,80+power*10,b.color,Math.max(0,1-impact*2));ring(c,ex,ey,impact/(.5+b.tier*.12),b.color,35+b.tier*17);sparks(c,ex,ey,impact,25+power*7,col,profile.id*31,75+power*12);}
+ const ex=(da.targetDistance??(dragonX*1.35+(da.attackRange??420)*dragonFacing))/1.35,ey=((da.targetY??floor-75)-floor+jump)/1.35;
+ if(dragonTime>=.48&&dragonTime<1.12){const p=ease(span(dragonTime,.48,.72)),alpha=1-ease(span(dragonTime,.85,1.12));staffBeam(c,mx,my,ex,ey,m,p,alpha,{...profile,power:Math.min(7,power*.75+n*.45)},reduced);runeTrail(c,mx,my,ex,ey,m,p,alpha,reduced);}
+ if(da.target&&dragonTime>.64&&dragonTime<1.35){const end=1.35,alpha=ease(span(dragonTime,.64,.75))*(1-ease(span(dragonTime,1.05,end))),radius=25+ease(span(dragonTime,.64,1.02))*(20+b.tier*10);combatRune(c,ex,ey,radius,m,b,alpha,reduced);}
+ if(da.target&&dragonTime>=.72){const impact=(dragonTime-.72)*3; runeImpact(c,ex,ey,impact,reduced);glow(c,ex,ey,80+power*10,b.color,Math.max(0,1-impact*2));ring(c,ex,ey,impact/(.5+b.tier*.12),b.color,35+b.tier*17);sparks(c,ex,ey,impact,25+power*7,col,profile.id*31,75+power*12);}
  }
  c.restore();c.restore();
 }
