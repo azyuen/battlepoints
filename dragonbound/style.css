@@ -469,3 +469,8 @@ input[type="range"]{touch-action:pan-y}
 .gear-selected{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px;margin:10px 0}
 .gear-selected h3{font-size:21px;margin:0}.gear-selected small{font-size:11px;color:var(--muted)}
 .gear-body h4{font-size:13px;margin:12px 0 4px}.gear-body .picker-stats{margin:0 0 8px}.gear-body .picker-stats>div{grid-template-columns:minmax(0,1fr) auto minmax(35px,auto);font-size:12px;gap:6px;padding:7px 0}.gear-details{border-top:1px solid var(--line);padding:10px 0;font-size:13px}.gear-details summary{cursor:pointer;font-weight:600}.gear-footer{padding:10px 16px 14px;border-top:1px solid var(--line);background:var(--panel)}.gear-footer button{width:100%;min-height:44px}
+
+/* Preserve painted character scenery when dark theme is active. */
+:root[data-theme=dark] .loadout-showcase.square-profile{background:#273337 url('./assets/character-background.webp') center bottom/cover no-repeat}
+:root[data-theme=dark] .square-profile .party-preview{background:transparent}
+:root[data-theme=dark] .gear-preview{background:#273337 url('./assets/character-background.webp') center 65%/cover no-repeat}
