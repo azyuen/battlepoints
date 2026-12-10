@@ -1,0 +1,145 @@
+import {elderFiles,floors,heights,elderTitles} from './elderwood.mjs';
+import {animal,door,object,windmill,logSprite,loadElderArt} from './elderwood-art.mjs';
+const scale=.75;
+// Walkable tops measured on the original paintings; decorative arches have no bodies.
+const ledges=[
+ [[1110,1630,634],[380,863,561],[1010,1450,409],[12,420,440],[312,775,348],[1360,1774,222]],
+ [[297,489,1174],[0,314,1026],[735,1086,1060],[263,543,855],[790,1086,788],[0,294,691],[629,824,636],[345,564,509],[809,1086,506],[0,316,423],[694,1086,243],[218,470,202]],
+ [[1220,1390,632],[1010,1234,534],[530,840,570],[0,357,502],[1325,1740,397],[650,920,403],[905,1300,328],[225,535,390],[45,415,252],[1260,1610,204]],
+ [[207,572,540],[645,1203,488],[1225,1550,540],[0,390,390],[1400,1774,390],[540,744,318],[1100,1320,317]]
+];
+// Moving mechanisms use world coordinates above the floor. A spring at floor level
+// can be mounted just by walking onto it; airborne landings activate it again.
+const devices=[
+ [['spring',350,0],['wood',510,20,0,125],['balance',700,53],['span',880,65,70,0],['plate',1020,0],['wall',1150,0]],
+ [['plate',100,0],['mill',235,0],['wood',345,0,52,414],['spring',126,0],['spring',301,110],['span',435,394],['wood',478,367,58,456],['spring',101,222],['spring',505,290],['spring',88,472],['spring',603,609],['balance',350,798]],
+ [['lever',136,0],['wall',350,0],['wood',465,0,0,180],['spring',764,0],['plate',483,159],['wall',924,0],['span',905,144,85,0],['balance',840,102],['retract',690,158]],
+ [['spring',324,0],['wood',486,20,0,188],['balance',604,110],['spring',1010,0],['wood',894,22,0,190]]
+];
+const populations=[
+ [['stump',0,.24],['boar',0,.58],['owl',1,.53],['stump',1,.83]],
+ [['stump',0,.55],['boar',2,.6],['owl',4,.5],['moth',5,.5],['owl',8,.5],['moth',11,.5]],
+ [['boar',0,.53],['stump',3,.55],['moth',1,.5],['elder',0,.89]],
+ [['boar',0,.28],['stump',0,.82],['owl',1,.55],['moth',3,.45],['elder',0,.56]]
+];
+const exits=[[1230,0],[687,(1320-243)*scale],[1250,0],[665,(760-488)*scale]];
+const classes={stump:'cog',boar:'wraith',owl:'wraith',moth:'cog',elder:'sentinel',thornak:'bell'};
+export const counts=populations.map(a=>a.length);
+export class ElderStage {
+ constructor(room){
+  this.room=room;this.title=elderTitles[room];this.width=(room===1?1086:1774)*scale;this.height=heights[room]*scale;this.floor=floors[room]*scale;
+  this.platforms=[{a:0,b:this.width,h:0},...ledges[room].map(([a,b,y])=>({a:a*scale,b:b*scale,h:this.floor-y*scale}))];
+  this.devices=devices[room].map(([kind,x,h,dx=0,dy=0])=>{
+   const d={kind,x,h,dx,dy,u:0};if(['balance','wood','span','spring','retract'].includes(kind)){
+    const width=kind==='spring'?56:104;d.surface={a:x-width/2,b:x+width/2,h:h+(kind==='spring'?11:0)};this.platforms.push(d.surface)
+   }if(kind==='retract')d.surface.b=d.surface.a=x;return d;
+  });
+  this.switches=this.devices.filter(d=>d.kind==='plate'||d.kind==='lever');this.hazards=[];this.open=0;
+ }
+ spawn(health){
+  const list=[...populations[this.room]];if(this.room===3)list.push(['thornak',2,.5]);
+  return list.map(([species,index,pos])=>{const platform=this.platforms[index],kind=classes[species],x=platform.a+(platform.b-platform.a)*pos;
+   const hp=Math.round(health(kind)*(species==='thornak'?1.75:species==='elder'?1.25:1));return {species,kind,platform,x,anchor:x,hp,maxHp:hp,hit:0,fire:1.8,arrival:.4,dormant:species==='thornak'};
+  });
+ }
+ get powered(){return this.switches.every(d=>d.on)}
+ get instruction(){
+  if(this.open>0)return 'Enter the glowing portal'+(this.room===1?' on the upper canopy.':'.');
+  if(this.room===3)return 'Clear the outer guards, then reach the central throne. Watch Thornak’s hands.';
+  if(this.powered)return 'Defeat the remaining guardians to open the emerald door.';
+  return ['Step on the amber plate near the far gate. Springs launch you after they compress.','Stand on the root plate to power the windmill and its moving platforms.','Pull the floor lever with Cast. Ride the wooden platform to the upper pressure plate.'][this.room];
+ }
+ leverAt(x,h){return this.switches.find(d=>d.kind==='lever'&&!d.on&&Math.abs(d.x-x)<50&&Math.abs(d.h-h)<38)}
+ advance(dt,t,x,h,grounded,cleared){
+  let carryX=0,carryH=0,launch=false;
+  for(const d of this.devices){
+   if(d.kind==='plate'&&Math.abs(x-d.x)<42&&Math.abs(h-d.h)<25)d.on=true;
+   if(d.kind==='retract'){d.u=Math.min(1,d.u+(this.powered?dt:0));d.surface.a=d.x;d.surface.b=d.x+100*d.u;continue}
+   if(!d.surface)continue;
+   const p=d.surface,riding=grounded&&x>=p.a-8&&x<=p.b+8&&Math.abs(h-p.h)<2;
+   if(d.kind==='spring'){
+    if(grounded&&Math.abs(x-d.x)<28&&Math.abs(h-p.h)<15&&!d.cool){d.cool=.78;d.u=.13}
+    if(d.u>0){d.u-=dt;if(d.u<=0&&Math.abs(x-d.x)<36)launch=true}
+    d.cool=Math.max(0,(d.cool||0)-dt);continue;
+   }
+   const oldX=(p.a+p.b)/2,oldH=p.h;
+   if(this.room===1&&!this.powered||this.room===2&&d.kind==='wood'&&!this.switches[0].on)continue;
+   d.phase=(d.phase||0)+dt;const travel=(1-Math.cos(d.phase*(this.room===1?.40:.92)))/2;
+   let u=d.kind==='wood'?Math.max(0,Math.min(1,(travel-.12)/.76)):travel;
+   // The canopy shuttle pauses at the owl balcony as well as at its endpoints.
+   if(this.room===1&&d.h>300&&d.kind==='wood')u=u<.39?u*.5/.39:u>.61?.5+(u-.61)*.5/.39:.5;
+   const cx=d.x+d.dx*u;p.a=cx-52;p.b=cx+52;
+   d.angle=d.kind==='balance'?.14*Math.sin(t*.9):0;
+   p.h=d.h+d.dy*u-(d.angle?Math.max(-52,Math.min(52,x-cx))*Math.tan(d.angle):0);
+   if(riding){carryX+=cx-oldX;carryH+=p.h-oldH}
+  }
+  if(cleared&&this.powered)this.open=Math.min(1,this.open+dt*.95);
+  return {carryX,carryH,launch};
+ }
+ constrain(x,previous,h){
+  const walls=this.devices.filter(d=>d.kind==='wall');
+  for(const [i,d] of walls.entries())if(previous<d.x&&!this.switches[i]?.on&&h<d.h+65&&Math.abs(x-d.x)<30)return previous<=d.x?d.x-30:d.x+30;
+  return x;
+ }
+ atExit(x,h){const [px,ph]=exits[this.room];return this.open>=1&&Math.abs(px-x)<34&&Math.abs(ph-h)<25}
+ draw(c,camera,floor,t){
+  for(const d of this.devices){const x=(d.surface?(d.surface.a+d.surface.b)/2:d.x)-camera,y=floor-d.h;
+   if(d.kind==='retract'){if(d.u>.01)object(c,'rail',d.x-camera+50*d.u,y+28,100*d.u)}
+   else if(d.kind==='spring'){const pose=d.u>0?1:d.cool>.45?3:0;object(c,'spring'+pose,x,y+6,56)}
+   else if(d.kind==='mill')windmill(c,x,y,77,this.powered?t*3:0);
+   else if(d.kind==='wood'||d.kind==='span')object(c,d.kind,x,floor-d.surface.h+30,104);
+   else if(d.kind==='balance'){c.save();c.translate(x,y);c.rotate(d.angle||0);object(c,'beam',0,33,104);c.restore()}
+   else if(d.kind==='wall'){const index=this.devices.filter(v=>v.kind==='wall').indexOf(d);if(this.switches[index]?.on)d.u=Math.min(1,d.u+.025);c.save();c.beginPath();c.rect(x-40,y-70,80,71);c.clip();object(c,'wall',x,y+62*d.u,80);c.restore()}
+   else object(c,d.kind+(d.on?'1':'0'),x,y+3,46);
+  }
+  const [x,h]=exits[this.room];door(c,x-camera,floor-h,102,this.open);
+  for(const p of this.hazards){
+   const xx=p.x-camera,yy=floor-p.h;
+   if(p.type==='log')logSprite(c,xx,yy,p.age*7,54);
+   else if(p.type==='whip'){const pts=this.vine(p);c.save();c.lineWidth=6;c.strokeStyle='#78603a';c.beginPath();pts.forEach(([a,b],i)=>i?c.lineTo(a-camera,floor-b):c.moveTo(a-camera,floor-b));c.stroke();c.fillStyle='#a5d76d';for(const [a,b] of pts.slice(1)){c.beginPath();c.ellipse(a-camera,floor-b-3,5,2,-.8,0,7);c.fill()}c.restore()}
+   else{c.save();c.fillStyle=p.type==='wave'?'#dfbd64':'#99ed87';c.shadowColor='#83d969';c.shadowBlur=10;c.beginPath();c.ellipse(xx,yy,p.type==='wave'?23:8,p.type==='wave'?9:7,0,0,7);c.fill();c.restore()}
+  }
+ }
+ vine(p){const length=p.range*Math.sin(Math.PI*Math.min(1,p.age/.36));return Array.from({length:19},(_,i)=>[p.x+p.sign*length*i/18,p.h-32*Math.sin(i*Math.PI/18)+9*Math.sin(i*.45+p.age*18)])}
+ ai(e,dt,t,x,h,hurt,log){
+  e.poseTime=Math.max(0,(e.poseTime||0)-dt);e.hit=Math.max(0,e.hit-dt);if(e.hp<=0)return;
+  const ground=e.platform.h,dir=Math.sign(x-e.x)||-1,gap=Math.abs(x-e.x),boss=e.species==='thornak',phase=e.hp/e.maxHp>.7?0:e.hp/e.maxHp>.35?1:2;
+  if(e.freeze>0){e.freeze-=dt;return}
+  if(e.species==='owl'||e.species==='moth')e.hover=24+14*Math.sin(t*2+e.anchor);
+  const near=Math.abs(h-ground)<110;
+  if(!boss&&!e.cast&&near){const speed={stump:19,boar:28,owl:42,moth:16,elder:12}[e.species];if(gap>45)e.x+=dir*speed*dt}
+  if(e.dash>0){e.dash-=dt;e.x+=e.dir*dt*(e.species==='boar'?245:178);if(e.species==='owl')e.hover=Math.max(0,e.hover-20);if(gap<52&&near)hurt(9)}
+  e.x=Math.max(e.platform.a+14,Math.min(e.platform.b-14,e.x));
+  if(e.cast>0){e.cast-=dt;if(e.cast>0)return;
+   e.poseTime=.32;const origin=e.x+e.dir*(boss?63:22),height=ground+(boss?122:50)+(e.hover||0);
+   if(e.move==='log'||e.species==='moth'){const ballistic=boss?360:0,flight=boss?1.25-phase*.12:Math.max(.65,Math.hypot(x-origin,h+50-height)/158);
+    this.hazards.push({type:boss?'log':'orb',x:origin,h:height,v:(x-origin)/flight,vh:(h+50-height)/flight+ballistic*flight/2,g:ballistic,age:0})
+   }else if(e.move==='whip')this.hazards.push({type:'whip',x:origin,h:ground+83,sign:e.dir,range:220+phase*32,age:0});
+   else if(e.move==='slam'){for(const sign of [-1,1])this.hazards.push({type:'wave',x:e.x,h:ground+13,v:sign*205,vh:0,g:0,age:0,platform:e.platform})}
+   else if(e.species==='boar'||e.species==='owl')e.dash=.46;
+   else if(gap<68&&near)hurt(e.species==='elder'?14:8);
+   return;
+  }
+  if(gap>(boss?550:e.species==='moth'?260:e.species==='boar'||e.species==='owl'?150:68)||!boss&&!near)return;
+  e.fire-=dt;if(e.fire>0)return;
+  const patterns=[['slam','log','whip','log'],['log','whip','slam','log'],['slam','log','log','whip','log','whip']];
+  e.pattern=e.pattern||0;e.move=boss?patterns[phase][e.pattern++%patterns[phase].length]:'strike';e.dir=dir;
+  e.cast=e.move==='whip'?.48:boss?.78:.42;e.fire=boss?(phase===2?.65:1.65-phase*.45):2;
+  if(boss)log({slam:'Thornak raises both claws. Jump the shockwave!',log:'Thornak sights a log. Move after release!',whip:'Thornak draws back a vine. Change elevation!'}[e.move],'hurt');
+ }
+ tickHazards(dt,x,h,hurt,impact){
+  this.hazards=this.hazards.filter(p=>{
+   p.age+=dt;const old=p.h;
+   if(p.type==='whip'){if(p.age>=.36)return false;if(p.age>.06&&p.age<.28&&this.vine(p).some(([a,b])=>Math.abs(x-a)<20&&b>=h&&b<h+89))hurt(14);return true}
+   p.x+=p.v*dt;p.h+=p.vh*dt;p.vh-=p.g*dt;
+   if(Math.abs(x-p.x)<(p.type==='log'?32:22)&&p.h>h-5&&p.h<h+85){hurt(p.type==='log'?17:p.type==='wave'?12:8);return false}
+   if(p.type==='log'&&p.vh<0&&this.platforms.some(s=>p.x>=s.a&&p.x<=s.b&&old>=s.h&&p.h<=s.h)){impact(p);return false}
+   return p.age<4&&p.h>=0&&p.x>=0&&p.x<this.width&&(!p.platform||p.x>=p.platform.a&&p.x<=p.platform.b);
+  });
+ }
+}
+export const enemySize={stump:57,boar:65,owl:52,moth:43,elder:100,thornak:215};
+export function drawForestEnemy(c,e,height){const boss=e.species==='thornak';const pose=e.hp<=0?(boss?4:2):e.cast>0||e.poseTime>0?(boss?{slam:1,log:2,whip:3}[e.move]:1):0;
+ c.save();if(boss&&e.hp>0&&e.hp/e.maxHp<.7){c.shadowColor='#a7de72';c.shadowBlur=e.hp/e.maxHp<.35?7:3}c.scale(-1,1);animal(c,e.species,pose,0,0,height);c.restore();
+}
+export function forestImages(){loadElderArt();return elderFiles.map(file=>{const im=new Image();im.src=new URL('./assets/'+file,import.meta.url);return im})}

@@ -474,3 +474,8 @@ input[type="range"]{touch-action:pan-y}
 :root[data-theme=dark] .loadout-showcase.square-profile{background:#273337 url('./assets/character-background.webp') center bottom/cover no-repeat}
 :root[data-theme=dark] .square-profile .party-preview{background:transparent}
 :root[data-theme=dark] .gear-preview{background:#273337 url('./assets/character-background.webp') center 65%/cover no-repeat}
+
+.elder-grid{display:grid;grid-template-columns:repeat(3,minmax(4rem,1fr));max-width:19rem;margin:.5rem auto;text-align:center;gap:2px}
+.elder-grid>*{padding:.5rem .25rem;border:1px solid #839b79;border-radius:4px}
+.elder-grid span{opacity:.65}
+.elder-grid [aria-pressed=true]{background:#305b45;color:#fff8df}

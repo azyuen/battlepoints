@@ -42,7 +42,7 @@ export function awardLoot(s,completion,random=Math.random,special=false){
  const r=s.rpg;
  const eggs=species.filter(n=>!Object.hasOwn(r.dragons,n)&&!r.eggs.includes(n));
  const pick=items=>items[Math.floor(random()*items.length)];
- const finale=['palace','crown','winter-citadel','stormheart-citadel'].includes(s.run?.dungeon),replay=!!s.run&&s.history.slice(0,-1).some(h=>h.dungeon===s.run.dungeon&&!h.developer);
+ const finale=['palace','crown','winter-citadel','stormheart-citadel','elder-guardian'].includes(s.run?.dungeon),replay=!!s.run&&s.history.slice(0,-1).some(h=>h.dungeon===s.run.dungeon&&!h.developer);
  const rollType=random()*100,misses=s.history.slice(0,-1).reverse().findIndex(h=>['costume','staff','book'].includes(h.loot?.kind)&&!h.loot?.duplicate),force=!special&&!replay&&(misses<0?s.history.length-1:misses)>=3;
  const equipment=finale?65:50,egg=finale?15:8,bp=finale?10:18,xp=finale?5:12;
  if(eggs.length&&(special?rollType<6.5:!force&&rollType>=equipment&&rollType<equipment+egg)){

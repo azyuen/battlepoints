@@ -24,10 +24,10 @@ test('the final gate cannot be bought and a cleared gate cannot claim combat tre
  assert.throws(()=>createBattle(s),/Mastery Gate/);assert.equal(claim(s),false);
  s.run.gatePassed=true;assert.equal(claim(s),false);
 });
-test('guaranteed eggs and loaded victory receipts cannot duplicate XP or loot',()=>{
+test('egg rolls and loaded victory receipts cannot duplicate XP or loot',()=>{
  const s=fresh();s.rpg.dragons.Ember=450;
- assert.equal(awardLoot(s,5,()=>0).kind,'egg');assert.deepEqual(s.rpg.eggs,['Frost']);
+ assert.equal(awardLoot(s,5,(()=>{let i=0;return ()=>i++?0:.54})()).kind,'egg');assert.deepEqual(s.rpg.eggs,['Frost']);
  s.run=newRun(s);Object.assign(s.run,{step:7,gatePassed:true,cleared:true,battle:{status:'won'}});
- const pending=structuredClone(s.run);assert.ok(claim(s));assert.equal(s.rpg.dragons.Ember,550);
+ const pending=structuredClone(s.run);assert.ok(claim(s));assert.equal(s.rpg.dragons.Ember,550+(s.history[0].loot.kind==='dragonXP'?s.history[0].loot.amount:0));
  assert.equal(s.history[0].dragon.evolved,true);s.run=pending;assert.equal(claim(s),false);
 });

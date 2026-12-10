@@ -1,3 +1,4 @@
+import {isElder,elderQuestion} from './elderwood.mjs';
 import {isFrost,frostRoom,frostQuestion} from './frostveil-v3.mjs';
 import {isStormEducation,stormRooms,windQuestion} from './windhaven.mjs';
 import {classification,generate} from './encounters.mjs';
@@ -9,7 +10,7 @@ const crownSkills=[21,21,21,25,25,12,12];
 const signature=q=>JSON.stringify([q.story,q.clock,q.given,q.line,q.models,q.lineChoice,q.construct,q.fields.map(f=>f.value)]);
 const slot=r=>r.reviewId===undefined?String(r.step):r.step+'-review-'+r.reviewId;
 function make(r,set,seed,index,base){
- const q=isStormEducation(set.key)&&r.reviewId===undefined?windQuestion(r.step,seed,index,set.level,set.key):isFrost(set.key)&&r.reviewId===undefined?frostQuestion(set.key,r.step,seed,index,set.level):generate(set.key,r.step,set.skill,set.level,seed,index,base,r.reviewId!==undefined);
+ const q=isElder(set.key)?elderQuestion(set.key,r.step,seed,index,set.level):isStormEducation(set.key)&&r.reviewId===undefined?windQuestion(r.step,seed,index,set.level,set.key):isFrost(set.key)&&r.reviewId===undefined?frostQuestion(set.key,r.step,seed,index,set.level):generate(set.key,r.step,set.skill,set.level,seed,index,base,r.reviewId!==undefined);
  return {name:base.name,clue:base.clue,scene:base.scene,...q,skill:q.skill||(base.skill.length===1?[set.skill]:base.skill),difficulty:set.level};
 }
 export function openSet(s,base){
@@ -17,8 +18,8 @@ export function openSet(s,base){
  if(r.set||r.cleared)return r.set;
  const key=r.dungeon==='tower'&&!s.history.length&&!r.hardMode?'tutorial':r.dungeon;
  const skill=(key==='crown'&&r.reviewId===undefined?crownSkills[r.step]:undefined)??base.skill[0],level=s.skills[skill]?.difficulty||r.reviewLevel||1;
- const type=isStormEducation(key)&&r.reviewId===undefined?stormRooms(key)[r.step].type:isFrost(key)&&r.reviewId===undefined?frostRoom(key,r.step)[2]:classification(key,r.step,skill,level,r.reviewId!==undefined);
- const [count,required]=rules[type],set={key,skill,level,type,required,seeds:[],answers:[],index:0,phase:'question',hints:0,demos:0,developer:false};
+ const type=isElder(key)?base.type:isStormEducation(key)&&r.reviewId===undefined?stormRooms(key)[r.step].type:isFrost(key)&&r.reviewId===undefined?frostRoom(key,r.step)[2]:classification(key,r.step,skill,level,r.reviewId!==undefined);
+ const [count,required]=key==="elder-guardian"&&r.step===6?[3,3]:rules[type],set={key,skill,level,type,required,seeds:[],answers:[],index:0,phase:'question',hints:0,demos:0,developer:false};
  r.previousSets??={};r.ledger??={};
  // Pre-upgrade cleared rooms retain a standard share of the pending chest.
  for(let i=0;i<r.step;i++)r.ledger[i]??={xp:10,coins:3,legacy:true};
