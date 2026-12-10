@@ -40,6 +40,9 @@ const assets=[
   "./dragonbound/frost-mechanisms.mjs",
   "./dragonbound/encounter-art.mjs",
   "./dragonbound-3-preview/panorama.mjs",
+  "./dragonbound/assets/stormreach-observatory.webp",
+  "./dragonbound/assets/stormreach-tower.webp",
+  "./dragonbound/assets/stormreach-sky-docks.webp",
   "./dragonbound/frozen-clock-enemies.png",
   "./dragonbound/tower-enemies.mjs",
   "./dragonbound/tide-art.mjs",
@@ -79,7 +82,7 @@ const assets=[
   "./phaser-demo/volt-atlas.png",
   "./phaser-demo/wizard-atlas.png"
 ];
-const optionalArt=[...['skywalk','mechanisms','enemies','boss'].map(k=>'./dragonbound/assets/stormreach-'+k+'.webp'),...['snowfall','glacier','tower','citadel'].map(id=>'./dragonbound/assets/'+id+'-panorama.webp'),'./dragonbound/assets/frostveil-mechanisms.webp',...['staff-walking-atlas','runebook-atlas','runebook-active-atlas',...[1,2,3,4].map(i=>'wizard-walk-atlas-'+i)].map(id=>'./phaser-demo/'+id+'.webp'),'./dragonbound/assets/character-background.webp','./dragonbound/assets/realm-atlas.webp','./dragonbound/assets/foundry-enemies.webp','./dragonbound/assets/foundry-machinery.webp','./dragonbound/assets/reward-atlas.webp','./dragonbound/assets/tower-machinery.webp','./dragonbound/assets/tide-machinery.webp','./dragonbound/tide-observatory-enemies.png',...['tower','tide','foundry'].flatMap(k=>[1,2,3].map(n=>'./dragonbound/assets/'+k+'-hall-'+n+'.webp'))];
+const optionalArt=[...['skywalk','observatory','tower','sky-docks','mechanisms','enemies','boss'].map(k=>'./dragonbound/assets/stormreach-'+k+'.webp'),...['snowfall','glacier','tower','citadel'].map(id=>'./dragonbound/assets/'+id+'-panorama.webp'),'./dragonbound/assets/frostveil-mechanisms.webp',...['staff-walking-atlas','runebook-atlas','runebook-active-atlas',...[1,2,3,4].map(i=>'wizard-walk-atlas-'+i)].map(id=>'./phaser-demo/'+id+'.webp'),'./dragonbound/assets/character-background.webp','./dragonbound/assets/realm-atlas.webp','./dragonbound/assets/foundry-enemies.webp','./dragonbound/assets/foundry-machinery.webp','./dragonbound/assets/reward-atlas.webp','./dragonbound/assets/tower-machinery.webp','./dragonbound/assets/tide-machinery.webp','./dragonbound/tide-observatory-enemies.png',...['tower','tide','foundry'].flatMap(k=>[1,2,3].map(n=>'./dragonbound/assets/'+k+'-hall-'+n+'.webp'))];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))).then(async()=>{const cache=await caches.open(cacheName);await Promise.allSettled(optionalArt.map(path=>cache.add(new Request(path,{cache:'reload'}))));return self.skipWaiting()}));
 });

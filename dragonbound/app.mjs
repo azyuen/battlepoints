@@ -73,7 +73,7 @@ function showScene(q,mode='idle',done,context){
  if(!isFrost(r.dungeon)){film=playback(canvas,context||shotContext(state,r,q),mode,done,$('.shot-caption'));return}
  let active=true,inner=null;const finish=()=>{if(!active)return;active=false;inner?.stop();done?.()};const valid=()=>active&&canvas.isConnected&&run()?.id===r.id;
  film={stop(){active=false;inner?.stop()},finish};
- createPanoramaPlayback(canvas,r.dungeon,r.introPending?-1:r.step,loadout(state),mode,finish,valid,r.reviewId!==undefined).then(p=>{if(!valid()){p?.stop();return}inner=p;if(!p){canvas.style.background='#24384d';if(mode==='success')finish()}}).catch(()=>{if(valid()&&mode==='success')finish()});
+ createPanoramaPlayback(canvas,r.dungeon,r.introPending?-1:r.step,loadout(state),mode,finish,valid,r.reviewId!==undefined).then(p=>{if(!valid()){p?.stop();return}inner=p;if(!p){canvas.style.background='url(assets/'+scenes[r.dungeon]?.file+') center bottom/cover';console.error('Scene asset unavailable',r.dungeon);if(mode==='success')finish()}}).catch(error=>{console.error('Educational scene failed',r.dungeon,error);if(valid()){canvas.style.background='url(assets/'+scenes[r.dungeon]?.file+') center bottom/cover';if(mode==='success')finish()}});
 }
 function mapPage(){
  const r=run(),sel=state.dragon,mapAnchors=[[32,59.5],[16,24],[66,26],[17,87],[60,87],[77,64],[87,41]];

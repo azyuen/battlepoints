@@ -7,8 +7,8 @@ import {enemyKinds,groundShadow} from '../dragonbound/encounter-art.mjs';
 // source floor anchor is measured in the original 2172 x 724 image.
 export const scenes={
  [STORMHEART]:{file:'stormreach-sky-docks.webp',floor:445/512*724,steps:heartRooms.map(r=>r.device)},
- [CLOUDSPIRE]:{file:'stormreach-tower.webp',floor:690,steps:cloudRooms.map(r=>r.device)},
- [SKYFORGE]:{file:'stormreach-observatory.webp',floor:630,steps:skyRooms.map(r=>r.device)},
+ [CLOUDSPIRE]:{file:'stormreach-tower.webp',floor:1450/1536*724,steps:cloudRooms.map(r=>r.device)},
+ [SKYFORGE]:{file:'stormreach-observatory.webp',floor:628,steps:skyRooms.map(r=>r.device)},
  [WINDHAVEN]:{file:'stormreach-skywalk.webp',floor:431/512*724,steps:windRooms.map(r=>r.device)},
  'snowfall-village':{file:'snowfall-panorama.webp',floor:570,steps:encounters['snowfall-village'].map(room=>room.device)},
  'glacier-caverns':{file:'glacier-panorama.webp',floor:600,steps:encounters['glacier-caverns'].map(room=>room.device)},
@@ -17,7 +17,7 @@ export const scenes={
 };
 export function crop(width,height,floor,step){
  const syFloor=floor*height/724;
- const sh=Math.min(height,530*height/724,width*140/256);
+ const sh=Math.min(height,530*height/724,width*140/256*(height>width?.64:1));
  const sw=sh*256/140;
  const sy=Math.max(0,Math.min(height-sh,syFloor-sh*118/140));
  return {sx:(width-sw)*Math.max(0,Math.min(7,step))/7,sy,sw,sh,floorY:(syFloor-sy)*140/sh};
@@ -27,7 +27,7 @@ export function loadPanorama(id){
  if(!scenes[id]||typeof Image==='undefined')return Promise.resolve(null);
  if(!pending.has(id)){
   const job=new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im.naturalWidth?im:null);im.onerror=()=>resolve(null);im.src=new URL('../dragonbound/assets/'+scenes[id].file,import.meta.url).href;});
-  pending.set(id,job);
+  pending.set(id,job);job.then(im=>{if(!im)pending.delete(id)});
  }
  return pending.get(id);
 }
