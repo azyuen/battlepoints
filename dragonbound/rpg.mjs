@@ -3,7 +3,7 @@ export const species=elements.map(e=>e[0]);
 export const names={costume:costumeNames,staff:staffNames,book:bookNames,egg:species};
 export const thresholds=[0,500,1500,3500,7000];
 export const stages=['Hatchling','Juvenile','Drake','Elder Dragon','Ancient Dragon'];
-export const balance={base:[60,85,115,150,200],staff:[1,1.25,1.55,1.9,2.4],book:[1.1,1.2,1.35,1.55,1.8],rarities:[45,30,15,8,2],duplicatePoints:15,eggInterval:5};
+export const balance={base:[60,85,115,150,200],staff:[1,1.25,1.55,1.9,2.4],book:[1.1,1.2,1.35,1.55,1.8],rarities:[25,35,25,12,3],duplicatePoints:15,eggInterval:5};
 export const tier=(kind,id)=>kind==='staff'?staffPower[id]-1:Math.floor(id/(kind==='book'?10:4));
 export const stageOf=xp=>thresholds.filter(t=>t<=xp).length-1;
 export function inventory(){return {gender:0,owned:{costume:[0],staff:[0],book:[]},equipped:{costume:0,staff:0,book:-1},dragons:{},eggs:[]}}
@@ -38,12 +38,22 @@ export function awardLoot(s,completion,random=Math.random,special=false){
  const r=s.rpg;
  const eggs=species.filter(n=>!Object.hasOwn(r.dragons,n)&&!r.eggs.includes(n));
  const pick=items=>items[Math.floor(random()*items.length)];
- if(eggs.length&&((!special&&completion%balance.eggInterval===0)||random()<.065)){
+ const finale=['palace','crown','winter-citadel','stormheart-citadel'].includes(s.run?.dungeon),replay=!!s.run&&s.history.slice(0,-1).some(h=>h.dungeon===s.run.dungeon&&!h.developer);
+ const rollType=random()*100,misses=s.history.slice(0,-1).reverse().findIndex(h=>['costume','staff','book'].includes(h.loot?.kind)&&!h.loot?.duplicate),force=!special&&!replay&&(misses<0?s.history.length-1:misses)>=3;
+ const equipment=finale?65:50,egg=finale?15:8,bp=finale?10:18,xp=finale?5:12;
+ if(eggs.length&&(special?rollType<6.5:!force&&rollType>=equipment&&rollType<equipment+egg)){
   const name=pick(eggs);r.eggs.push(name);return {kind:'egg',name,rarity:'Rare'};
  }
+ if(!special&&!force&&rollType>=equipment){
+  const kind=rollType<equipment+egg+bp?'bp':rollType<equipment+egg+bp+xp?'xp':'dragonXP';
+  const range=kind==='bp'?(finale?[20,40]:[5,15]):kind==='xp'?(finale?[75,150]:[20,50]):(finale?[100,200]:[25,60]);
+  const amount=Math.max(1,Math.floor((range[0]+Math.floor(random()*(range[1]-range[0]+1)))*(replay?.5:1)));
+  if(kind==='bp')s.bp=(s.bp??0)+amount;else if(kind==='xp')s.xp+=amount;else s.rpg.dragons[s.dragon]=(s.rpg.dragons[s.dragon]||0)+amount;
+  return {kind,amount,name:'+'+amount+' '+({bp:'Battle Points',xp:'Explorer XP',dragonXP:'Dragon XP'}[kind]),rarity:'Bonus'};
+ }
  const weights=special?[0,25,40,25,10]:balance.rarities;let roll=random()*100,rarity=0;
- while(rarity<4&&roll>=weights[rarity])roll-=balance.rarities[rarity++];
- const kind=pick(['costume','staff','book']);
+ while(rarity<4&&roll>=weights[rarity])roll-=weights[rarity++];
+ const kinds=['costume','staff','book'];const available=kinds.filter(k=>names[k].some((_,i)=>tier(k,i)===rarity&&!r.owned[k].includes(i)));const kind=pick(available.length?available:kinds);
  const pool=names[kind].map((_,i)=>i).filter(i=>tier(kind,i)===rarity);
  const missing=pool.filter(i=>!r.owned[kind].includes(i));
  const id=pick(missing.length?missing:pool),duplicate=!missing.length;
@@ -59,5 +69,5 @@ export function rewardDragon(s){
 }
 export function settleDragon(s,receipt){
  receipt.dragon=rewardDragon(s);
- receipt.loot=awardLoot(s,s.history.length);
+ receipt.loot=awardLoot(s,s.history.length);if(receipt.loot.kind==='dragonXP'){receipt.dragon.stage=stageOf(s.rpg.dragons[s.dragon]);receipt.dragon.evolved=receipt.dragon.previous!==receipt.dragon.stage;}
 }
