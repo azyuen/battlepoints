@@ -451,3 +451,21 @@ input[type="range"]{touch-action:pan-y}
 .character-layout>.panel{width:100%;max-width:none;margin:0;min-width:0;border-radius:8px}.character-layout>.loadout-stats{padding:20px}.character-layout>.square-profile{padding:0}.character-layout>.tab-caption{margin:0}.character-layout>.loadout-stats h2{font-size:30px;line-height:1.15}@media(max-width:700px){.character-layout>.loadout-stats{padding:14px}}
 
 .evolution-stage .portrait,.evolving .portrait,.hatch-stage .portrait{image-rendering:auto}
+
+/* Equipment sheet: fixed header and action, one scrolling content area. */
+#modal:has(.gear-picker){width:min(520px,94vw);padding:0;max-height:88dvh;overflow:hidden}
+#modal:has(.gear-picker) #sheet{min-width:0}
+#modal:has(.gear-picker)>#close{position:absolute;top:12px;right:12px;margin:0;padding:0;width:44px;height:44px;min-height:44px;font-size:0;border-radius:50%;z-index:3}
+#modal:has(.gear-picker)>#close::after{content:'×';font-size:26px;line-height:1}
+.gear-picker{display:flex;flex-direction:column;max-height:88dvh;min-height:0}
+.gear-heading{position:static;background:var(--panel);padding:16px 65px 10px 16px;border-bottom:1px solid var(--line)}
+.gear-heading h2{font-size:clamp(23px,6vw,30px);margin:4px 0 0;line-height:1.15}
+.gear-body{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:12px 16px}
+.gear-select-label{display:block;font-size:12px;font-weight:600;margin:0 0 10px}
+.gear-select-label select{display:block;width:100%;font-size:16px;margin-top:5px;min-height:44px}
+.gear-preview{height:clamp(125px,23dvh,190px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:url('./assets/character-background.webp') center 65%/cover no-repeat}
+.gear-preview .candidate-preview{width:100%;height:100%;object-fit:contain;background:transparent!important;image-rendering:auto}
+.gear-preview .egg-preview{margin:0 auto;width:130px}
+.gear-selected{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px;margin:10px 0}
+.gear-selected h3{font-size:21px;margin:0}.gear-selected small{font-size:11px;color:var(--muted)}
+.gear-body h4{font-size:13px;margin:12px 0 4px}.gear-body .picker-stats{margin:0 0 8px}.gear-body .picker-stats>div{grid-template-columns:minmax(0,1fr) auto minmax(35px,auto);font-size:12px;gap:6px;padding:7px 0}.gear-details{border-top:1px solid var(--line);padding:10px 0;font-size:13px}.gear-details summary{cursor:pointer;font-weight:600}.gear-footer{padding:10px 16px 14px;border-top:1px solid var(--line);background:var(--panel)}.gear-footer button{width:100%;min-height:44px}
