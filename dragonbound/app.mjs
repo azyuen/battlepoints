@@ -106,9 +106,17 @@ function realmPage(){
  document.querySelectorAll('[data-preview]').forEach(canvas=>{const scene=scenes[canvas.dataset.dungeon];if(!scene)return;const im=new Image();im.onload=()=>{if(!canvas.isConnected)return;canvas.width=512;canvas.height=280;const c=canvas.getContext('2d');c.drawImage(im,0,0,im.naturalWidth,im.naturalHeight,0,0,512,280)};im.src=new URL('./assets/'+scene.file,import.meta.url).href;});
 }
 function stormBattlePage(){
- app.innerHTML='<div class="game frost-panorama">'+button('← Stormreach','storm-back','link')+'<iframe title="Stormreach Skywalk combat preview" src="../phaser-demo/walking.html?game=1&stormreach=1&v=observatory3" style="display:block;width:100%;height:calc(100dvh - 112px);border:0" allow="fullscreen"></iframe></div>';
+ if(run()){go('stormreach');return;}
+ encounterTicket=null;
+ app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Stormreach','storm-back','link')+'<span>Battle Point encounter</span></div><iframe title="Stormreach Battle Point encounter" src="../phaser-demo/walking.html?game=1&stormreach=1&v=reward1" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
+ app.querySelector('[data-act=storm-back]').onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm('Leave encounter? Your entry fee will not be refunded.'))return;encounterTicket=null;go('stormreach');};
 }
-window.stormreachPreview={info(){return page==='storm-bp'?{bp:state.bp,freeEntry:true,loadout:loadout(state)}:null},enter(){return page==='storm-bp'?state.bp:null},finish(){return {bp:state.bp,item:null,recovered:0}},returnToAtlas(){go('stormreach')}};
+window.stormreachPreview={
+ info(){return page==='storm-bp'?{bp:state.bp,freeEntry:developerMode&&devAllowed(),loadout:loadout(state)}:null;},
+ enter(){const fee=developerMode&&devAllowed()?0:100;if(page!=='storm-bp'||encounterTicket||run()||state.bp<fee||!storageOK)return null;if(fee){state.bp-=fee;save();if(!storageOK){state.bp+=fee;return null;}}encounterTicket={fee};return state.bp;},
+ finish(success,cleared=0){if(page!=='storm-bp'||!encounterTicket)return null;const recovered=!success&&encounterTicket.fee?10*Math.max(0,Math.min(3,Math.floor(Number(cleared)||0))):0;encounterTicket=null;state.bp+=recovered;const item=success?awardLoot(state,state.history.length+1,Math.random,true):null;save();return {bp:state.bp,item,recovered};},
+ returnToAtlas(){if(page==='storm-bp'&&!encounterTicket)go('atlas');}
+};
 let stormDungeon=0;
 function stormreachPage(){
  const names=['Windhaven Village','Skyforge','Cloudspire Observatory','Stormheart Citadel'],focus=['Understanding fractions','Equivalent fractions & arithmetic','Decimals & percentages','Advanced fraction reasoning'],files=['windhaven','skyforge','cloudspire','stormheart'],counts=[7,6,5,5];let progress={};try{progress=JSON.parse(localStorage.getItem('dragonbound.stormreach.demo.v1'))?.progress||{}}catch{}
@@ -118,7 +126,7 @@ function stormreachPage(){
  heading('Realm VI · '+realms[5][1],'Stormreach',names.filter((_,i)=>complete(i)).length+' / 4 dungeons explored')+
  '<div class="realmtrail">'+cards+'<div class="trailconnector">◆</div><article class="panel" style="overflow:hidden;border:1px solid #b5a071;background:var(--panel);box-shadow:0 3px 12px #78602f16">'+
  '<div style="position:relative;min-height:116px;padding:18px;background:linear-gradient(90deg,#142a3bef,#142a3b55),url(assets/stormreach-sky-docks.webp) center 48%/cover,url(assets/windhaven-panorama.webp) center 48%/cover;color:#fff5d9"><div class="kicker" style="color:#eed6a0">✦ Battle Point Encounter</div><h2 style="font-size:1.2rem;color:#fffaf0;margin:8px 0">Stormreach combat trial</h2><span style="font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:#eed6a0">Four-stage combat challenge</span></div>'+
- '<div style="padding:16px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;gap:12px"><div aria-hidden="true" style="flex:none;width:64px;height:64px;background:url(assets/reward-atlas.webp) 40% center/600% 100% no-repeat"></div><p style="margin:0">100 BP per entry · win a special reward chest</p></div><button style="width:100%;background:#405f56;color:#fffaf0" class="primary" data-act="storm-preview" '+(run()?'disabled':'')+'>Play Skywalk · Free preview</button></div></article></div>';
+ '<div style="padding:16px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;gap:12px"><div aria-hidden="true" style="flex:none;width:64px;height:64px;background:url(assets/reward-atlas.webp) 40% center/600% 100% no-repeat"></div><p style="margin:0">100 BP per entry · win a special reward chest</p></div><button style="width:100%;background:#405f56;color:#fffaf0" class="primary" data-act="storm-preview" '+(run()?'disabled':'')+'>Enter combat trial →</button></div></article></div>';
 }
 function journal(){const r=run();return '<p>'+(r?'Current expedition':'Camp')+'</p>'+(r?.clues.length?'<ol>'+r.clues.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ol>':'<p class="empty">Discovered clues appear here.</p>')}
 let pendingDeparture=null;
