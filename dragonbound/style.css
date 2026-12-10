@@ -479,3 +479,16 @@ input[type="range"]{touch-action:pan-y}
 .elder-grid>*{padding:.5rem .25rem;border:1px solid #839b79;border-radius:4px}
 .elder-grid span{opacity:.65}
 .elder-grid [aria-pressed=true]{background:#305b45;color:#fff8df}
+
+/* Chronosia atlas: shoreline captions, separate accessible subject key. */
+.mapart{aspect-ratio:3/2}
+.mapart:after{display:none}
+.mapart .maplabel,.mapart .maplabel.active{transform:translate(-50%,-50%);padding:3px 6px;min-height:0;max-width:none;white-space:nowrap;font:700 clamp(9px,2.5vw,14px)/1.2 var(--serif);letter-spacing:0;border:1px solid #b4a17a80;outline:none;box-shadow:0 2px 5px #001b2880;background:#102e3bea;color:#e5e2d5;border-radius:4px}
+.mapart .maplabel.active{color:#ffe3a2;border-color:#d7b76b}
+.mapart .maplabel:focus-visible,.atlas-key:focus-visible{outline:2px solid #e4b65b;outline-offset:2px}
+.atlas-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px;background:var(--panel)}
+.atlas-key{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-width:0;padding:7px;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--text);text-align:left;white-space:normal}
+.atlas-key b{font:700 12px/1.2 var(--serif)}
+.atlas-key small{font-size:10px;line-height:1.2;color:var(--muted)}
+.atlas-key.active{border-color:#b99a60}
+@media(max-width:360px){.atlas-legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
