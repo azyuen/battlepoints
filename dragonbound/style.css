@@ -492,3 +492,16 @@ input[type="range"]{touch-action:pan-y}
 .atlas-key small{font-size:10px;line-height:1.2;color:var(--muted)}
 .atlas-key.active{border-color:#b99a60}
 @media(max-width:360px){.atlas-legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Minimal atlas selection overlay */
+.mapart .maplabel{background:rgba(9,40,52,.42);border:0;box-shadow:none;color:#fff5df;text-shadow:0 1px 3px #00131c,0 0 4px #00131c;padding:3px 5px}
+.mapart .maplabel.sealed{color:#b5bec2;background:rgba(20,40,49,.38)}
+.mapart .maplabel.selected:not(.sealed){color:#ffe0a0;background:rgba(9,40,52,.58)}
+.mapart .maplabel.selected:not(.sealed) .realm-diamond{color:#ffd276}
+.realm-selection[hidden]{display:none}
+.realm-selection{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:var(--panel);color:var(--text);border-top:1px solid var(--line)}
+.realm-selection>div{min-width:0;display:flex;flex-direction:column;gap:2px}
+.realm-selection b{font:700 13px/1.1 var(--serif)}
+.realm-selection small{font-size:11px;line-height:1.2;color:var(--muted)}
+.realm-enter{flex:none;padding:6px 9px;min-height:32px;border:1px solid #b99a60;border-radius:5px;background:transparent;color:var(--text);font-size:11px}
+.realm-sealed-note{color:var(--muted);font-size:11px}
