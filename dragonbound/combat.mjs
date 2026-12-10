@@ -1,4 +1,4 @@
-import {damage as spellDamage,rewardDragon} from './rpg.mjs';
+import {rewardDragon} from './rpg.mjs';
 import {available,challenge,correct,spells,forms} from './spells.mjs';
 import {observe} from './state.mjs';
 
@@ -61,8 +61,8 @@ export function seal(s,timedOut=false){
  b.status='feedback';
  if(b.answers.length===5){
   const score=b.answers.filter(a=>a.ok).length,critical=b.answers.every(a=>a.independent);
-  const damage=spellDamage(s,score),t=threat(b);
-  const exposed=b.key===t.weak,retaliation=Math.max(0,t.damage+(r.hardMode?(5-score)*3:0)-(exposed?8:0));
+  const damage=score>=4?b.hp:0,t=threat(b);
+  const exposed=b.key===t.weak,retaliation=0;
   b.cast={beforeHP:b.hp,score,damage,critical,exposed,retaliation,attack:t.name};b.hp=Math.max(0,b.hp-damage);b.status='cast';
  }
  return true;
@@ -98,10 +98,9 @@ export function resolve(s){
   if(!b.hp){
    if(b.phase+1>=enemies[b.id].hp.length)finish(s,true);
    else{b.phase++;b.hp=enemies[b.id].hp[b.phase];b.life=Math.min(100,b.life+10);b.round++;b.status='intro'}
-  }else if(b.cast.critical){b.round++;b.status='ready'}
-  else{b.life=Math.max(0,b.life-b.cast.retaliation);b.status='counter'}
+  }else{b.round++;b.status='ready'}
  }else if(b.status==='counter'){
-  if(!b.life)finish(s,false);else{b.round++;b.status='ready'}
+  b.life=100;b.round++;b.status='ready'
  }else return false;
  return true;
 }
