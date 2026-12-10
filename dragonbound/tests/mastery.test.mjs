@@ -58,7 +58,7 @@ test('every room generates unique, solvable sets at each independent difficulty 
    const v=play(s,5);assert.ok(v.perfect,key+'/'+step);
    assert.equal(new Set(r.previousSets[step]).size,r.set.seeds.length);assert.ok(r.ledger[step]);
   }
-  const saved=structuredClone(s.run);assert.ok(claim(s));assert.equal(s.xp,Object.values(saved.ledger).reduce((n,e)=>n+e.xp,0));
+  const saved=structuredClone(s.run);assert.ok(claim(s));assert.equal(s.xp,Object.values(saved.ledger).reduce((n,e)=>n+e.xp,s.history.at(-1).reward.challengeXP));
   s.run=saved;assert.equal(claim(s),false);
  }
 });
