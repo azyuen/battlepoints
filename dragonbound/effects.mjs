@@ -490,7 +490,7 @@ export function walkingAction(c,loadout,t,atlas,state){
  let tip;
  atlas=walkingWizardAtlases[Math.floor(config.costume/5)]?.naturalWidth?walkingWizardAtlases[Math.floor(config.costume/5)]:atlas;
  if(atlas?.naturalWidth){
- const row=config.costume%5,col=config.gender*3+(jump>1?2:moving?[0,1,2,1][Math.floor((state.walkDistance||0)/23)%4]:1);
+ const row=config.costume%5,col=config.gender*3+((state.airborne??(jump>1))?2:moving?[0,1,2,1][Math.floor((state.walkDistance||0)/23)%4]:1);
  const w=atlas.naturalWidth/6,h=atlas.naturalHeight/5;
  c.imageSmoothingEnabled=true;c.save();c.translate(attack==='melee'?22:27,-32);c.rotate(tilt);c.scale(.98,.98);const p=drawWalkingStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0);c.restore();c.drawImage(atlas,col*w,row*h,w,h,-50,-100*226/256,100,100);
  tip={x:27+.98*(p.x*Math.cos(tilt)-p.y*Math.sin(tilt)),y:-32+.98*(p.x*Math.sin(tilt)+p.y*Math.cos(tilt))};
