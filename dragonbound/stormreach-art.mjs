@@ -20,7 +20,14 @@ export function mechanismFrame(key,i,x,y,width){const box=cuts[key][i],scale=wid
 function frame(c,key,i,x,y,w){if(!mech.im?.naturalWidth)return;const f=mechanismFrame(key,i,x,y,w);c.drawImage(mech.im,...f.box,f.x,f.y,f.w,f.h)}
 export function stormMechanism(c,key,y,power,seconds,portalOnly=false){
  const a=segment(power,0,.35),b=segment(power,.42,.95);
- if(key==='sky-chain'||key==='sky-portal'){
+ if(key==='dock-lift'||key==='dock-chain'){
+  const lift=segment(power,.25,.65),fan=segment(power,.68,1),h=lift*27;
+  frame(c,'receiver',Math.round(a*2),132,y,30);
+  c.save();c.strokeStyle='#a88955';c.lineWidth=2;c.beginPath();c.moveTo(160,y-4);c.lineTo(160,y-56);c.moveTo(188,y-4);c.lineTo(188,y-56);c.stroke();c.restore();
+  paint(c,mech.im,[1358,57,168,89],174,y-5-h,44);
+  if(key==='dock-chain'){paint(c,mech.im,[645,190,151,128],218,y,37);frame(c,'fan',fan>.1?1+Math.floor(seconds*9)%2:0,218,y-4,24)}else frame(c,'crystal',lift>.8?1:0,218,y,30);
+  if(power>0&&power<1){c.save();c.fillStyle='#bafaff';c.shadowColor='#65ddff';c.shadowBlur=8;c.beginPath();c.arc(132+86*power,y-24,2.5,0,Math.PI*2);c.fill();c.restore()}return;
+ }else if(key==='sky-chain'||key==='sky-portal'){
   const first=segment(power,0,.28),second=segment(power,.28,.58),third=segment(power,.60,1);
   frame(c,'receiver',Math.round(first*2),132,y,30);
   paint(c,mech.im,[645,190,151,128],166,y,37);frame(c,'fan',second>.1?1+Math.floor(seconds*9)%2:0,166,y-4,24);
