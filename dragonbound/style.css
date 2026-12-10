@@ -449,3 +449,5 @@ input[type="range"]{touch-action:pan-y}
 
 /* Character uses the same full-width panel stack and padding as Journal. */
 .character-layout>.panel{width:100%;max-width:none;margin:0;min-width:0;border-radius:8px}.character-layout>.loadout-stats{padding:20px}.character-layout>.square-profile{padding:0}.character-layout>.tab-caption{margin:0}.character-layout>.loadout-stats h2{font-size:30px;line-height:1.15}@media(max-width:700px){.character-layout>.loadout-stats{padding:14px}}
+
+.evolution-stage .portrait,.evolving .portrait,.hatch-stage .portrait{image-rendering:auto}

@@ -86,8 +86,8 @@ export const skyRooms=[
  ['The cloud wraith','wraith','Order the captured charges to break the wraith’s shield.','The wraith disperses.','Cast the spell','I'],
  ['The charge accumulator','wind-relay','Combine the two charges in the accumulator.','The first receiver charges the second.','Combine charges','I'],
  ['The observatory griffin','sentinel','Combine unlike shield fractions to break the defence.','The griffin yields.','Cast the spell','I'],
- ['The discharge valve','sky-chain','Calculate the remaining charge to engage the receiver, turbine and crystal in sequence.','The receiver starts the turbine, which powers the crystal.','Activate machine','I'],
- ['The observatory exit engine','sky-portal','Balance the exit engine’s three readings to power its receiver, turbine and portal.','The engine starts, the portal opens and the passage is restored.','Unlock exit','A']
+ ['The discharge valve','observatory-drive','Calculate the remaining charge to engage the receiver, gearbox and crystal in sequence.','The receiver turns the linked gears, which power the crystal.','Activate machine','I'],
+ ['The observatory exit engine','observatory-portal','Balance the exit engine’s three readings to charge its glowing orb and unlock the portal.','The orb powers the portal through its conduit, restoring the passage.','Unlock exit','A']
 ].map(([name,device,discovery,clue,action,type],i)=>({name,device,discovery,clue,action,type,skill:44+i}));
 export const stormRooms=k=>k===STORMHEART?heartRooms:k===CLOUDSPIRE?cloudRooms:k===SKYFORGE?skyRooms:windRooms;
 const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);

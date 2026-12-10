@@ -39,9 +39,9 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
  if(!valid()||!canvas.isConnected)return null;
  const success=mode==='success',reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const key=review?(storm?'wind-relay':'relay'):step<0?'intro':scenes[id].steps[step];
- const enemy=enemyKinds.has(key),stage=engineStage(key),portal=key==='portal'||key==='wind-portal'||key==='sky-portal';
+ const enemy=enemyKinds.has(key),stage=engineStage(key),portal=key==='portal'||key==='wind-portal'||key==='sky-portal'||key==='observatory-portal';
  const plate=key==='treadle'||stage===0,lever=key==='transmission'||stage===1;
- const duration=reduced?900:portal?7600:(key==='sky-chain'||key==='dock-chain'||key==='dock-lift')?4600:stage===2?3800:plate||lever?2600:2900;
+ const duration=reduced?900:portal?7600:(key==='sky-chain'||key==='dock-chain'||key==='dock-lift'||key==='observatory-drive')?4600:stage===2?3800:plate||lever?2600:2900;
  const camera=stage>=0?7:Math.max(0,step);
  const c=canvas.getContext('2d');canvas.width=768;canvas.height=420;
  // Composite the whole equipped party so even additive book effects fade together.
@@ -72,7 +72,7 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
   const startX=stage===1?125:stage===2?141:34+shift;
   const offset=startX-34-shift+(endX-startX)*walk;
   const jump=plate?Math.sin(Math.PI*segment(u,.40,.60))*12+segment(u,.40,.60)*(18-power*4):stage===1?14*(1-walk):0;
-  const targetX=storm?(enemy?183:(key.startsWith('sky-')||key.startsWith('dock-'))?132:151):enemy||portal?183:stage===2?207:152;
+  const targetX=storm?(enemy?183:key==='observatory-portal'?145:(key.startsWith('sky-')||key.startsWith('dock-')||key==='observatory-drive')?132:151):enemy||portal?183:stage===2?207:152;
   const targetY=storm?(enemy?floor-stormAim(key):floor-23):enemy?floor-enemies.towerEnemyAim(key,183,floor,seconds).y:portal?48:stage===2?23:19;
   const alpha=portal?1-segment(u,.91,.99):1;
   party.setTransform(3,0,0,3,0,0);party.clearRect(0,0,256,140);

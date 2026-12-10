@@ -1,6 +1,6 @@
 // Measured painted atlas rectangles: mechanisms 1536×512 (irregular rows),
 // enemies 1254×1254 (3×3), guardian 1024×1536 (three vertical poses).
-import {segment} from './frost-mechanisms.mjs';
+import {segment,gearbox,wire,lamp} from './frost-mechanisms.mjs';
 const load=name=>{if(typeof Image==='undefined')return {im:null,ready:Promise.resolve(false)};const im=new Image();const ready=new Promise(resolve=>{im.onload=()=>resolve(true);im.onerror=()=>resolve(false);im.src=new URL('./assets/'+name+'.webp',import.meta.url).href});return {im,ready}};
 const mech=load('stormreach-mechanisms'),enemy=load('stormreach-enemies'),boss=load('stormreach-boss');
 export const stormArtReady=Promise.all([mech.ready,enemy.ready,boss.ready]);
@@ -20,7 +20,17 @@ export function mechanismFrame(key,i,x,y,width){const box=cuts[key][i],scale=wid
 function frame(c,key,i,x,y,w){if(!mech.im?.naturalWidth)return;const f=mechanismFrame(key,i,x,y,w);c.drawImage(mech.im,...f.box,f.x,f.y,f.w,f.h)}
 export function stormMechanism(c,key,y,power,seconds,portalOnly=false){
  const a=segment(power,0,.35),b=segment(power,.42,.95);
- if(key==='dock-lift'||key==='dock-chain'){
+ if(key==='observatory-drive'){
+  const drive=segment(power,.28,.72),output=segment(power,.72,1);
+  wire(c,132,218,y-5,segment(power,.18,.9));
+  frame(c,'receiver',Math.round(a*2),132,y,30);
+  gearbox(c,175,y,drive,output,drive>0?seconds*.9:0);
+  frame(c,'crystal',output>.35?1:0,218,y,32);return;
+ }else if(key==='observatory-portal'){
+  wire(c,145,205,y-5,segment(power,.25,.65));
+  lamp(c,145,y,segment(power,0,.42));
+  stormMechanism(c,'wind-portal',y,segment(power,.48,1),seconds,true);return;
+ }else if(key==='dock-lift'||key==='dock-chain'){
   const lift=segment(power,.25,.65),fan=segment(power,.68,1),h=lift*27;
   frame(c,'receiver',Math.round(a*2),132,y,30);
   c.save();c.strokeStyle='#a88955';c.lineWidth=2;c.beginPath();c.moveTo(160,y-4);c.lineTo(160,y-56);c.moveTo(188,y-4);c.lineTo(188,y-56);c.stroke();c.restore();
@@ -41,7 +51,7 @@ export function stormMechanism(c,key,y,power,seconds,portalOnly=false){
   frame(c,'lever',Math.round(a*2),151,y,38);
   // Stationary brass housing, with the rotor axle centred in its opening.
   paint(c,mech.im,[645,190,151,128],204,y,58);
-  frame(c,'fan',b>.1?1+Math.floor(seconds*9)%2:0,204,y-6,38);
+  frame(c,'fan',b>.1?1+Math.floor(seconds*9)%2:0,204,y-3.8,38);
  }else if(key==='wind-crystal'){
   frame(c,'crystal',a>.35?1:0,151,y,32);
   frame(c,'receiver',Math.round(b*2),205,y,42);

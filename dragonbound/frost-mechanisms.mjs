@@ -24,7 +24,7 @@ function frames(c, indices, x, y, size, amount) {
     c.restore();
   }
 }
-function wire(c, x, end, y, power) {
+export function wire(c, x, end, y, power) {
   c.lineCap = 'round';
   for (const [width, colour, fraction] of [[4,'#594e49',1],[2,'#a58c67',1],[1.6,'#a0f5ff',power]]) {
     c.lineWidth = width;
@@ -38,7 +38,7 @@ function gear(c,x,y,size,angle) {
   sprite(c,4,0,(240-163)*size/256,size);
   c.restore();
 }
-function gearbox(c,x,y,drive,latch,seconds) {
+export function gearbox(c,x,y,drive,latch,seconds) {
   sprite(c,29,x,y,58);
   const angle = drive * Math.PI + seconds;
   gear(c,x-7,y-19,27,angle);
@@ -60,7 +60,7 @@ function reservoir(c,x,y,fill) {
   c.strokeStyle='#fff3bc'; c.lineWidth=1.3; c.beginPath();
   c.moveTo(x,cy-1); c.lineTo(x+8*Math.cos(angle),cy-1+8*Math.sin(angle)); c.stroke();
 }
-function lamp(c,x,y,power) { frames(c,[16,17,18],x,y,45,power); }
+export function lamp(c,x,y,power) { frames(c,[16,17,18],x,y,45,power); }
 function handle(c,x,y,amount) {
   // Use the painted base and cut the moving arm from the upright lever frame.
   c.save(); c.translate(x,y); c.scale(46/256,46/256); c.translate(-128,-240);
