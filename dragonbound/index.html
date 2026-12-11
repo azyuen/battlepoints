@@ -3,6 +3,8 @@
 <meta name="build-version" content="__BUILD_VERSION__">
 <script>
 (() => {
+ // iPadOS may identify as a Mac; only actual iPhones/iPods receive the portrait gate.
+ if(/iPhone|iPod/i.test(navigator.userAgent))document.documentElement.classList.add('phone-portrait-only');
  const media=matchMedia('(prefers-color-scheme: dark)');
  const key='dragonbound.appearance';
  let preference='system';
@@ -52,4 +54,4 @@
  }
 
 })();
-</script></head><body><header><div class="bar"><button class="brand" data-nav="atlas"><img src="./crest.svg" alt=""><span>Dragonbound<small>THE SEVEN REALMS OF CHRONOSIA</small></span></button><nav aria-label="Main navigation"></nav><button data-nav="profile" class="avatar" aria-label="Player profile">♜</button></div></header><main id="app"></main><footer><span>DRAGONBOUND</span><button data-nav="parent">Parent dashboard ↗</button></footer><dialog id="modal"><div id="sheet"></div><button id="close">Close</button></dialog><div id="notice" role="status"></div></body></html>
+</script></head><body><header><div class="bar"><button class="brand" data-nav="atlas"><img src="./crest.svg" alt=""><span>Dragonbound<small>THE SEVEN REALMS OF CHRONOSIA</small></span></button><nav aria-label="Main navigation"></nav><button data-nav="profile" class="avatar" aria-label="Player profile">♜</button></div></header><main id="app"></main><footer><span>DRAGONBOUND</span><button data-nav="parent">Parent dashboard ↗</button></footer><dialog id="modal"><div id="sheet"></div><button id="close">Close</button></dialog><div id="notice" role="status"></div><section id="rotate-device" aria-label="Portrait orientation required"><svg aria-hidden="true" width="58" height="76" viewBox="0 0 58 76" fill="none" stroke="currentColor" stroke-width="2"><rect x="12" y="3" width="34" height="66" rx="6"/><path d="M24 9h10M26 62h6M5 40V24m0 0-4 5m4-5 4 5M53 36v16m0 0-4-5m4 5 4-5"/></svg><h2>Rotate to portrait</h2><p>Turn your iPhone upright to continue. Landscape is available in fullscreen Battle Point encounters.</p></section></body></html>

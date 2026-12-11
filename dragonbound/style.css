@@ -535,3 +535,67 @@ input[type="range"]{touch-action:pan-y}
 .chronicle-dungeons small{display:block;margin-top:6px;color:var(--muted)}
 .chronicle-intro{padding:8px 4px 16px;gap:12px}
 .chronicle-intro button{padding:12px 18px;margin-top:6px}
+
+
+/* Responsive landscape workspace. Phones retain the original portrait flow. */
+#rotate-device{display:none}
+.atlas-sidebar{min-width:0}
+.atlas-sidebar .realm-selection:not([hidden]){margin-top:8px;border:1px solid var(--line);border-radius:8px}
+.journal-index{display:none}
+.journal-side,.journal-chapters{min-width:0}
+.playing .game>iframe:not([data-bp-expanded]){display:block;flex:1 1 0;min-height:0;width:100%!important;height:auto!important;margin:0!important}
+@media (orientation:landscape){
+ :root.phone-portrait-only body:not(:has(iframe[data-bp-expanded])) #rotate-device{display:grid;position:fixed;inset:0;z-index:2147483647;align-content:center;justify-items:center;gap:14px;padding:24px max(32px,env(safe-area-inset-right));text-align:center;background:var(--bg);color:var(--text)}
+ :root.phone-portrait-only body:not(:has(iframe[data-bp-expanded])) #rotate-device svg{color:var(--gold)}
+ :root.phone-portrait-only body:not(:has(iframe[data-bp-expanded])) #rotate-device p{max-width:42ch;line-height:1.5}
+ :root.phone-portrait-only body:not(:has(iframe[data-bp-expanded]))>:is(header,main,footer,dialog,#notice){visibility:hidden}
+ :root.phone-portrait-only body:not(:has(iframe[data-bp-expanded]))>dialog::backdrop{visibility:hidden}
+}
+@media (orientation:landscape) and (min-width:800px){
+ :root:not(.phone-portrait-only) .bar,:root:not(.phone-portrait-only) body:not(.playing) main,:root:not(.phone-portrait-only) footer{max-width:1600px;padding-left:clamp(18px,3vw,42px);padding-right:clamp(18px,3vw,42px)}
+ :root:not(.phone-portrait-only) body:not(.playing) main{padding-top:20px}
+ :root:not(.phone-portrait-only) .bar{min-height:64px;gap:20px}
+ :root:not(.phone-portrait-only) .heading{margin-bottom:18px}
+ :root:not(.phone-portrait-only) main:has(>.mapframe){display:grid;grid-template-columns:minmax(0,1.85fr) minmax(260px,1fr);gap:14px 20px;align-items:start}
+ main:has(>.mapframe)>.tab-caption,main:has(>.mapframe)>.resume-expedition{grid-column:1/-1;margin:0}
+ main:has(>.mapframe)>.mapframe{grid-column:1;min-width:0}
+ main:has(>.mapframe)>.atlas-sidebar{grid-column:2;display:grid;gap:12px;align-content:start}
+ .atlas-sidebar .atlas-combined{margin-top:0!important;padding:18px!important}
+ .atlas-sidebar .realm-selection:not([hidden]){margin:0;padding:16px;flex-wrap:wrap;gap:10px}
+ .atlas-sidebar .realm-selection b{font-size:20px}
+ .atlas-sidebar .realm-selection small{font-size:13px}
+ .atlas-sidebar .realm-enter{min-height:44px;font-size:13px;padding:10px 14px}
+ .mapart .maplabel,.mapart .maplabel.active{font-size:clamp(10px,1.1vw,15px);white-space:nowrap}
+ .realmtrail{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(245px,.95fr);gap:14px;align-items:stretch}
+ .realmtrail>.trailconnector{display:none}
+ .realmtrail>.realmstop{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;min-width:0}
+ .realmtrail>.realmstop .realmthumb{aspect-ratio:16/8;min-height:100px}
+ .realmtrail>.realmstop .pad{padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+ .realmtrail>.realmstop h2{font-size:clamp(19px,2vw,27px);margin:0}
+ .realmtrail>.realmstop .primary{margin-top:auto;width:100%;min-height:44px}
+ .realmtrail>article:last-child:not(.realmstop){grid-column:3;grid-row:1/span 2;align-self:start}
+ .character-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+ .character-layout>.tab-caption,.character-layout>details{grid-column:1/-1}
+ .character-layout>.square-profile{grid-column:1;grid-row:2/span 3;align-self:start}
+ .character-layout>.loadout-stats,.character-layout>p.meta{grid-column:2}
+ .character-layout>.square-profile .profile-slot b{font-size:clamp(12px,1.35vw,17px)}
+ .character-layout>.loadout-stats h2{font-size:clamp(21px,2.2vw,30px)}
+ .chronicles{max-width:none;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:20px;align-items:start}
+ .journal-side{border-right:1px solid var(--line);padding-right:18px}
+ .journal-index{display:grid;gap:6px}
+ .journal-index button{text-align:left;white-space:normal;min-height:42px}
+ .journal-chapters>.chronicle-entry:first-child{margin-top:0}
+ .playing .game>.panel:has(>.hero):has(>.room){grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0}
+ .playing .game.animating>.panel:has(>.hero):has(>.room),.playing .game.victory>.panel:has(>.hero):has(>.room){grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+ .playing .game>.panel>.hero{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;align-items:stretch}
+ .playing .game>.panel>.hero.intro-hero{grid-template-rows:minmax(0,1fr)}
+ .playing .game>.panel>.hero>.hud,.playing .game>.panel>.hero>.rail{position:static;flex:none}
+ .playing .game>.panel>.hero .scene-frame{min-width:0;min-height:0;height:100%;display:grid;place-items:center}
+ .playing .game>.panel>.hero .scene-frame .scenery{width:100%;height:100%;min-height:0;object-fit:contain}
+ .playing .game>.panel>.hero .scene-story{font-size:clamp(14px,1.45vw,19px)}
+ .playing .game>.panel>.room{max-width:none;min-width:0;border-left:1px solid var(--line);padding:clamp(16px,2vw,30px);overflow-y:auto}
+ .playing .game>.panel>.room h2{font-size:clamp(23px,2vw,30px)}
+ .playing .game>.panel>.room p{font-size:clamp(14px,1.25vw,17px);line-height:1.5}
+ .playing .game>.panel>.room .actions button{min-height:44px}
+ .playing .game>.panel>.room .dial{width:clamp(120px,28dvh,215px)}
+}
