@@ -1,3 +1,4 @@
+import {PlatformRoute} from './platform-route.mjs';
 import {loadCrystalArt,prop,portal,ring} from './crystaldeep-art.mjs';
 // Surface coordinates are measured on the 660-wide panoramas and 340-wide reservoir reference.
 const rooms=[
@@ -11,7 +12,7 @@ const rooms=[
   enemies:[['prowler',0,.25],['prism',1,.44],['bat',4,.5],['warden',0,.75],['prism',8,.55]],exit:[590,180],
   control:['plate',145,169],machine:['forge',85,199],moving:[['bridge',270,199,64,0],['lift',482,199,0,-98]],spring:[207,199],
   hint:'Climb onto the pressure plate above the vault entrance to energise the crystal bridge.'},
- {title:'Sunken Reservoir',file:'sunken-reservoir',w:340,h:372,floor:344,s:2.7,
+ {title:'Sunken Reservoir',file:'sunken-reservoir',w:340,h:372,floor:344,s:2.7,galleryStop:(344-179)/293,
   ledges:[[0,94,316],[132,169,323],[82,123,291],[213,279,291],[141,204,275],[246,281,241],[62,99,247],[186,232,251],[0,287,179],[6,143,139],[222,275,144],[145,180,130],[200,235,106],[231,281,84],[261,340,51]],
   enemies:[['warden',0,.38],['bat',4,.78],['prism',6,.5],['prowler',9,.74],['bat',13,.6],['prism',15,.7]],exit:[311,51],
   control:['lever',66,344],machine:['pump',93,344],moving:[['lift',297,344,0,-293]],spring:[125,344],
@@ -27,45 +28,17 @@ export const crystalNames={warden:'Geode Warden',bat:'Shardwing',prowler:'Amethy
 const classes={warden:'sentinel',bat:'wraith',prowler:'wraith',prism:'cog',colossus:'bell'};
 export function crystalImages(){loadCrystalArt();return rooms.map(r=>{const im=new Image();im.src=new URL('./assets/crystaldeep-'+r.file+'.webp',import.meta.url);return im})}
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-export class CrystalStage{
- constructor(room){
-  this.room=room;const r=this.map=rooms[room];this.title=r.title;this.width=r.w*r.s;this.height=r.h*r.s;this.floor=r.floor*r.s;
-  this.platforms=[{a:0,b:this.width,h:0},...r.ledges.map(([a,b,y])=>({a:a*r.s,b:b*r.s,h:(r.floor-y)*r.s}))];
-  this.control=r.control&&{kind:r.control[0],x:r.control[1]*r.s,h:(r.floor-r.control[2])*r.s,on:false};
-  this.carriers=r.moving.map(([key,x,y,dx,dy])=>{
-   const width=room===2?62:key==='bridge'?122:86,body={a:x*r.s-width/2,b:x*r.s+width/2,h:(r.floor-y)*r.s};
-   this.platforms.push(body);return {key,x:x*r.s,h:body.h,dx:dx*r.s,dh:-dy*r.s,width,body}
-  });
-  this.spring={x:r.spring[0]*r.s,h:(r.floor-r.spring[1])*r.s,delay:0,cool:0};
-  this.time=0;this.gate=0;this.open=0;this.hazards=[];
- }
+export class CrystalStage extends PlatformRoute{
+ constructor(room){super(room,rooms[room])}
  get instruction(){return this.open>0?'Enter the glowing amethyst portal.':this.room===3?this.map.hint:this.control.on?'Defeat the remaining guards and enter the portal'+(this.room===2?' on the top balcony.':'.'):this.map.hint}
  spawn(health){
   const list=[...this.map.enemies];if(this.room===3)list.push(['colossus',7,.62]);
   return list.map(([species,index,u])=>{const platform=this.platforms[index],kind=classes[species],x=platform.a+(platform.b-platform.a)*u,hp=Math.round(health(kind)*(kind==='bell'?1.65:1));return {species,kind,x,platform,anchor:x,hp,maxHp:hp,fire:1.5,arrival:.55,hit:0,dormant:kind==='bell'}})
  }
- leverAt(x,h){const d=this.control;return d?.kind==='lever'&&!d.on&&Math.abs(x-d.x)<48&&Math.abs(h-d.h)<32?d:null}
  constrain(x,previous,h){
   const edge=264*this.map.s;
   return this.room===1&&this.gate<.95&&previous<=edge&&x>edge&&h<86?edge:x
  }
- advance(dt,t,x,h,grounded,clear){
-  let carryX=0,carryH=0,launch=false;const d=this.control;
-  if(d?.kind==='plate'&&grounded&&Math.abs(x-d.x)<38&&Math.abs(h-d.h)<12)d.on=true;
-  if(!d||d.on){this.time+=dt;this.gate=Math.min(1,this.gate+dt)}
-  for(const lift of this.carriers){
-   const p=lift.body,oldX=(p.a+p.b)/2,oldH=p.h,riding=grounded&&x>=p.a-8&&x<=p.b+8&&Math.abs(h-p.h)<2;
-   let u=clamp(((1-Math.cos(this.time*(this.room===2?.28:.75)))/2-.10)/.8,0,1);
-   if(this.room===2){const gallery=(344-179)/293;u=u<.46?u*gallery/.46:u>.64?gallery+(u-.64)*(1-gallery)/.36:gallery}
-   const cx=lift.x+lift.dx*u;p.a=cx-lift.width/2;p.b=cx+lift.width/2;p.h=lift.h+lift.dh*u;if(riding){carryX+=cx-oldX;carryH+=p.h-oldH}
-  }
-  const s=this.spring;s.cool=Math.max(0,s.cool-dt);
-  if(!s.cool&&grounded&&Math.abs(x-s.x)<21&&Math.abs(h-s.h)<10){s.delay=.12;s.cool=.9}
-  if(s.delay>0){s.delay-=dt;if(s.delay<=0&&Math.abs(x-s.x)<35)launch=true}
-  if(clear&&(!d||d.on))this.open=Math.min(1,this.open+dt);
-  return {carryX,carryH,launch}
- }
- atExit(x,h){const r=this.map;return this.open===1&&Math.abs(x-r.exit[0]*r.s)<38&&Math.abs(h-(r.floor-r.exit[1])*r.s)<27}
  draw(c,camera,floor,t){
   const r=this.map,d=this.control,on=!d||d.on,mx=r.machine[1]*r.s-camera,my=floor-(r.floor-r.machine[2])*r.s;
   prop(c,'pipe',mx+38,my,60);prop(c,on?'flow':'pipe',mx+78,my,32);prop(c,'elbow',mx+99,my,23);

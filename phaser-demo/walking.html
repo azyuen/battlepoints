@@ -161,17 +161,20 @@ const W=640,H=360,stage=document.querySelector('#stage'),status=document.querySe
 import {ElderStage,counts as elderCounts,enemySize,drawForestEnemy,forestImages} from '../dragonbound/elderwood-bp.mjs';
 import {CrystalStage,crystalCounts,crystalImages,crystalNames} from '../dragonbound/crystaldeep-bp.mjs';
 import {crystalSize,drawCrystalEnemy} from '../dragonbound/crystaldeep-art.mjs';
+import {DuneStage,duneCounts,duneHalls,duneNames} from '../dragonbound/dunewatch-bp.mjs';
+import {duneSizes,duneEnemy} from '../dragonbound/dunewatch-art.mjs';
+const duneMode=new URLSearchParams(location.search).has('dunewatch');
 const crystalMode=new URLSearchParams(location.search).has('crystaldeep');
-const atlasMode=crystalMode||new URLSearchParams(location.search).has('elderwood');
-const StageClass=crystalMode?CrystalStage:ElderStage;
-const realmEnemySizes=crystalMode?crystalSize:enemySize;
-const drawRealmEnemy=crystalMode?drawCrystalEnemy:drawForestEnemy;
-const realmEnemyNames=crystalMode?crystalNames:{stump:'Stump Golem',boar:'Thorn Boar',owl:'Forest Owl',moth:'Fairy Moth',elder:'Elder Golem',thornak:'Thornak'};
-const realmHalls=crystalMode?crystalImages():atlasMode?forestImages():[];
+const atlasMode=duneMode||crystalMode||new URLSearchParams(location.search).has('elderwood');
+const StageClass=duneMode?DuneStage:crystalMode?CrystalStage:ElderStage;
+const realmEnemySizes=duneMode?duneSizes:crystalMode?crystalSize:enemySize;
+const drawRealmEnemy=duneMode?duneEnemy:crystalMode?drawCrystalEnemy:drawForestEnemy;
+const realmEnemyNames=duneMode?duneNames:crystalMode?crystalNames:{stump:'Stump Golem',boar:'Thorn Boar',owl:'Forest Owl',moth:'Fairy Moth',elder:'Elder Golem',thornak:'Thornak'};
+const realmHalls=duneMode?duneHalls():crystalMode?crystalImages():atlasMode?forestImages():[];
 let realmStage=atlasMode?new StageClass(0):null;
 function realmHurt(raw){
  if(hitCooldown||death||won)return;
- const lost=Math.min(hp,guardianAbsorb(incoming(stats,raw,crystalMode?'earth':'nature')));
+ const lost=Math.min(hp,guardianAbsorb(incoming(stats,raw,crystalMode||duneMode?'earth':'nature')));
  hp-=lost;damageTaken+=lost;hitCooldown=1;damageLabels.push({x:world,h:state.jump+65,t:.8,label:'−'+dmg(lost),color:'#ff9c9c'});
 }
 const bridge=new URLSearchParams(location.search).has('game')&&parent!==window?(new URLSearchParams(location.search).has('stormreach')?parent.stormreachPreview:parent.frostveilEncounter):null;
@@ -187,7 +190,7 @@ const enemies=[],shots=[];
 let bossSpawned=false,won=false,playing=false,run=0,bp=gameInfo?.bp??250,spawned=0,result='',reward='';
 const encounters=[{name:'Frostveil',prefix:'tower',boss:'Bellkeeper',order:['cog','wraith','sentinel','cog','wraith','cog','sentinel','wraith','cog','sentinel']},{name:'Tidal Observatory',prefix:'tide',boss:'Leviathan',order:['wraith','cog','wraith','sentinel','cog','wraith','cog','sentinel','wraith','cog']},{name:'Brass Foundry',prefix:'foundry',boss:'Brass Colossus',order:['cog','sentinel','cog','wraith','cog','sentinel','wraith','cog','wraith','sentinel']}];
 if(stormPreview)encounters[0]={name:'Stormreach',prefix:'storm',boss:'Tempest',order:['cog','wraith','sentinel','cog','wraith','cog','sentinel','wraith']};
-if(crystalMode)encounters[0]={name:'Crystaldeep',prefix:'crystaldeep',boss:'Obsidian Colossus',order:[]};else if(atlasMode)encounters[0]={name:'Elderwood',prefix:'elderwood',boss:'Thornak, the Ancient Guardian',order:[]};
+if(duneMode)encounters[0]={name:'Dunewatch',prefix:'dunewatch',boss:'The Sandwarden',order:[]};else if(crystalMode)encounters[0]={name:'Crystaldeep',prefix:'crystaldeep',boss:'Obsidian Colossus',order:[]};else if(atlasMode)encounters[0]={name:'Elderwood',prefix:'elderwood',boss:'Thornak, the Ancient Guardian',order:[]};
 let encounter=encounters[0];
 const sparks=[];
 const held=new Set();
@@ -248,7 +251,7 @@ function portalUse() {
     const lever = realmStage.leverAt(world, state.jump);
     if (lever) {
       lever.on = true;
-      battleLog(crystalMode?"Crystal machinery powered.":"The stone passage opens.", "win");
+      battleLog(duneMode?"The sun mechanism is aligned.":crystalMode?"Crystal machinery powered.":"The stone passage opens.", "win");
       return true;
     }
     return false;
@@ -499,7 +502,7 @@ function drawEncounterEnemy(c, e, t) {
   foundryEnemy(c, { cog: "mite", wraith: "drone", sentinel: "guard" }[e.kind], pose, 0, 0, t);
   return true;
 }
-const roomCounts=crystalMode?crystalCounts:atlasMode?elderCounts:stormPreview?[8,14,16,14]:[8,10,12,6];
+const roomCounts=duneMode?duneCounts:crystalMode?crystalCounts:atlasMode?elderCounts:stormPreview?[8,14,16,14]:[8,10,12,6];
 let placed=false,mobileQueue=[];
 function roomOrder(){if(atlasMode)return Array(roomCounts[room]);if(stormMode()&&room===3)return ['sentinel','cog','wraith','cog','sentinel','wraith','cog','wraith','sentinel','cog','wraith','cog','sentinel','wraith'];if(stormMode()&&room===2)return ['sentinel','cog','wraith','cog','wraith','cog','wraith','sentinel','cog','wraith','cog','wraith','cog','wraith','sentinel','cog'];if(stormMode()&&room===1)return ['sentinel','cog','wraith','cog','wraith','cog','sentinel','wraith','cog','wraith','cog','sentinel','cog','wraith'];return Array.from({length:roomCounts[room]},(_,i)=>encounter.order[(i+room*3)%encounter.order.length]);}
 function placeRoomEnemies() {
@@ -2215,7 +2218,7 @@ function render(c, now) {
     c.font = "20px Georgia, serif";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    const label = crystalMode ? "Enter the amethyst portal" : atlasMode ? "Enter the emerald portal" : "Walk right to continue →",
+    const label = duneMode ? "Enter the golden portal" : crystalMode ? "Enter the amethyst portal" : atlasMode ? "Enter the emerald portal" : "Walk right to continue →",
       bw = c.measureText(label).width + 36;
     c.fillStyle = "rgba(12,20,32,.78)";
     c.fillRect(W - bw - 12, H - 50, bw, 38);

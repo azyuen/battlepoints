@@ -1,0 +1,93 @@
+import {PlatformRoute} from './platform-route.mjs';
+import {duneImages,duneProp,duneDoor} from './dunewatch-art.mjs';
+
+// Coordinates follow the visible top edges on the reference panoramas at the widths below.
+const routes=[
+ {title:'Oasis of Fortune',file:'oasis',w:640,h:213,s:2.25,floor:148,
+ ledges:[[53,135,72],[139,184,98],[216,286,108],[315,390,85],[452,548,101],[539,620,70]],
+ moving:[['ferry',185,136,95,-37],['lift',501,148,0,-53]],spring:[130,148],control:['lever',106,148],machine:[161,148],exit:[547,148],
+ enemies:[['scorpion',0,.25],['scarab',2,.52],['golem',0,.63],['obelisk',5,.55]],hint:'Pull the oasis lever with Cast to power the ferry and the brass lift.'},
+ {title:'Temple of Chance',file:'temple',w:640,h:320,s:2,floor:302,
+ ledges:[[46,137,254],[151,238,279],[318,427,278],[450,519,259],[498,595,240],[43,119,217],[139,190,233],[203,264,225],[282,375,215],[391,538,205],[553,634,202],[192,457,160],[464,569,145],[58,173,81]],
+ moving:[['bridge',257,251,62,0],['lift',580,302,0,-102]],spring:[116,302],control:['plate',190,279],machine:[211,302],exit:[589,202],
+ enemies:[['scorpion',0,.31],['obelisk',2,.62],['scarab',7,.45],['golem',10,.57],['scorpion',0,.76]],hint:'Step on the sun plate above the entrance to align the wheel and raise the exit lift.'},
+ {title:'Sunspire Observatory',file:'observatory',w:444,h:500,s:2,floor:434,
+ ledges:[[25,78,402],[319,430,378],[6,159,295],[53,136,263],[253,442,267],[6,157,195],[251,426,193],[1,337,102]],
+ moving:[['lift',205,434,0,-332],['ferry',299,193,-79,0]],galleryStop:(434-267)/332,spring:[103,434],control:['lever',134,434],machine:[162,434],exit:[266,102],
+ enemies:[['golem',0,.56],['scorpion',2,.58],['scarab',3,.65],['obelisk',5,.55],['scarab',7,.57],['golem',8,.55]],hint:'Aim the brass lens with Pull. Ride the central lift and clear both balconies on the way up.'},
+ {title:'Sanctum of the Sands',file:'sanctum',w:640,h:214,s:2.4,floor:182,
+ ledges:[[26,85,136],[4,87,89],[98,225,117],[99,231,69],[229,340,127],[344,427,137],[455,565,119],[585,638,136]],
+ moving:[['lift',151,182,0,-65],['bridge',374,167,58,-36]],spring:[264,182],machine:[280,182],exit:[566,182],
+ enemies:[['scorpion',0,.28],['scarab',1,.6],['golem',3,.6],['obelisk',5,.55],['scarab',6,.52],['golem',0,.78]],hint:'Clear the sanctum guards to awaken the Sandwarden in the eastern court.'}
+];
+export const duneCounts=routes.map(r=>r.enemies.length);
+export const duneHalls=()=>duneImages(routes.map(r=>r.file));
+export const duneNames={scorpion:'Dune Scorpion',golem:'Sandstone Golem',obelisk:'Sunspire Sentinel',scarab:'Gilded Scarab',sandwarden:'The Sandwarden'};
+const kinds={scorpion:'wraith',golem:'sentinel',obelisk:'cog',scarab:'wraith',sandwarden:'bell'};
+export class DuneStage extends PlatformRoute{
+ constructor(room){super(room,routes[room])}
+ get instruction(){return this.open?'Walk into the golden portal.':this.control?.on?'The machinery is powered. Clear the guards to open the golden portal.':this.map.hint}
+ constrain(x){return x}
+ spawn(health){
+  const list=this.room===3?[...this.map.enemies,['sandwarden',0,.81]]:this.map.enemies;
+  return list.map(([species,i,u])=>{const platform=this.platforms[i],kind=kinds[species],hp=Math.round(health(kind)*(kind==='bell'?1.45:1)),x=platform.a+u*(platform.b-platform.a);
+   return {species,kind,x,anchor:x,hp,maxHp:hp,platform,arrival:.6,fire:1.6,cast:0,hit:0,pattern:0,dormant:kind==='bell'}
+  });
+ }
+ ai(e,dt,t,x,h,hurt,log){
+  if(e.hp<=0||e.dormant)return;
+  e.hit=Math.max(0,e.hit-dt);e.poseTime=Math.max(0,(e.poseTime||0)-dt);
+  if(e.freeze>0){e.freeze-=dt;return}
+  const boss=e.kind==='bell',air=e.species==='scarab',floor=e.platform.h,dir=Math.sign(x-e.x)||1,gap=Math.abs(x-e.x);
+  if(air)e.hover=24+12*Math.sin(2*t+e.anchor);
+  if(e.dash>0){e.dash-=dt;e.x+=e.dir*dt*185;if(gap<42&&Math.abs(h-floor-(e.hover||0))<58)hurt(8)}
+  else if(!boss&&e.species!=='obelisk'&&!e.cast&&gap>34)e.x+=dt*dir*(air?29:e.species==='golem'?16:32);
+  e.x=Math.max(e.platform.a+10,Math.min(e.platform.b-10,e.x));
+  if(e.cast>0){
+   e.cast=Math.max(0,e.cast-dt);if(e.cast)return;
+   e.poseTime=.4;
+   if(e.move==='vortex'){
+    for(const sign of [-1,1])this.hazards.push({type:'vortex',x:e.x,h:floor+18,v:sign*174,vh:0,age:0});
+   }else if(e.move==='sunfall'){
+    for(const offset of e.hp<e.maxHp*.45?[-76,0,76]:[0])this.hazards.push({type:'mark',x:x+offset,h,age:0});
+   }else if(e.move==='bolt'){
+    const sx=e.x+e.dir*22,sy=floor+(boss?88:38),flight=Math.max(.65,Math.hypot(x-sx,h+38-sy)/205);
+    this.hazards.push({type:'bolt',x:sx,h:sy,v:(x-sx)/flight,vh:(h+38-sy)/flight,age:0});
+   }else if(e.species==='golem'){if(gap<76&&Math.abs(h-floor)<70)hurt(12)}
+   else e.dash=.48;
+   return
+  }
+  if(gap>(boss?530:e.species==='obelisk'?270:e.species==='golem'?69:138)||(!boss&&Math.abs(h-floor)>110))return;
+  e.fire-=dt;if(e.fire>0)return;
+  e.dir=dir;e.move=boss?['bolt','vortex','sunfall'][e.pattern++%3]:e.species==='obelisk'?'bolt':'melee';
+  e.cast=boss?.85:.46;e.fire=boss?(e.hp<e.maxHp*.45?1.05:1.85):2.2;
+  if(boss)log({bolt:'The Sandwarden gathers a sunbolt. Change direction!',vortex:'Sand coils at its feet. Jump the rolling whirlwinds!',sunfall:'Gold rings mark falling sand. Step clear!'}[e.move],'hurt')
+ }
+ tickHazards(dt,x,h,hurt,impact){
+  this.hazards=this.hazards.filter(p=>{
+   p.age+=dt;
+   if(p.type==='mark'){if(p.age>=.85){p.type='fall';p.h+=215;p.v=0;p.vh=-240;p.age=0}return true}
+   p.x+=p.v*dt;p.h+=p.vh*dt;
+   if(Math.abs(p.x-x)<(p.type==='vortex'?27:21)&&p.h>=h-3&&p.h<h+80){hurt(p.type==='bolt'?9:13);return false}
+   if(p.type==='fall'&&this.platforms.some(s=>p.x>=s.a&&p.x<=s.b&&p.h<=s.h&&p.h-p.vh*dt>=s.h)){impact(p);return false}
+   return p.age<4&&p.x>0&&p.x<this.width&&p.h>=0;
+  });
+ }
+ draw(c,camera,floor,t){
+  const r=this.map,s=r.s,d=this.control,on=!d||d.on;
+  const [mx,my]=r.machine,x=mx*s-camera,y=floor-(r.floor-my)*s;
+  const pairs=[['gauge','full'],['wheel','aligned'],['lens','litLens'],['lens','litLens']];
+  duneProp(c,pairs[this.room][on?1:0],x,y,50);
+  if(d)duneProp(c,d.kind+(on?'On':''),d.x-camera,floor-d.h+2,39);
+  const spring=this.spring;duneProp(c,spring.cool>.4?'launch':'launcher',spring.x-camera,floor-spring.h+3,42,spring.delay>0?8:spring.cool>.4?29:12);
+  for(const lift of this.carriers){const xx=(lift.body.a+lift.body.b)/2-camera,yy=floor-lift.body.h;duneProp(c,lift.key,xx,yy+25,lift.width,27)}
+  if(this.room<3)duneDoor(c,r.exit[0]*s-camera,floor-(r.floor-r.exit[1])*s,this.open);
+  for(const p of this.hazards){
+   const xx=p.x-camera,yy=floor-p.h;c.save();c.translate(xx,yy);c.strokeStyle='#79421e';c.fillStyle='#ffc75b';c.lineWidth=2;
+   if(p.type==='vortex'){for(let j=0;j<4;j++){c.beginPath();c.ellipse(Math.sin(t*12+j)*3,11-6*j,6+j*3,3,j*.08,0,Math.PI*2);c.fill();c.stroke()}}
+   else if(p.type==='mark'){c.beginPath();c.ellipse(0,0,26,5,0,0,Math.PI*2);c.strokeStyle='#ffd76a';c.stroke()}
+   else{c.rotate(t*5);c.beginPath();c.moveTo(0,-12);c.lineTo(7,0);c.lineTo(0,12);c.lineTo(-7,0);c.closePath();c.fill();c.stroke()}
+   c.restore()
+  }
+ }
+}
