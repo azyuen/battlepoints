@@ -9,18 +9,18 @@ export const elderSkills=['Polygon properties','Boundary lengths','Composite are
 export const rooms=[
  [
  ['Ancient Stone Lock',0,'F','lock','A carved seal holds the sandstone door shut.'],
- ['Stump Golem',1,'F','stump','A small guardian patrols the rectangular courtyard.'],
+ ['Stump Golem',1,'F','stump','A corrupted guardian patrols the rectangular courtyard.'],
  ['Broken Temple Bridge',1,'I','bridge','Three mossy spans hang apart above the crossing.'],
  ['Temple Floor Restoration',2,'F','floor','Sunken tiles break the pattern in the temple floor.'],
- ['Thorn Boar',1,'I','boar','A thorn-backed boar guards a winding boundary.'],
+ ['Thorn Boar',1,'I','boar','A corrupted thorn-backed boar guards a winding boundary.'],
  ['Ancient Counterweight Machine',2,'I','balance','Two stone beds pull against a wooden balance.'],
- ['Temple Guardian',2,'A','elder','A stone elder bars the passage to Worldroot.']
+ ['Temple Guardian',2,'A','elder','A corrupted stone elder bars the passage to Worldroot.']
  ],[
  ['Wooden Balance Platform',3,'F','angle','A wooden beam rests against an engraved angle scale.'],
- ['Forest Owl',3,'I','owl','An owl wheels above the sanctuary’s angle markers.'],
+ ['Forest Owl',3,'I','owl','A corrupted owl wheels above the sanctuary’s angle markers.'],
  ['Ancient Windmill',4,'F','mill','Four still sails cast a cross-shaped shadow.'],
  ['Symmetry Gate',5,'F','symmetry','Two halves of the root gate have slipped out of alignment.'],
- ['Fairy Moth',3,'I','moth','A moth traces a triangle of green sparks.'],
+ ['Fairy Moth',3,'I','moth','A corrupted moth traces a triangle of green sparks.'],
  ['Rotating Rune Machine',4,'I','disc','Two wheels must turn to the same heading.'],
  ['Worldroot Ascension',5,'A','ascent','The canopy lift waits beneath a sealed emerald arch.']
  ],[
@@ -28,17 +28,17 @@ export const rooms=[
  ['Thorn Boar Ambush',6,'I','boar','Hoofprints cross the grid and disappear behind a pillar.'],
  ['Moving Stone Passage',7,'F','translate','Stone blocks must slide together without turning.'],
  ['Reflection Chamber',7,'I','reflect','Twin pillars face one another across a mirror line.'],
- ['Forest Spirit Encounter',4,'I','owl','A forest owl circles the compass rose.'],
+ ['Forest Spirit Encounter',4,'I','owl','A corrupted forest owl circles the compass rose.'],
  ['Labyrinth Control Machine',7,'I','maze','Three pressure plates control the old stone passages.'],
  ['The Emerald Maze',7,'A','path','A sequence of transformations reveals the way out.']
  ],[
  ['Sacred Geometry',0,'F','rune','Carved polygons surround an unlit rune.'],
- ['Elder Golem',2,'I','elder','A heavy golem guards the courtyard boundary.'],
+ ['Elder Golem',2,'I','elder','A corrupted golem guards the courtyard boundary.'],
  ['Ancient Construction Machine',8,'F','build','Stone pieces wait beneath the construction frame.'],
  ['Spatial Transformation Engine',4,'I','rotate','The compass wheel must face the throne.'],
- ['Guardian’s Defences',3,'I','elder','A second stone sentinel raises its shield.'],
+ ['Guardian’s Defences',3,'I','elder','A corrupted stone sentinel raises its shield.'],
  ['Heart of Elderwood',2,'A','heart','A crystal, windmill and counterweight feed the heart of the tree.'],
- ['Thornak, the Ancient Guardian',7,'A','thornak','Thornak roots himself above the throne. Break each of his three seals.']
+ ['Thornak, the Ancient Guardian',7,'A','thornak','Thornak, once Elderwood’s protector, is bound by corruption. Break its three seals to send him into dormancy.']
  ]];
 export const elderDungeons=Object.fromEntries(elderKeys.map((id,i)=>[id,{title:elderTitles[i],focus:elderFocus[i],skills:rooms[i].map(r=>68+r[1]),requires:i?[elderKeys[i-1]]:[],art:'gate'}]));
 const kinds=['triangle','quadrilateral','pentagon','hexagon','heptagon','octagon','nonagon','decagon'];
@@ -103,5 +103,5 @@ export function elderQuestion(id,step,seed,index=0,level=1){
    return options.includes(v)?'<button type="button" data-geometry-point="'+v+'">'+v+'</button>':'<span>'+v+'</span>'
   }).join('')+'</div>';
  }
- return {name,skill:[68+skill],type,device,scene:device,discovery,story,diagram,fields:[{type:options?'select':'number',label,unit,value,...(options?{options}:{})}],hint:guide,guide,clue:name+' cleared.',action:'Charge the dragon',difficulty:level};
+ return {name,skill:[68+skill],type,device,scene:device,discovery,story,diagram,fields:[{type:options?'select':'number',label,unit,value,...(options?{options}:{})}],hint:guide,guide,clue:['stump','boar','elder','owl','moth','thornak'].includes(device)?name+' subdued.':name+' restored for now.',action:'Charge the dragon',difficulty:level};
 }
