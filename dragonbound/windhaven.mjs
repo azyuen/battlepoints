@@ -2,14 +2,14 @@
 export const WINDHAVEN='windhaven-village';
 export const windSkills=['Fraction · equal partitions','Fraction · numerator and denominator','Fraction · constructing a share','Fraction · collections','Fraction · number-line position','Fraction · unit comparisons','Fraction · equivalent shares and reference whole','Fraction · mixed conceptual reasoning'];
 export const windRooms=[
- ['The wind regulator','wind-regulator','The regulator and its fan stand beside the path. Restore the balanced chambers to restart the fan.','The handle engages and the fan spins.','Restore the regulator','F'],
- ['The rogue rotor drone','cog','A rogue drone blocks the skywalk. Read its divided energy core to charge the dragon’s spell.','The drone falls silent.','Cast the spell','F'],
+ ['The wind regulator','wind-regulator','The regulator and its fan stand beside the path. Restore the balanced chambers to restart the fan.','Rune magic restores the regulator and the fan spins.','Restore the regulator','F'],
+ ['The rogue rotor drone','cog','A corrupted drone blocks the skywalk. Read its divided energy core to charge the dragon’s spell.','The drone falls dormant.','Cast the spell','F'],
  ['The crystal distributor','wind-crystal','A crystal pedestal feeds a dark receiver. Choose the share of its chambers that must carry the signal.','The crystal glows and the receiver answers.','Send the charge','F'],
- ['The cloud wraith','wraith','A wraith has captured a collection of wind crystals. Work out the share to release them.','The wraith disperses and the crystals are freed.','Cast the spell','F'],
+ ['The cloud wraith','wraith','A wraith has captured a collection of wind crystals. Work out the share to release them.','The wraith falls dormant and the crystals are freed.','Cast the spell','F'],
  ['The wind gauge','wind-gauge','The brass receiver has lost its position along the wind scale. Find the correct fraction of the scale.','The receiver sends a wind pulse.','Set the gauge','F'],
- ['The skywalk griffin','sentinel','An armoured griffin guards the wind tower. Compare the size of its shield sectors to break the defence.','The griffin yields and the path is clear.','Cast the spell','I'],
+ ['The skywalk griffin','sentinel','An armoured griffin guards the wind tower. Compare the size of its shield sectors to break the defence.','The corrupted griffin falls dormant and the path is clear.','Cast the spell','I'],
  ['The twin receivers','wind-relay','Two receivers must balance their charges. Check the size of each whole before sending the final signal.','The receivers flash in sequence.','Synchronise receivers','I'],
- ['The sealed wind portal','wind-portal','A sealed portal blocks the end of the skywalk. Solve the four inscriptions on its crystal-powered unlocking device to open the passage.','The receiver sends its charge to the lock. The portal opens and Windhaven’s winds return.','Unlock the portal','A']
+ ['The sealed wind portal','wind-portal','A sealed portal blocks the end of the skywalk. Solve the four inscriptions on its crystal-powered unlocking device to open the passage.','The receiver sends its charge to the lock. The portal opens and Windhaven’s winds return for now.','Unlock the portal','A']
 ].map(([name,device,discovery,clue,action,type],i)=>({name,device,discovery,clue,action,type,skill:36+i}));
 const num=(label,value)=>({type:'number',label,value});
 const pick=(label,options,value)=>({type:'select',label,options,value});
@@ -81,11 +81,11 @@ export const isStormEducation=k=>k===WINDHAVEN||k===SKYFORGE||k===CLOUDSPIRE||k=
 export const skySkills=['Equivalent fraction scaling','Fraction reduction','Common denominator comparison','Fraction ordering','Like-denominator addition','Unlike-denominator addition','Fraction subtraction','Mixed fraction operations'];
 export const skyRooms=[
  ['The calibration receiver','wind-crystal','Calibrate the crystal receiver to match the original charge.','The crystal transfers its charge to the receiver.','Calibrate','F'],
- ['The rogue drone','cog','Reduce the drone’s shield reading to its simplest form.','The drone shuts down.','Cast the spell','F'],
+ ['The rogue drone','cog','Reduce the drone’s shield reading to its simplest form.','The corrupted drone falls dormant.','Cast the spell','F'],
  ['The balancing turbine','wind-regulator','Compare the two charge readings to set the turbine regulator.','The regulator starts the mounted turbine.','Start turbine','I'],
- ['The cloud wraith','wraith','Order the captured charges to break the wraith’s shield.','The wraith disperses.','Cast the spell','I'],
+ ['The cloud wraith','wraith','Order the captured charges to break the wraith’s shield.','The wraith falls dormant.','Cast the spell','I'],
  ['The charge accumulator','wind-relay','Combine the two charges in the accumulator.','The first receiver charges the second.','Combine charges','I'],
- ['The observatory griffin','sentinel','Combine unlike shield fractions to break the defence.','The griffin yields.','Cast the spell','I'],
+ ['The observatory griffin','sentinel','Combine unlike shield fractions to break the defence.','The griffin falls dormant.','Cast the spell','I'],
  ['The discharge valve','observatory-drive','Calculate the remaining charge to engage the receiver, gearbox and crystal in sequence.','The receiver turns the linked gears, which power the crystal.','Activate machine','I'],
  ['The observatory exit engine','observatory-portal','Balance the exit engine’s three readings to charge its glowing orb and unlock the portal.','The orb powers the portal through its conduit, restoring the passage.','Unlock exit','A']
 ].map(([name,device,discovery,clue,action,type],i)=>({name,device,discovery,clue,action,type,skill:44+i}));
@@ -113,9 +113,9 @@ export const CLOUDSPIRE='cloudspire-observatory';
 export const cloudSkills=['Decimal place value','Fraction to decimal','Decimal comparison','Decimal addition and subtraction','Percentage meaning','Fraction decimal percentage conversion','Percentage of quantities','Mixed decimal and percentage reasoning'];
 export const cloudRooms=[
  ['The decimal calibration crystal','cloud-lift','Calibrate the crystal using its decimal place values.','The crystal charges the receiver and raises the platform.','Calibrate','F'],
- ['The rogue rotor','cog','Decode the fractional charge as a decimal.','The rotor shuts down.','Cast spell','F'],
+ ['The rogue rotor','cog','Decode the fractional charge as a decimal.','The corrupted rotor falls dormant.','Cast spell','F'],
  ['The wind comparator','cloud-turbine','Compare decimal readings to start the turbine.','The mounted turbine drives the gears and charges the crystal.','Start turbine','I'],
- ['The cloud wraith','wraith','Calculate the remaining decimal charge.','The wraith disperses.','Cast spell','I'],
+ ['The cloud wraith','wraith','Calculate the remaining decimal charge.','The wraith falls dormant.','Cast spell','I'],
  ['The percentage receiver','cloud-orbs','Read the percentage of the charged cells.','A glowing orb travels between the receivers.','Synchronise','I'],
  ['The conversion lift','cloud-engine','Convert the lift calibration between fractions, decimals and percentages.','The gearbox raises the lift.','Cast spell','I'],
  ['The three-stage wind engine','cloud-engine','Calculate the percentage of the available crystals needed by the engine.','The crystal drives the gearbox and raises the suspended platform.','Start engine','I'],
@@ -141,9 +141,9 @@ export const STORMHEART='stormheart-citadel';
 export const heartSkills=['Improper fractions and mixed numbers','Fraction multiplication','Fraction division','Recovering the whole','Successive fractional changes','Percentage change','Ratio and proportional reasoning','Integrated cargo planning'];
 export const heartRooms=[
  ['The cargo lift','dock-airlift','Convert the cargo manifest to a mixed number to raise the loading platform.','The engine starts the floor turbine, lifting the cargo platform on a cushion of air.','Raise lift','I'],
- ['The rogue dock drone','cog','Calculate a fraction of a fractional charge to disable the drone.','The drone falls silent.','Cast spell','I'],
+ ['The rogue dock drone','cog','Calculate a fraction of a fractional charge to disable the drone.','The drone falls dormant.','Cast spell','I'],
  ['The ration distributor','wind-crystal','Divide the supply into fractional portions to calibrate the distributor.','The receiver accepts the charge.','Distribute supplies','I'],
- ['The cargo wraith','wraith','Recover the original cargo quantity from the fraction captured by the wraith.','The wraith releases the cargo.','Cast spell','I'],
+ ['The cargo wraith','wraith','Recover the original cargo quantity from the fraction captured by the wraith.','The wraith falls dormant and releases the cargo.','Cast spell','I'],
  ['The cargo pressure pump','dock-pump','Calculate successive fractional changes to fill the cargo pressure reservoir.','The lamp activates the pump, filling the reservoir and charging the crystal.','Start cargo engine','I'],
  ['The loading crane','dock-crane','Calculate the crane’s percentage change in energy.','The gearbox winds the crane cable and raises the cargo.','Raise cargo','I'],
  ['The navigation engine','dock-navigation','Balance the cargo and fuel ratio to activate the navigation machinery.','The lamp starts the gears, fills the reservoir and energises the navigation crystal.','Calibrate navigation','I'],
