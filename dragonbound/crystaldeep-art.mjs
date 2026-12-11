@@ -22,11 +22,15 @@ const cuts={
   shard:[187,1331,344,337],rings:[[713,1386,463,227],[1352,1356,563,285],[2107,1330,667,335],[2976,1270,924,451]]}
 };
 const images={};
+let textures;
 export function loadCrystalArt(){
+ if(textures)return textures;
+ const loading=[];
  for(const kind of ['platforms','machinery','portal','enemies','boss']){
   if(images[kind])continue;
-  const im=images[kind]=new Image();im.src=new URL('./assets/crystaldeep-'+kind+'.webp',import.meta.url);
+  const im=images[kind]=new Image();loading.push(new Promise(resolve=>{im.onload=im.onerror=resolve}));im.src=new URL('./assets/crystaldeep-'+kind+'.webp',import.meta.url);
  }
+ return textures=Promise.all(loading);
 }
 function stamp(c,kind,r,x,y,w,h,anchor=.5){const im=images[kind];if(im?.naturalWidth)c.drawImage(im,...r,x-w*anchor,y-h,w,h)}
 export function prop(c,key,x,y,w,height){

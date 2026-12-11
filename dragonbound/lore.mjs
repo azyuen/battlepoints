@@ -18,6 +18,10 @@ export const realmLore = {
  Voidlands:'The ancient portals and magical systems that linked Chronosia have become unstable.'
 };
 export const dungeonIntroductions = {
+ 'shimmerstone-mines':'The hoist cable has snapped. Follow the survey marks to measure a replacement and bring the ore carts home.',
+ 'amethyst-vault':'The floor has cracked around its pillars. Measure the missing stone and rebuild the vault seal.',
+ 'sunken-reservoir':'Water is creeping up the shaft. Read the gauges and reconnect the pumps to bring the floodgate back under control.',
+ 'obsidian-abyss':'The last cooling line leads to the Colossus. Restore the furnace machinery and break the three seals binding its guardian.',
  'snowfall-village':'Since the Great Fracture, Snowfall’s clocks and lamps have failed. Cast runes to restore them and subdue the corrupted creatures along the lane.',
  'glacier-caverns':'Miners are trapped beneath the glacier. Subdue the corrupted tunnel creatures and use rune magic to restore the pump house and signal for help.',
  'frozen-clock-tower':'The tower has lost its connection to the other realms. Restore its clocks and dispatch engine so rescue orders can reach the valley.',

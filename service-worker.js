@@ -39,6 +39,8 @@ const assets=[
   "./dragonbound/frost-encounters.mjs",
   "./dragonbound/elderwood-art.mjs",
   "./dragonbound/elderwood-bp.mjs",
+  "./dragonbound/crystaldeep.mjs",
+  "./dragonbound/crystaldeep-scenes.mjs",
   "./dragonbound/crystaldeep-bp.mjs",
   "./dragonbound/crystaldeep-art.mjs",
   "./dragonbound/elderwood.mjs",
