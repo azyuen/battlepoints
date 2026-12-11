@@ -10,7 +10,7 @@ export function paint(s){
  draw();texturesReady.then(draw);
 }
 export function nursery(s,esc){
- return '<section class="nursery panel"><div class="kicker">Dragon sanctuary</div><h1>Choose your first egg</h1><p>Your dragon grows with every dungeon you finish.</p><label>Explorer name<input id="starter-name" maxlength="32" value="'+esc(s.name)+'"></label><label>Wizard<select id="starter-gender"><option>Male</option><option>Female</option></select></label><div class="eggs">'+species.slice(0,3).map((n,i)=>'<button data-starter="'+n+'" style="--egg:'+['#ea945a','#8cddeb','#9cca79'][i]+'"><canvas class="egg-sprite" data-egg="'+n+'"></canvas>'+n+'</button>').join('')+'</div></section>';
+ return '<section class="nursery panel"><div class="kicker">Dragon sanctuary</div><h1>Choose your first egg</h1><p>Your bond strengthens with every dungeon you finish, awakening your dragon’s mathematical magic.</p><label>Dragonbound name<input id="starter-name" maxlength="32" value="'+esc(s.name)+'"></label><label>Wizard<select id="starter-gender"><option>Male</option><option>Female</option></select></label><div class="eggs">'+species.slice(0,3).map((n,i)=>'<button data-starter="'+n+'" style="--egg:'+['#ea945a','#8cddeb','#9cca79'][i]+'"><canvas class="egg-sprite" data-egg="'+n+'"></canvas>'+n+'</button>').join('')+'</div></section>';
 }
 const fmt=n=>Number(n.toFixed(2));
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):'None';
@@ -60,5 +60,5 @@ export function characterProgress(s){
  const level=levelInfo(s.xp).level,staffMult=balance.staff[tier('staff',r.equipped.staff)],bookMult=r.equipped.book<0?1:balance.book[tier('book',r.equipped.book)];
  const stat=(label,value)=>'<div><small>'+label+'</small><b>'+value+'</b></div>';
  const progress=(label,value,max,fill)=>'<div class="loadout-progress"><div><span>'+label+'</span><b>'+value+'</b></div><progress max="'+max+'" value="'+fill+'"></progress></div>';
- return '<section class="panel loadout-stats"><h2>Adventure progress</h2><div class="loadout-stat-grid">'+stat('Battle Points',s.bp??0)+stat('Explorer level',level)+stat('Dragon stage',(stage+1)+' / '+stages.length)+'</div>'+progress('Explorer XP',s.xp+' total XP · '+(levelInfo(s.xp).next-levelInfo(s.xp).remaining)+' XP to next level',levelInfo(s.xp).next,levelInfo(s.xp).remaining)+progress('Dragon XP',xp+' XP'+(next?' · '+(next-xp)+' XP to '+stages[stage+1]:' · Maximum evolution'),next?next-floor:1,next?xp-floor:1)+'</section>';
+ return '<section class="panel loadout-stats"><h2>Adventure progress</h2><div class="loadout-stat-grid">'+stat('Battle Points',s.bp??0)+stat('Dragonbound level',level)+stat('Dragon stage',(stage+1)+' / '+stages.length)+'</div>'+progress('Dragonbound XP',s.xp+' total XP · '+(levelInfo(s.xp).next-levelInfo(s.xp).remaining)+' XP to next level',levelInfo(s.xp).next,levelInfo(s.xp).remaining)+progress('Dragon XP',xp+' XP'+(next?' · '+(next-xp)+' XP to '+stages[stage+1]:' · Maximum evolution'),next?next-floor:1,next?xp-floor:1)+'</section>';
 }
