@@ -39,6 +39,8 @@ const assets=[
   "./dragonbound/frost-encounters.mjs",
   "./dragonbound/elderwood-art.mjs",
   "./dragonbound/elderwood-bp.mjs",
+  "./dragonbound/crystaldeep-bp.mjs",
+  "./dragonbound/crystaldeep-art.mjs",
   "./dragonbound/elderwood.mjs",
   "./dragonbound/assets/elderwood-boss.webp",
   "./dragonbound/assets/elderwood-elder-guardian.webp",
@@ -95,7 +97,7 @@ const assets=[
   "./phaser-demo/volt-atlas.png",
   "./phaser-demo/wizard-atlas.png"
 ];
-const optionalArt=['./dragonbound/assets/chronosia-united.webp','./dragonbound/assets/chronosia-fracture-01.webp','./dragonbound/assets/chronosia-fracture-02.webp',...['skywalk','observatory','tower','sky-docks','mechanisms','enemies','boss'].map(k=>'./dragonbound/assets/stormreach-'+k+'.webp'),...['snowfall','glacier','tower','citadel'].map(id=>'./dragonbound/assets/'+id+'-panorama.webp'),'./dragonbound/assets/frostveil-mechanisms.webp',...['staff-walking-atlas','runebook-atlas','runebook-active-atlas',...[1,2,3,4].map(i=>'wizard-walk-atlas-'+i)].map(id=>'./phaser-demo/'+id+'.webp'),'./dragonbound/assets/character-background.webp','./dragonbound/assets/realm-atlas.webp','./dragonbound/assets/foundry-enemies.webp','./dragonbound/assets/foundry-machinery.webp','./dragonbound/assets/reward-atlas.webp','./dragonbound/assets/tower-machinery.webp','./dragonbound/assets/tide-machinery.webp','./dragonbound/tide-observatory-enemies.png',...['tower','tide','foundry'].flatMap(k=>[1,2,3].map(n=>'./dragonbound/assets/'+k+'-hall-'+n+'.webp'))];
+const optionalArt=[...['./dragonbound/assets/crystaldeep-amethyst-vault.webp', './dragonbound/assets/crystaldeep-boss.webp', './dragonbound/assets/crystaldeep-enemies.webp', './dragonbound/assets/crystaldeep-machinery.webp', './dragonbound/assets/crystaldeep-obsidian-abyss.webp', './dragonbound/assets/crystaldeep-platforms.webp', './dragonbound/assets/crystaldeep-portal.webp', './dragonbound/assets/crystaldeep-shimmerstone-mines.webp', './dragonbound/assets/crystaldeep-sunken-reservoir.webp'],'./dragonbound/assets/chronosia-united.webp','./dragonbound/assets/chronosia-fracture-01.webp','./dragonbound/assets/chronosia-fracture-02.webp',...['skywalk','observatory','tower','sky-docks','mechanisms','enemies','boss'].map(k=>'./dragonbound/assets/stormreach-'+k+'.webp'),...['snowfall','glacier','tower','citadel'].map(id=>'./dragonbound/assets/'+id+'-panorama.webp'),'./dragonbound/assets/frostveil-mechanisms.webp',...['staff-walking-atlas','runebook-atlas','runebook-active-atlas',...[1,2,3,4].map(i=>'wizard-walk-atlas-'+i)].map(id=>'./phaser-demo/'+id+'.webp'),'./dragonbound/assets/character-background.webp','./dragonbound/assets/realm-atlas.webp','./dragonbound/assets/foundry-enemies.webp','./dragonbound/assets/foundry-machinery.webp','./dragonbound/assets/reward-atlas.webp','./dragonbound/assets/tower-machinery.webp','./dragonbound/assets/tide-machinery.webp','./dragonbound/tide-observatory-enemies.png',...['tower','tide','foundry'].flatMap(k=>[1,2,3].map(n=>'./dragonbound/assets/'+k+'-hall-'+n+'.webp'))];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))).then(async()=>{const cache=await caches.open(cacheName);await Promise.allSettled(optionalArt.map(path=>cache.add(new Request(path,{cache:'reload'}))));return self.skipWaiting()}));
 });

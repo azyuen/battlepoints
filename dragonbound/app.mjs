@@ -100,17 +100,17 @@ function mapPage(){
 }
 let encounterTicket=null;
 function battlePointPage(){
- const elder=page==='elder-bp';
+ const elder=page==='elder-bp',crystal=page==='crystal-bp',name=crystal?'Crystaldeep':elder?'Elderwood':'Frostveil';
  if(run()){go('realm');return;}
  encounterTicket=null;
- app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button(elder?'← Elderwood':'← Frostveil','leave-bp','link')+'<span>Battle Point encounter</span></div><iframe title="'+(elder?'Elderwood':'Frostveil')+' Battle Point encounter" src="../phaser-demo/walking.html?game=1&'+(elder?'elderwood=1&':'')+'v=elder1" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
- const back=app.querySelector('[data-act=leave-bp]');back.onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm('Leave encounter? Your entry fee will not be refunded.'))return;encounterTicket=null;go(elder?'elderwood':'realm');};
+ app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← '+name,'leave-bp','link')+'<span>Battle Point encounter</span></div><iframe title="'+name+' Battle Point encounter" src="../phaser-demo/walking.html?game=1&'+(crystal?'crystaldeep=1&':elder?'elderwood=1&':'')+'v=elder1" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
+ const back=app.querySelector('[data-act=leave-bp]');back.onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm('Leave encounter? Your entry fee will not be refunded.'))return;encounterTicket=null;go(crystal?'crystaldeep':elder?'elderwood':'realm');};
 }
 window.frostveilEncounter={
- info(){return ['bp','elder-bp'].includes(page)?{bp:state.bp,freeEntry:developerMode&&devAllowed(),loadout:loadout(state)}:null;},
- enter(){const fee=developerMode&&devAllowed()?0:100;if(!['bp','elder-bp'].includes(page)||encounterTicket||run()||state.bp<fee||!storageOK)return null;if(fee){state.bp-=fee;save();if(!storageOK){state.bp+=fee;return null;}}encounterTicket={fee};return state.bp;},
- returnToAtlas(){if(['bp','elder-bp'].includes(page)&&!encounterTicket)go('atlas');},
- finish(success,cleared=0){if(!['bp','elder-bp'].includes(page)||!encounterTicket)return null;const recovered=!success&&encounterTicket.fee?10*Math.max(0,Math.min(3,Math.floor(Number(cleared)||0))):0;encounterTicket=null;state.bp+=recovered;const item=success?awardLoot(state,state.history.length+1,Math.random,true):null;save();return {bp:state.bp,item,recovered};}
+ info(){return ['bp','elder-bp','crystal-bp'].includes(page)?{bp:state.bp,freeEntry:developerMode&&devAllowed(),loadout:loadout(state)}:null;},
+ enter(){const fee=developerMode&&devAllowed()?0:100;if(!['bp','elder-bp','crystal-bp'].includes(page)||encounterTicket||run()||state.bp<fee||!storageOK)return null;if(fee){state.bp-=fee;save();if(!storageOK){state.bp+=fee;return null;}}encounterTicket={fee};return state.bp;},
+ returnToAtlas(){if(['bp','elder-bp','crystal-bp'].includes(page)&&!encounterTicket)go('atlas');},
+ finish(success,cleared=0){if(!['bp','elder-bp','crystal-bp'].includes(page)||!encounterTicket)return null;const recovered=!success&&encounterTicket.fee?10*Math.max(0,Math.min(3,Math.floor(Number(cleared)||0))):0;encounterTicket=null;state.bp+=recovered;const item=success?awardLoot(state,state.history.length+1,Math.random,true):null;save();return {bp:state.bp,item,recovered};}
 };
 function realmPage(){
  const elder=page==='elderwood', keys=elder?elderKeys:frostKeys;
@@ -134,8 +134,9 @@ window.stormreachPreview={
  returnToAtlas(){if(page==='storm-bp'&&!encounterTicket)go('atlas');}
 };
 let stormDungeon=0;
-// Crystaldeep front-end preview only: no gameplay or reward entry points.
+// Educational dungeons stay sealed while the combat trial is available.
 function crystaldeepPage(){
+ const insufficient=state.bp<100&&!(developerMode&&devAllowed());
  const names=['Shimmerstone Mines','Amethyst Vault','Sunken Reservoir','Obsidian Abyss'];
  const focus=['Length, mass & precision','Perimeter & compound area','Volume & capacity','Advanced measurement'];
  const files=['shimmerstone-mines','amethyst-vault','sunken-reservoir','obsidian-abyss'];
@@ -143,7 +144,8 @@ function crystaldeepPage(){
  app.innerHTML=button('← Atlas','pause','link')+heading('Realm V · '+realms[4][1],'Crystaldeep','0 / 4 dungeons explored')+
  '<div class="realmtrail">'+cards+'<div class="trailconnector">◆</div><article class="panel" style="overflow:hidden;border:1px solid #b5a071;background:var(--panel);box-shadow:0 3px 12px #78602f16">'+
  '<div style="position:relative;min-height:116px;padding:18px;background:linear-gradient(90deg,#142a3bef,#142a3b55),url(assets/crystaldeep-obsidian-abyss.webp) center 48%/cover;color:#fff5d9"><div class="kicker" style="color:#eed6a0">✦ Battle Point Encounter</div><h2 style="font-size:1.2rem;color:#fffaf0;margin:8px 0">Crystaldeep combat trial</h2><span style="font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:#eed6a0">Four-stage combat challenge</span></div>'+
- '<div style="padding:16px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;gap:12px"><div aria-hidden="true" style="flex:none;width:64px;height:64px;background:url(assets/reward-atlas.webp) 40% center/600% 100% no-repeat"></div><p style="margin:0">100 BP per entry · win a special reward chest</p></div><button class="primary" style="width:100%" disabled>Coming soon</button></div></article></div>';
+ '<div style="padding:16px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;gap:12px"><div aria-hidden="true" style="flex:none;width:64px;height:64px;background:url(assets/reward-atlas.webp) 40% center/600% 100% no-repeat"></div><p style="margin:0">100 BP per entry · win a special reward chest</p></div><button id="crystal-trial" class="primary" style="width:100%;background:'+(insufficient?'#a33b3b':'#405f56')+';color:white" '+(insufficient||run()?'disabled':'')+'>'+(insufficient?'Need 100 BP':'Enter combat trial →')+'</button></div></article></div>';
+ $('#crystal-trial').onclick=()=>go('crystal-bp');
 }
 function stormreachPage(){
  const names=['Windhaven Village','Skyforge','Cloudspire Observatory','Stormheart Citadel'],focus=['Understanding fractions','Equivalent fractions & arithmetic','Decimals & percentages','Advanced fraction reasoning'],files=['windhaven','skyforge','cloudspire','stormheart'],counts=[7,6,5,5];let progress={};try{progress=JSON.parse(localStorage.getItem('dragonbound.stormreach.demo.v1'))?.progress||{}}catch{}
@@ -204,8 +206,8 @@ function onboarding(){
  $('#opening-gender').selectedIndex=state.rpg.gender||0;
  $('#opening-profile').onsubmit=e=>{e.preventDefault();const name=$('#opening-name').value.trim();if(!name)return;state.name=name;state.rpg.gender=$('#opening-gender').selectedIndex;state.openingStage='story';save();openingStory(true);};
 }
-function render(){document.body.classList.toggle('playing',(page==='game'||page==='bp'||page==='storm-bp'||page==='elder-bp'));document.body.classList.toggle('unlock-sandbox',!!unlockBackup);document.querySelector('nav').innerHTML=[['atlas','Atlas'],['pack','Character'],['journal','Journal']].map(([id,label])=>'<button class="'+(page===id?'on':'')+'" data-nav="'+id+'">'+icon(id)+label+'</button>').join('');
- if(!Object.keys(state.rpg.dragons).length&&page!=='profile'&&page!=='parent'){onboarding();return}if(page==='fracture')openingStory(false);else if(page==='atlas')mapPage();else if(page==='realm'||page==='frostveil'||page==='elderwood')realmPage();else if(page==='crystaldeep')crystaldeepPage();else if(page==='stormreach')stormreachPage();else if(page==='storm-education'){app.innerHTML=button('← Stormreach','storm-back','link')+'<iframe title="Stormreach educational dungeons" src="../stormreach-demo/?embedded=1&dungeon='+stormDungeon+'" style="display:block;width:100%;height:calc(100dvh - 112px);border:0"></iframe>'}else if(page==='storm-bp')stormBattlePage();else if(['bp','elder-bp'].includes(page))battlePointPage();else if(page==='game')game();else if(page==='parent')parent();else if(page==='profile')profile();else if(page==='pack')pack();else app.innerHTML='<div class="kicker tab-caption">Field notes</div>'+'<div class="layers">'+'<div class="panel pad">'+journal()+'</div>'+evidencePanel()+'</div>';drawPortraits();if(loadIssue)notify(loadIssue)}
+function render(){document.body.classList.toggle('playing',(page==='game'||page==='bp'||page==='storm-bp'||page==='elder-bp'||page==='crystal-bp'));document.body.classList.toggle('unlock-sandbox',!!unlockBackup);document.querySelector('nav').innerHTML=[['atlas','Atlas'],['pack','Character'],['journal','Journal']].map(([id,label])=>'<button class="'+(page===id?'on':'')+'" data-nav="'+id+'">'+icon(id)+label+'</button>').join('');
+ if(!Object.keys(state.rpg.dragons).length&&page!=='profile'&&page!=='parent'){onboarding();return}if(page==='fracture')openingStory(false);else if(page==='atlas')mapPage();else if(page==='realm'||page==='frostveil'||page==='elderwood')realmPage();else if(page==='crystaldeep')crystaldeepPage();else if(page==='stormreach')stormreachPage();else if(page==='storm-education'){app.innerHTML=button('← Stormreach','storm-back','link')+'<iframe title="Stormreach educational dungeons" src="../stormreach-demo/?embedded=1&dungeon='+stormDungeon+'" style="display:block;width:100%;height:calc(100dvh - 112px);border:0"></iframe>'}else if(page==='storm-bp')stormBattlePage();else if(['bp','elder-bp','crystal-bp'].includes(page))battlePointPage();else if(page==='game')game();else if(page==='parent')parent();else if(page==='profile')profile();else if(page==='pack')pack();else app.innerHTML='<div class="kicker tab-caption">Field notes</div>'+'<div class="layers">'+'<div class="panel pad">'+journal()+'</div>'+evidencePanel()+'</div>';drawPortraits();if(loadIssue)notify(loadIssue)}
 function numberLine({start,end,ticks,mark}){
  const x=i=>20+240*i/ticks;
  return '<svg viewBox="0 0 280 54" role="img" aria-label="Endpoints at '+start+' and '+end+'. Mark at tick '+mark+' after the left bank, across '+ticks+' equal gaps." style="width:min(100%,360px)"><path d="M20 24h240" stroke="#9acabf"/>'+Array.from({length:ticks+1},(_,i)=>'<path d="M'+x(i)+' 18v12" stroke="#9acabf"/>').join('')+'<circle cx="'+x(mark)+'" cy="24" r="5" fill="#ffd38e"/><g fill="#ddebe6" text-anchor="middle" font-size="12"><text x="20" y="46">'+start+'</text><text x="260" y="46">'+end+'</text></g></svg>';
