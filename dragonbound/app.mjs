@@ -192,7 +192,6 @@ async function openingStory(first){
  target.innerHTML='<p class="panel pad">Preparing the story…</p>';
  try{const {playFracture}=await import('./fracture.mjs');if(target.isConnected)openingFilm=playFracture(target,done);}catch(error){console.error('Opening cinematic unavailable',error);if(target.isConnected){target.innerHTML='<section class="panel pad"><h2>The Great Fracture</h2><p>Chronosia was torn apart. As one of the last Dragonbound, restore its machinery and reunite its seven realms.</p><button class="primary">Continue →</button></section>';target.querySelector('button').onclick=done;}}
 }
-modal.addEventListener('close',()=>{if(openingFilm&&Object.keys(state.rpg.dragons).length){openingFilm.stop();openingFilm=null;}});
 function onboarding(){
  document.querySelector('nav').innerHTML='';
  if(state.openingStage==='story'){openingStory(true);return;}
