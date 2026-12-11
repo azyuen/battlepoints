@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Great Fracture</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101b29;color:#fff4d9;font:16px system-ui}main{max-width:860px;margin:auto}figure{margin:0;aspect-ratio:3/2;position:relative;overflow:hidden;background:#192d40}figure img{position:absolute;width:100%;height:100%;object-fit:contain;inset:0;animation:reveal 9s ease-out both}figure.fracture:after{content:"";position:absolute;inset:0;pointer-events:none;background:#ffc66b;animation:flash 1s ease-out both}@keyframes reveal{from{opacity:.35;transform:scale(1)}15%{opacity:1}to{opacity:1;transform:scale(1.035)}}@keyframes flash{from{opacity:.3}to{opacity:0}}article{padding:18px;min-height:155px}h2{font-family:Georgia,serif;margin:8px 0}p{line-height:1.55;margin:0}small{color:#e3bc76}nav{display:flex;justify-content:space-between;gap:12px;padding:12px 18px 20px}button{font:inherit;padding:12px 18px;border:1px solid #b99a60;border-radius:8px;background:#263747;color:#fff4d9;min-height:46px}#next{background:#e3bc76;color:#172333}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style><main><figure id="art"></figure><article><small id="count"></small><h2 id="title"></h2><p id="story"></p></article><nav><button id="skip">Skip story</button><button id="next">Next →</button></nav></main><script>
+(function(){
+var chapters=[
+['The Golden Age','chronosia-united.webp','Chronosia was once a united continent. Its seven realms shared mathematical knowledge, and their machines depended on the connections between them. Mathematics powered the magic that sustained their civilization.'],
+['The Great Fracture','chronosia-fracture-01.webp','A mysterious force emerged. The land trembled, and the magical connections between the realms began to break.'],
+['The Seven Realms','chronosia-fracture-02.webp','Machines fell silent. Creatures and ancient guardians became corrupted, turning against the people they once protected.'],
+['The Last Dragonbound','realm-atlas.webp','You are one of the last Dragonbound. Bond with a dragon, decipher mathematical runes, restore machinery and subdue the corrupted. Master the seven Ancient Trials to reunite Chronosia.']];
+var i=0,timer,closed=false,art=document.getElementById('art'),next=document.getElementById('next'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+chapters.forEach(function(c){var img=new Image();img.src='assets/'+c[1]});
+function finish(){if(closed)return;closed=true;clearTimeout(timer);if(parent!==window)parent.postMessage({type:'dragonbound-fracture-done'},location.origin);else location.href='./';}
+function advance(){if(i===3)finish();else{i++;show();}}
+function show(){clearTimeout(timer);var c=chapters[i],img=new Image();img.alt=c[0];img.src='assets/'+c[1];img.onerror=function(){img.alt='Artwork unavailable: '+c[0]};art.className=i===1||i===2?'fracture':'';art.replaceChildren(img);document.getElementById('count').textContent='CHRONOSIA · '+(i+1)+' / 4';document.getElementById('title').textContent=c[0];document.getElementById('story').textContent=c[2];next.textContent=i===3?'Continue →':'Next →';if(i<3&&!reduce)timer=setTimeout(advance,12000);}
+next.onclick=advance;document.getElementById('skip').onclick=finish;show();
+})();
+</script></html>
