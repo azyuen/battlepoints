@@ -53,7 +53,7 @@ export function awardLoot(s,completion,random=Math.random,special=false){
   const range=kind==='bp'?(finale?[20,40]:[5,15]):kind==='xp'?(finale?[75,150]:[20,50]):(finale?[100,200]:[25,60]);
   const amount=Math.max(1,Math.floor((range[0]+Math.floor(random()*(range[1]-range[0]+1)))*(replay?.5:1)));
   if(kind==='bp')s.bp=(s.bp??0)+amount;else if(kind==='xp')s.xp+=amount;else s.rpg.dragons[s.dragon]=(s.rpg.dragons[s.dragon]||0)+amount;
-  return {kind,amount,name:'+'+amount+' '+({bp:'Battle Points',xp:'Explorer XP',dragonXP:'Dragon XP'}[kind]),rarity:'Bonus'};
+  return {kind,amount,name:'+'+amount+' '+({bp:'Battle Points',xp:'Dragonbound XP',dragonXP:'Dragon XP'}[kind]),rarity:'Bonus'};
  }
  const weights=special?[0,25,40,25,10]:balance.rarities;let roll=random()*100,rarity=0;
  while(rarity<4&&roll>=weights[rarity])roll-=weights[rarity++];
