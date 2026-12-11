@@ -35,3 +35,13 @@ export const dungeonIntroductions = {
  'emerald-labyrinth':'The labyrinth’s ancient passages no longer align. Restore its mechanisms and pacify the creatures that once protected its paths.',
  'elder-guardian':'Thornak once protected Elderwood. Restore the heart of the tree and break the corruption’s seals to send the ancient guardian into dormancy.'
 };
+
+export const guardianLore = {
+ Frostveil:{name:'Bellkeeper',story:'Once the keeper of the clocks and rescue signals, the Bellkeeper coordinated the valley’s communities. Corruption now drives it to silence the very signals it once protected.'},
+ Stormreach:{name:'Tempest Guardian',story:'Once the protector of the sky routes, the Tempest Guardian guided airships through dangerous winds. The Fracture turned its command of the skies against the people.'},
+ Elderwood:{name:'Thornak',story:'The ancient protector of Elderwood watched over its living pathways and sacred trees. Corruption now binds it to the forest heart.'},
+ Crystaldeep:{name:'Obsidian Colossus',story:'The Colossus once guarded the deep mines and furnace machinery. Three corrupted crystal seals now bind its power.'},
+ Dunewatch:{name:'The Sandwarden',story:'Once the guardian of desert observatories and travelers, it now obstructs the routes it once kept safe.'},
+ Emberfall:{name:'The Forgewarden',story:'Once the protector of the great foundries, it now turns their enchanted machinery against their makers.'},
+ Voidlands:{name:'The Riftkeeper',story:'Once the guardian of the portals linking Chronosia, it now guards the broken connections between the realms.'}
+};
