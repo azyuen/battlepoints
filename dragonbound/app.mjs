@@ -1,5 +1,5 @@
 import {isElder,elderKeys,elderFiles,rooms as elderRooms} from './elderwood.mjs';
-import {dungeonIntroductions,campaign} from './lore.mjs';
+import {dungeonIntroductions} from './lore.mjs';
 import {encounterBehaviour} from './encounter-art.mjs';
 import {frostKeys,isFrost as isFrostRealm} from './frostveil-v3.mjs';
 import {WINDHAVEN,SKYFORGE,CLOUDSPIRE,STORMHEART,isStormEducation} from './windhaven.mjs';
@@ -182,67 +182,15 @@ function evidencePanel(){
 function parent(){const list=priorities(state),seen=Object.entries(state.skills),strong=seen.filter(([,v])=>['Proficient','Mastered'].includes(rank(v))),recent=seen.sort((a,b)=>(b[1].introduced||b[1].last).localeCompare(a[1].introduced||a[1].last)).slice(0,3);
  app.innerHTML=heading('Parent dashboard','Learning Record','In-game estimates of independent performance. These observations are informal.')+'<div class="layers">'+combatReport()+evidencePanel()+'<div class="tilegrid"><div class="panel"><div class="kicker">Learning priorities</div><p>'+list.slice(0,3).map(i=>skills[i]).join(' · ')+'</p></div><div class="panel"><div class="kicker">Strengths</div><p>'+(strong.map(([k])=>skills[k]).join(', ')||'Gathering independent evidence')+'</p></div><div class="panel"><div class="kicker">Expedition time</div><h3>'+Math.floor(state.seconds/60)+' min</h3><p>'+state.history.length+' dungeons completed</p></div></div><section class="panel pad"><h3>Parent priorities</h3><p>Selected skills appear in watchmaker commissions during the next expedition.</p>'+skills.map((s,i)=>'<label class="check"><input type="checkbox" data-priority="'+i+'" '+(state.priority.includes(i)?'checked':'')+'>'+s+'</label>').join('')+'</section><section class="panel pad"><h3>Skill observations</h3><p>Recently introduced · '+(recent.map(([k])=>skills[k]).join(', ')||'None yet')+'</p><div class="tablewrap"><table><thead><tr><th>Skill</th><th>Estimate</th><th>First try</th><th>Independent</th><th>Hints</th><th>Revision notes</th></tr></thead><tbody>'+skills.map((s,i)=>{let v=state.skills[i]||record();return '<tr><td>'+s+'</td><td>'+rank(v)+'</td><td>'+v.first+' / '+v.attempted+'</td><td>'+v.independent+'</td><td>'+v.hints+'</td><td>'+Object.entries(v.errors).map(([k,n])=>esc(k)+' ×'+n).join(', ')+'</td></tr>'}).join('')+'</tbody></table></div></section><div class="panel pad"><h3>Expedition history</h3>'+state.history.map(h=>'<p>'+esc(h.date.slice(0,10))+' · '+esc(h.dungeon)+' · '+esc(h.rarity)+' chest · '+esc(h.mastery||'Not recorded')+' mastery'+(h.developer?' · Developer test':'')+'</p>').join('')+button('Export learning record','records')+'</div></div>';
  document.querySelectorAll('[data-priority]').forEach(e=>e.onchange=()=>{state.priority=e.checked?[...state.priority,+e.dataset.priority]:state.priority.filter(i=>i!==+e.dataset.priority);save();parent()})}
-
-const fractureChapters=[
- ['The Golden Age','chronosia-united.webp',campaign.goldenAge+' Mathematics powered the magic that sustained their civilisation.'],
- ['The Great Fracture','chronosia-fracture-01.webp','Then a mysterious force emerged. The land trembled, and the magical connections between the realms began to break.'],
- ['The Seven Realms','chronosia-fracture-02.webp','Machines fell silent. Creatures and ancient guardians were corrupted, turning against the people they once protected.'],
- ['The Last Dragonbound','realm-atlas.webp','You are one of the last Dragonbound. Bond with a dragon, decipher mathematical runes, restore machinery and subdue the corrupted. Master the seven Ancient Trials to reunite Chronosia.']
-];
-let phaserPromise;
-function loadPhaser(){
- if(window.Phaser)return Promise.resolve(window.Phaser);
- return phaserPromise??=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=new URL('./vendor/phaser.min.js',import.meta.url).href;s.onload=()=>window.Phaser?resolve(window.Phaser):reject(Error('Phaser unavailable'));s.onerror=reject;document.head.append(s)});
-}
-function playFracture(root,onDone){
- let index=0,game=null,timer=null,closed=false,scene=null;
- const duration=12000;
- root.innerHTML='<section style="max-width:860px;margin:auto;background:#101b29;color:#fff4d9;border-radius:12px;overflow:hidden"><div class="fracture-art" style="position:relative;aspect-ratio:3/2;background-size:cover;background-position:center;overflow:hidden"><div class="fracture-canvas" style="position:absolute;inset:0"></div></div><div style="padding:18px;min-height:155px"><div class="fracture-count" style="font-size:12px;color:#e3bc76"></div><h2 class="fracture-title" style="color:#fff4d9;margin:8px 0"></h2><p class="fracture-story" style="line-height:1.55;margin:0"></p></div><div style="display:flex;justify-content:space-between;gap:12px;padding:12px 18px"><button class="fracture-skip">Skip story</button><button class="primary fracture-next">Next →</button></div></section>';
- const art=root.querySelector('.fracture-art'),host=root.querySelector('.fracture-canvas');
- const asset=file=>new URL('./assets/'+file,import.meta.url).href;
- function stop(){closed=true;clearTimeout(timer);try{game?.destroy(true)}catch(error){console.warn(error)}game=null;}
- function finish(){if(closed)return;stop();onDone();}
- function show(){
-  if(closed)return;clearTimeout(timer);const [title,file,story]=fractureChapters[index];
-  art.style.backgroundImage='url("'+asset(file)+'")';
-  root.querySelector('.fracture-count').textContent='CHRONOSIA · '+(index+1)+' / '+fractureChapters.length;
-  root.querySelector('.fracture-title').textContent=title;
-  root.querySelector('.fracture-story').textContent=story;
-  root.querySelector('.fracture-next').textContent=index===3?'Continue →':'Next →';
-  if(scene){try{scene.displayChapter(index)}catch(error){console.warn(error);scene=null;host.style.display='none';}}
-  if(index<3&&!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setTimeout(next,duration);
- }
- function next(){if(index===3)finish();else{index++;show();}}
- root.querySelector('.fracture-skip').addEventListener('click',e=>{e.stopPropagation();finish()});root.querySelector('.fracture-next').addEventListener('click',e=>{e.stopPropagation();next()});
- show();
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)loadPhaser().then(P=>{
-  if(closed||!root.isConnected)return;
-  class FractureScene extends P.Scene{
-   preload(){fractureChapters.forEach((c,i)=>this.load.image('chapter'+i,asset(c[1])))}
-   create(){scene=this;this.displayChapter(index);}
-   displayChapter(i){
-    this.tweens.killAll();this.children.removeAll(true);
-    if(!this.textures.exists('chapter'+i))return;
-    const im=this.add.image(768,512,'chapter'+i').setDisplaySize(1536,1024);
-    this.cameras.main.fadeIn(750,12,20,32);
-    this.tweens.add({targets:im,scaleX:im.scaleX*1.035,scaleY:im.scaleY*1.035,duration:duration,ease:'Sine.easeInOut'});
-    if(i===1||i===2){this.cameras.main.shake(550,0.003);const glow=this.add.rectangle(768,512,1536,1024,0xffbd6a,0.15);this.tweens.add({targets:glow,alpha:0,duration:1100});}
-   }
-  }
-  game=new P.Game({type:P.AUTO,parent:host,width:1536,height:1024,transparent:true,scale:{mode:P.Scale.FIT,autoCenter:P.Scale.CENTER_BOTH},scene:FractureScene,audio:{noAudio:true}});
- }).catch(()=>{host.style.display='none'});
- return {stop};
-}
-
 let openingFilm=null;
-function openingStory(first){
+async function openingStory(first){
  openingFilm?.stop();
  const target=document.createElement('div');
  if(first){app.replaceChildren(target);document.querySelector('nav').innerHTML='';}
  else{app.innerHTML=button('← Journal','exit-fracture','link')+'<div id="fracture-replay"></div>';$('#fracture-replay').append(target);}
  const done=()=>{openingFilm=null;if(first){state.openingStage='egg';save();render();}else go('journal');};
  target.innerHTML='<p class="panel pad">Preparing the story…</p>';
- openingFilm=playFracture(target,done);
+ try{const {playFracture}=await import('./fracture.mjs');if(target.isConnected)openingFilm=playFracture(target,done);}catch(error){console.error('Opening cinematic unavailable',error);if(target.isConnected){target.innerHTML='<section class="panel pad"><h2>The Great Fracture</h2><p>Chronosia was torn apart. As one of the last Dragonbound, restore its machinery and reunite its seven realms.</p><button class="primary">Continue →</button></section>';target.querySelector('button').onclick=done;}}
 }
 function onboarding(){
  document.querySelector('nav').innerHTML='';
