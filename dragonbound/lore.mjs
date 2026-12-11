@@ -18,6 +18,10 @@ export const realmLore = {
  Voidlands:'The ancient portals and magical systems that linked Chronosia have become unstable.'
 };
 export const dungeonIntroductions = {
+ 'oasis-of-fortune':'The well still holds water, but the dial that assigns each caravan a turn has stopped. Follow the tokens from the signal post to the ferry.',
+ 'temple-of-chance':'The temple weighs every possible outcome before it opens a door. Sand has slipped into the return chute and its sums no longer agree.',
+ 'sunspire-observatory':'The observers left their weather records intact. Restore the recorder and find the reading that brings the great lens back into focus.',
+ 'sanctum-of-the-sands':'The Sandwarden once guided travellers through storms. Repair its forecasting engine and release the three seals that bind it.',
  'shimmerstone-mines':'The hoist cable has snapped. Follow the survey marks to measure a replacement and bring the ore carts home.',
  'amethyst-vault':'The floor has cracked around its pillars. Measure the missing stone and rebuild the vault seal.',
  'sunken-reservoir':'Water is creeping up the shaft. Read the gauges and reconnect the pumps to bring the floodgate back under control.',
