@@ -1,4 +1,3 @@
-import {playFracture} from './fracture.mjs';
 import {isElder,elderKeys,elderFiles,rooms as elderRooms} from './elderwood.mjs';
 import {dungeonIntroductions} from './lore.mjs';
 import {encounterBehaviour} from './encounter-art.mjs';
@@ -184,12 +183,14 @@ function parent(){const list=priorities(state),seen=Object.entries(state.skills)
  app.innerHTML=heading('Parent dashboard','Learning Record','In-game estimates of independent performance. These observations are informal.')+'<div class="layers">'+combatReport()+evidencePanel()+'<div class="tilegrid"><div class="panel"><div class="kicker">Learning priorities</div><p>'+list.slice(0,3).map(i=>skills[i]).join(' · ')+'</p></div><div class="panel"><div class="kicker">Strengths</div><p>'+(strong.map(([k])=>skills[k]).join(', ')||'Gathering independent evidence')+'</p></div><div class="panel"><div class="kicker">Expedition time</div><h3>'+Math.floor(state.seconds/60)+' min</h3><p>'+state.history.length+' dungeons completed</p></div></div><section class="panel pad"><h3>Parent priorities</h3><p>Selected skills appear in watchmaker commissions during the next expedition.</p>'+skills.map((s,i)=>'<label class="check"><input type="checkbox" data-priority="'+i+'" '+(state.priority.includes(i)?'checked':'')+'>'+s+'</label>').join('')+'</section><section class="panel pad"><h3>Skill observations</h3><p>Recently introduced · '+(recent.map(([k])=>skills[k]).join(', ')||'None yet')+'</p><div class="tablewrap"><table><thead><tr><th>Skill</th><th>Estimate</th><th>First try</th><th>Independent</th><th>Hints</th><th>Revision notes</th></tr></thead><tbody>'+skills.map((s,i)=>{let v=state.skills[i]||record();return '<tr><td>'+s+'</td><td>'+rank(v)+'</td><td>'+v.first+' / '+v.attempted+'</td><td>'+v.independent+'</td><td>'+v.hints+'</td><td>'+Object.entries(v.errors).map(([k,n])=>esc(k)+' ×'+n).join(', ')+'</td></tr>'}).join('')+'</tbody></table></div></section><div class="panel pad"><h3>Expedition history</h3>'+state.history.map(h=>'<p>'+esc(h.date.slice(0,10))+' · '+esc(h.dungeon)+' · '+esc(h.rarity)+' chest · '+esc(h.mastery||'Not recorded')+' mastery'+(h.developer?' · Developer test':'')+'</p>').join('')+button('Export learning record','records')+'</div></div>';
  document.querySelectorAll('[data-priority]').forEach(e=>e.onchange=()=>{state.priority=e.checked?[...state.priority,+e.dataset.priority]:state.priority.filter(i=>i!==+e.dataset.priority);save();parent()})}
 let openingFilm=null;
-function openingStory(first){
+async function openingStory(first){
  openingFilm?.stop();
  const target=document.createElement('div');
  if(first){app.replaceChildren(target);document.querySelector('nav').innerHTML='';}
  else{popup('<div id="fracture-replay"></div>');$('#fracture-replay').append(target);}
- openingFilm=playFracture(target,()=>{openingFilm=null;if(first){state.openingStage='egg';save();render();}else modal.close();});
+ const done=()=>{openingFilm=null;if(first){state.openingStage='egg';save();render();}else modal.close();};
+ target.innerHTML='<p class="panel pad">Preparing the story…</p>';
+ try{const {playFracture}=await import('./fracture.mjs');if(target.isConnected)openingFilm=playFracture(target,done);}catch(error){console.error('Opening cinematic unavailable',error);if(target.isConnected){target.innerHTML='<section class="panel pad"><h2>The Great Fracture</h2><p>Chronosia was torn apart. As one of the last Dragonbound, restore its machinery and reunite its seven realms.</p><button class="primary">Continue →</button></section>';target.querySelector('button').onclick=done;}}
 }
 modal.addEventListener('close',()=>{if(openingFilm&&Object.keys(state.rpg.dragons).length){openingFilm.stop();openingFilm=null;}});
 function onboarding(){
@@ -371,4 +372,4 @@ document.addEventListener('click',e=>{
 });
 app.innerHTML='<p class="panel pad" role="status">Preparing your adventurer…</p>';
 const preloadArt=path=>new Promise(resolve=>{const im=new Image();im.onload=im.onerror=resolve;im.src=new URL(path,import.meta.url).href});
-Promise.all([texturesReady,tideArtReady,foundryArtReady,backdropsReady,machineryReady,towerEnemiesReady,preloadArt('./assets/realm-atlas.webp?v=a6d8e992'),preloadArt('./assets/reward-atlas.webp')]).then(()=>{if(page!=='bp'&&page!=='storm-bp')render();});
+Promise.race([Promise.allSettled([texturesReady,tideArtReady,foundryArtReady,backdropsReady,machineryReady,towerEnemiesReady,preloadArt('./assets/realm-atlas.webp?v=a6d8e992'),preloadArt('./assets/reward-atlas.webp')]),new Promise(resolve=>setTimeout(resolve,3500))]).then(()=>{if(page!=='bp'&&page!=='storm-bp')render();});
