@@ -29,12 +29,16 @@ export function crop(width,height,floor,step){
  const sy=Math.max(0,Math.min(height-sh,syFloor-sh*118/140));
  return {sx:(width-sw)*Math.max(0,Math.min(7,step))/7,sy,sw,sh,floorY:(syFloor-sy)*140/sh};
 }
+// iPadOS desktop browsing can advertise Macintosh rather than iPad.
+const ipadDevice=typeof navigator!=='undefined'&&(/iPad/i.test(navigator.userAgent)||(/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
+const legacyIPad=ipadDevice&&Number((navigator.userAgent.match(/Version\/(\d+)/)||navigator.userAgent.match(/OS (\d+)_/)||[])[1]||16)<17;
 const pending=new Map();
 export function loadPanorama(id){
  if(!scenes[id]||typeof Image==='undefined')return Promise.resolve(null);
  if(!pending.has(id)){
   const job=new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im.naturalWidth?im:null);im.onerror=()=>resolve(null);im.src=new URL('../dragonbound/assets/'+scenes[id].file,import.meta.url).href;});
-  pending.set(id,job);job.then(im=>{if(!im)pending.delete(id)});
+  pending.set(id,job);job.then(im=>{if(!im&&pending.get(id)===job)pending.delete(id)});
+  if(legacyIPad&&pending.size>2){for(const key of pending.keys()){if(key!==id){pending.delete(key);break;}}}
  }
  return pending.get(id);
 }
@@ -50,17 +54,19 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
  const plate=key==='treadle'||stage===0,lever=key==='transmission'||stage===1;
  const duration=reduced?900:(elder||crystal)?4000:portal?7600:(key==='sky-chain'||key==='dock-chain'||key.startsWith('dock-')||key==='observatory-drive'||key.startsWith('cloud-'))?4600:stage===2?3800:plate||lever?2600:2900;
  const camera=stage>=0?7:Math.max(0,step);
- const c=canvas.getContext('2d');canvas.width=768;canvas.height=420;
+ const resolution=legacyIPad?2:3;
+ canvas.width=256*resolution;canvas.height=140*resolution;
+ const c=canvas.getContext('2d');if(!c)return null;
  // Composite the whole equipped party so even additive book effects fade together.
  const layer=document.createElement('canvas');layer.width=canvas.width;layer.height=canvas.height;
- const party=layer.getContext('2d');
- let live=true,raf=0,elapsed=0,prev=null;
- function stop(){live=false;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',visibility);}
+ const party=layer.getContext('2d');if(!party){layer.width=layer.height=0;return null;}
+ let live=true,raf=0,elapsed=0,prev=null,lastPaint=-Infinity;
+ function stop(){if(!live)return;live=false;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',visibility);layer.width=layer.height=0;}
  function finish(){if(live){stop();done?.();}}
  function draw(t){
   const u=success?Math.min(1,t/duration):0;
   const f=crop(im.naturalWidth,im.naturalHeight,scenes[id].floor,camera);
-  c.setTransform(3,0,0,3,0,0);c.clearRect(0,0,256,140);
+  c.setTransform(resolution,0,0,resolution,0,0);c.clearRect(0,0,256,140);
   c.drawImage(im,f.sx,f.sy,f.sw,f.sh,0,0,256,140);
   const floor=f.floorY, seconds=reduced?0:t/1000;
   if(elder&&!reduced){c.save();c.fillStyle='#b0d472';for(let i=0;i<7;i++){const x=(i*41+seconds*5)%260,y=(i*23+seconds*4)%145;c.beginPath();c.ellipse(x,y,1.4,.55,Math.sin(seconds+i),0,7);c.fill()}c.restore()}
@@ -91,7 +97,7 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
   const targetX=crystal?(enemy?183:153):elder?(enemy?183:153):storm?(enemy?183:(key==='observatory-portal'||key==='cloud-orbs')?145:(key==='dock-navigation'||key==='dock-launch')?124:key.startsWith('cloud-')?132:(key.startsWith('sky-')||key.startsWith('dock-')||key==='observatory-drive')?132:151):enemy||portal?183:stage===2?207:152;
   const targetY=crystal?floor-crystalAim(key):elder?floor-(key==='thornak'?43:key==='elder'||key==='owl'||key==='moth'?29:enemy?16:14):storm?(enemy?floor-stormAim(key):floor-23):enemy?floor-enemies.towerEnemyAim(key,183,floor,seconds).y:portal?48:stage===2?23:19;
   const alpha=portal?1-segment(u,.91,.99):1;
-  party.setTransform(3,0,0,3,0,0);party.clearRect(0,0,256,140);
+  party.setTransform(resolution,0,0,resolution,0,0);party.clearRect(0,0,256,140);
   party.save();party.translate(shift,floor-114);party.scale(.4,.4);
   effects.party(party,loadout,spell,{x:(targetX-shift)/.4,y:(storm||elder||crystal)?(targetY-floor+114)/.4:(114-targetY)/.4,environment:!enemy},seconds,{
     offset:offset/.4,rise:jump/.4,walking:walk>0&&walk<1,walkTime:walk>0?offset/25:seconds,
@@ -100,7 +106,7 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
   party.restore();c.save();c.globalAlpha=alpha;c.drawImage(layer,0,0,256,140);c.restore();
   if(!reduced&&!storm&&!elder&&!crystal){const outdoor=id==='snowfall-village';c.save();for(let i=0;i<(outdoor?24:9);i++){const speed=outdoor?3+i%4:0.8+i%3*.35;const y=((i*47.31+t/1000*speed)%150+150)%150-5;const x=((i*83.17+Math.sin(t/3800+i)*4+(outdoor?t/1000*1.2:0))%256+256)%256;c.globalAlpha=outdoor?.23+(i%3)*.09:.12+(i%3)*.045;c.fillStyle=outdoor?'#f5fbff':'#c6e9ff';c.beginPath();c.arc(x,y,outdoor?.35+(i%3)*.22:.3+(i%2)*.2,0,Math.PI*2);c.fill()}c.restore();}
  }
- function frame(now){if(!live||!valid()||!canvas.isConnected){stop();return;}if(document.hidden)return;if(prev!==null)elapsed+=Math.max(0,now-prev);prev=now;try{draw(elapsed)}catch(error){console.error('Panorama frame failed',error);finish();return}if(success&&elapsed>=duration){finish();return;}if(!reduced||success)raf=requestAnimationFrame(frame);}
+ function frame(now){if(!live||!valid()||!canvas.isConnected){stop();return;}if(document.hidden)return;if(prev!==null){const gap=Math.max(0,now-prev);elapsed+=legacyIPad&&!reduced?Math.min(gap,50):gap;}prev=now;if(!legacyIPad||now-lastPaint>=30||(success&&elapsed>=duration)){lastPaint=now;try{draw(elapsed)}catch(error){console.error('Panorama frame failed',error);finish();return}}if(success&&elapsed>=duration){finish();return;}if(!reduced||success)raf=requestAnimationFrame(frame);}
  function visibility(){cancelAnimationFrame(raf);prev=null;if(live&&!document.hidden)raf=requestAnimationFrame(frame);}
  document.addEventListener('visibilitychange',visibility);draw(0);if(!reduced||success)raf=requestAnimationFrame(frame);
  return {stop,finish};

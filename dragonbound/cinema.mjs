@@ -56,6 +56,9 @@ function draw(canvas,s,mode,u,t){
  c.restore();
 }
 export function preview(canvas,id,state){const paint=()=>draw(canvas,{id,name:state.dragon,party:loadout(state),step:0,level:1,variant:0},'idle',0,.5);Promise.all([texturesReady,towerEnemiesReady,backdropsReady,machineryReady,tideArtReady,foundryArtReady]).then(()=>{if(canvas.isConnected)paint()})}
+// iPadOS desktop browsing can advertise Macintosh rather than iPad.
+const ipadDevice=typeof navigator!=='undefined'&&(/iPad/i.test(navigator.userAgent)||(/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
+const legacyIPad=ipadDevice&&Number((navigator.userAgent.match(/Version\/(\d+)/)||navigator.userAgent.match(/OS (\d+)_/)||[])[1]||16)<17;
 // A single visible-time clock owns completion, skip and cancellation.
 export function playback(canvas,s,mode='idle',done,caption){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -66,7 +69,7 @@ export function playback(canvas,s,mode='idle',done,caption){
  function frame(now){
  if(!live||!canvas.isConnected){stop();return}
  if(document.hidden)return;
- if(previous!==null)elapsed+=Math.max(0,now-previous);previous=now;
+ if(previous!==null){const gap=Math.max(0,now-previous);elapsed+=legacyIPad&&!reduced?Math.min(gap,50):gap;}previous=now;
  const u=mode==='idle'?0:clamp(elapsed/length);
  if(elapsed-lastPaint>=(mode==='idle'?90:1000/30)||u===1){
  lastPaint=elapsed;const pos=reduced&&mode!=='idle'?1:u;

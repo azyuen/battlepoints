@@ -2314,9 +2314,12 @@ window.addEventListener('keydown',e=>{if(bpPaused||/SELECT|INPUT|BUTTON/.test(e.
 window.addEventListener('keyup',e=>{if(keys[e.key])held.delete(keys[e.key])});
 window.addEventListener('blur',()=>held.clear());
 reduced.onchange=()=>motion(reduced.checked);
-function fallback(){stage.replaceChildren();const cv=document.createElement('canvas');cv.width=W;cv.height=H;stage.append(cv);const ctx=cv.getContext('2d');function tick(now){render(ctx,now);requestAnimationFrame(tick)}requestAnimationFrame(tick);return 'Canvas'}
+// iPadOS desktop browsing can advertise Macintosh rather than iPad.
+const ipadDevice=typeof navigator!=='undefined'&&(/iPad/i.test(navigator.userAgent)||(/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
+const legacyIPad=ipadDevice&&Number((navigator.userAgent.match(/Version\/(\d+)/)||navigator.userAgent.match(/OS (\d+)_/)||[])[1]||16)<17;
+function fallback(){stage.replaceChildren();const cv=document.createElement('canvas');cv.width=W;cv.height=H;stage.append(cv);const ctx=cv.getContext('2d');let painted=-Infinity;function tick(now){if(ctx&&(!legacyIPad||now-painted>=30)){painted=now;render(ctx,now)}requestAnimationFrame(tick)}requestAnimationFrame(tick);return 'Canvas'}
 let renderer='Canvas';
-try{if(window.Phaser&&!/iPhone|iPad|iPod/.test(navigator.userAgent)){class Walking extends Phaser.Scene{create(){this.tex=this.textures.createCanvas('walking',W,H);this.ctx=this.tex.getContext();this.add.image(W/2,H/2,'walking')}update(){if(this.ctx){render(this.ctx,performance.now());this.tex.refresh()}}}new Phaser.Game({type:Phaser.CANVAS,width:W,height:H,parent:stage,backgroundColor:'#172638',scene:Walking,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH}});renderer='Phaser'}else{fallback()}}catch(e){fallback()}
+try{if(window.Phaser&&!ipadDevice&&!/iPhone|iPad|iPod/.test(navigator.userAgent)){class Walking extends Phaser.Scene{create(){this.tex=this.textures.createCanvas('walking',W,H);this.ctx=this.tex.getContext();this.add.image(W/2,H/2,'walking')}update(){if(this.ctx){render(this.ctx,performance.now());this.tex.refresh()}}}new Phaser.Game({type:Phaser.CANVAS,width:W,height:H,parent:stage,backgroundColor:'#172638',scene:Walking,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH}});renderer='Phaser'}else{fallback()}}catch(e){fallback()}
 atlas.onload=()=>{status.textContent=renderer+' · Walking atlas ready.'};
 atlas.onerror=()=>{status.textContent=renderer+' · Walking atlas missing; simulated fallback available.'};
 texturesReady.then(()=>{status.textContent=renderer+' · '+(atlas.naturalWidth?'Walking atlas ready.':'Waiting for walking atlas; simulated fallback available.')});
