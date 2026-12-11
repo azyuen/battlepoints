@@ -72,7 +72,7 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
   const f=crop(im.naturalWidth,im.naturalHeight,scenes[id].floor,camera);
   c.setTransform(resolution,0,0,resolution,0,0);c.clearRect(0,0,256,140);
   c.drawImage(im,f.sx,f.sy,f.sw,f.sh,0,0,256,140);
-  const floor=f.floorY, seconds=reduced?0:t/1000;
+  const floor=f.floorY+(crystal?3:0), seconds=reduced?0:t/1000;
   if(elder&&!reduced){c.save();c.fillStyle='#b0d472';for(let i=0;i<7;i++){const x=(i*41+seconds*5)%260,y=(i*23+seconds*4)%145;c.beginPath();c.ellipse(x,y,1.4,.55,Math.sin(seconds+i),0,7);c.fill()}c.restore()}
   const cast=success&&!plate&&!lever;
   const spell=cast?Math.min(6.2,portal?(reduced?u*9:t/490):u*6.2):0;
@@ -90,7 +90,7 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
        c.stroke();c.restore()}
      }
     }else{groundShadow(c,183,floor+(storm&&key==='sentinel'?4:0));if(storm)stormEnemy(c,key,spell>=4?'defeat':spell>=2.8?'hit':'idle',183,floor,seconds);else enemies.towerEnemy(c,key,spell>=3?'hit':'idle',183,floor,seconds);}c.restore();if(elder&&step===6&&success&&(key!=='thornak'||battle.final))door(c,212,floor,46,segment(spell,4.4,6.1));
-  }else if(key!=='intro'){if(dune)duneMachine(c,key,floor,power);else if(crystal)crystalMachine(c,key,floor,power);else if(elder)elderMachine(c,key,floor,power,seconds);else if(storm)stormMechanism(c,key,floor,power,seconds);else drawMechanism(c,key,floor,power,seconds,id);}
+  }else if(key!=='intro'){if(dune)duneMachine(c,key,floor,power);else if(crystal)crystalMachine(c,key,floor,power,id==='shimmerstone-mines');else if(elder)elderMachine(c,key,floor,power,seconds);else if(storm)stormMechanism(c,key,floor,power,seconds);else drawMechanism(c,key,floor,power,seconds,id);}
   const controlX=stage===0?125:stage===1?150:151;
   const walk=portal?Math.max(0,Math.min(1,(u-.43)/.53)):plate?segment(u,.06,.60):lever?segment(u,.06,.55):0;
   const endX=portal?(storm?205:183):plate?controlX:controlX-9;
@@ -99,7 +99,7 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
   const offset=startX-34-shift+(endX-startX)*walk;
   const jump=plate?Math.sin(Math.PI*segment(u,.40,.60))*12+segment(u,.40,.60)*(18-power*4):stage===1?14*(1-walk):0;
   const targetX=(dune||crystal)?(enemy?183:153):elder?(enemy?183:153):storm?(enemy?183:(key==='observatory-portal'||key==='cloud-orbs')?145:(key==='dock-navigation'||key==='dock-launch')?124:key.startsWith('cloud-')?132:(key.startsWith('sky-')||key.startsWith('dock-')||key==='observatory-drive')?132:151):enemy||portal?183:stage===2?207:152;
-  const targetY=dune?floor-duneAim(key):crystal?floor-crystalAim(key):elder?floor-(key==='thornak'?43:key==='elder'||key==='owl'||key==='moth'?29:enemy?16:14):storm?(enemy?floor-stormAim(key):floor-23):enemy?floor-enemies.towerEnemyAim(key,183,floor,seconds).y:portal?48:stage===2?23:19;
+  const targetY=dune?floor-duneAim(key):crystal?floor-crystalAim(key)+(enemy?0:5):elder?floor-(key==='thornak'?43:key==='elder'||key==='owl'||key==='moth'?29:enemy?16:14):storm?(enemy?floor-stormAim(key):floor-23):enemy?floor-enemies.towerEnemyAim(key,183,floor,seconds).y:portal?48:stage===2?23:19;
   const alpha=portal?1-segment(u,.91,.99):1;
   party.setTransform(resolution,0,0,resolution,0,0);party.clearRect(0,0,256,140);
   party.save();party.translate(shift,floor-114);party.scale(.4,.4);
