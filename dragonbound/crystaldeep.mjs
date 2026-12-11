@@ -7,12 +7,12 @@ const focus=['Length, mass & precision','Perimeter & compound area','Volume & ca
 export const crystalRooms=[
  [
  ['Surveyor’s bench',7,'F','gauge','The brass pointer still marks the last survey cut.'],
- ['Shardwing roost',15,'F','bat','A Shardwing circles the broken measuring rods.'],
+ ['Ore conveyor',15,'F','conveyor','Set the conveyor gauge to transport the crystal to the next chamber.'],
  ['Cable drum',6,'F','drum','A stranded ore cart needs a replacement cable.'],
  ['Ore balance',6,'I','cart','One last crate will bring the cart to its rated load.'],
  ['Geode Warden',20,'I','warden','The warden only accepts ore graded to the nearest marked division.'],
- ['Crystal cutter',7,'I','piston','The cutter’s ruler has lost its zero stop.'],
- ['Minehead hoist',14,'A','lift','A short cable must lift every crate before the shaft closes.']
+ ['Crystal cutter',7,'I','piston','Trim the crystal to the exact length required by the exit lock.'],
+ ['Mine exit lock',14,'A','seal','Measure the crystal rails needed to unlock the mine exit.']
  ],[
  ['Vault frame',9,'F','gate','The frame needs a continuous strip of amethyst trim.'],
  ['Amethyst Prowler',10,'F','prowler','A prowler stalks the rows of loose floor tiles.'],
@@ -56,8 +56,8 @@ export function crystalQuestion(id,step,seed,index=0,level=1){
  }
  function length(){
   const cm=10*a+b;
-  if(high)return ['A rod measures '+cm+' mm. Which length is equal to it?',cm/10+' cm','','Ten millimetres make one centimetre.'];
-  return ['A rod is '+a+' cm and '+b+' mm long. Choose its length in millimetres.',cm+' mm','','Convert centimetres first, then add the remaining millimetres.'];
+  if(high)return ['A crystal measures '+cm+' mm. Which length is equal to it?',cm/10+' cm','','Ten millimetres make one centimetre.'];
+  return ['A crystal is '+a+' cm and '+b+' mm long. Choose its length in millimetres.',cm+' mm','','Convert centimetres first, then add the remaining millimetres.'];
  }
  const tasks=[
  ()=>reading('mm',[1,2,5,10][Math.min(level-1,3)]),
@@ -65,8 +65,8 @@ export function crystalQuestion(id,step,seed,index=0,level=1){
  ()=>['A cable needs '+a+' m and '+b*5+' cm'+(high?' plus '+k+' cm for a knot':'')+'. How many centimetres should be cut?',100*a+b*5+(high?k:0),'cm','Convert the metres to centimetres before adding.'],
  ()=>['The limit is '+a+' kg. The cart holds '+(a-1)+' kg and '+b*50+' g. How many grams can be added?',1000-b*50,'g','Convert both masses to grams and subtract.'],
  ()=>{const mass=a*100+b*10+k,div=high?100:10;return ['Round '+mass+' g to the nearest '+div+' g.',Math.round(mass/div)*div,'g','Find the nearer of the two adjacent marked masses. Halfway rounds up.']},
- ()=>['The strip starts at '+a+' mm and ends at '+(a+b*k)+' mm. '+(high?'What is the length of '+k+' such strips?':'How long is it?'),b*k*(high?k:1),'mm','Subtract the starting reading from the ending reading.'],
- ()=>['Each crate needs '+b+' m of cable. After setting aside '+k+' m, how many complete crates can a '+(a*b+k+b-1)+' m coil serve?',a,'crates','Subtract the reserve, divide by the length per crate and round down.'],
+ ()=>['The crystal starts at '+a+' mm and ends at '+(a+b*k)+' mm. '+(high?'What is the length of '+k+' such crystals?':'How long is it?'),b*k*(high?k:1),'mm','Subtract the starting reading from the ending reading.'],
+ ()=>['The exit lock needs '+b+' crystal rails, each '+a+' cm long, with '+k+' mm between neighbouring rails. What is the total length in millimetres?',10*a*b+(b-1)*k,'mm','Convert rail lengths to millimetres and add one fewer gap than rails.'],
  ()=>['A rectangular gate is '+a+' m wide and '+b+' m tall. Find the trim needed around '+(high?k+' identical gates.':'one gate.'),2*(a+b)*(high?k:1),'m','Add two lengths and two widths for each frame.'],
  ()=>['There are '+a+' rows of '+b+' square tiles. Each tile covers '+(high?k:1)+' square metres. What area do they cover?',a*b*(high?k:1),'m²','Multiply rows by columns, then by the area per tile.'],
  ()=>['A '+(a+k)+' m by '+(b+k)+' m floor has a '+k+' m by '+b+' m corner occupied by rock. What area is free?',(a+k)*(b+k)-k*b,'m²','Subtract the rock footprint from the full rectangle.'],
