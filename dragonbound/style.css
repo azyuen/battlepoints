@@ -518,3 +518,5 @@ input[type="range"]{touch-action:pan-y}
 #fracture-replay .fracture-story,.fracture-story{color:#fff4d9;line-height:1.55}
 .nursery .eggs button{padding:14px 10px}
 [data-act="exit-fracture"]{padding:10px 14px}
+
+#fracture-replay .panel.pad{padding:20px}#fracture-replay .panel p{margin:10px 0 18px}#fracture-replay button,.fracture-skip,.fracture-next{padding:12px 18px;min-height:46px} .fracture-story{padding:2px 0 8px}
