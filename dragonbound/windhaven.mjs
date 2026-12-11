@@ -107,7 +107,7 @@ export function skyPuzzle(skill,seed,L=1){
  default:return q('Set the engine: simplify '+n*k+'/'+d*k+', combine '+n+'/'+d+' and '+m+'/'+b+', then calculate the remaining charge after releasing '+n+'/'+d+' from one whole.',[...reduced('Calibration',n,d),frac('Combined charge',n*b+m*d,d*b),frac('Remaining charge',d-n,d)],'Simplify by common factors, add using a common denominator, then subtract from one whole.');
  }
 }
-export const skyDungeon={title:'Skyforge',focus:'Equivalent fractions & arithmetic',skills:skyRooms.slice(0,7).map(r=>r.skill),art:'wind',requires:[],realm:'stormreach'};
+export const skyDungeon={title:'Skyforge',focus:'Equivalent fractions & arithmetic',skills:skyRooms.slice(0,7).map(r=>r.skill),art:'wind',requires:[WINDHAVEN],realm:'stormreach'};
 
 export const CLOUDSPIRE='cloudspire-observatory';
 export const cloudSkills=['Decimal place value','Fraction to decimal','Decimal comparison','Decimal addition and subtraction','Percentage meaning','Fraction decimal percentage conversion','Percentage of quantities','Mixed decimal and percentage reasoning'];
@@ -121,7 +121,7 @@ export const cloudRooms=[
  ['The three-stage wind engine','cloud-engine','Calculate the percentage of the available crystals needed by the engine.','The crystal drives the gearbox and raises the suspended platform.','Start engine','I'],
  ['The Cloudspire exit','cloud-portal','Complete the engine’s decimal and percentage calibrations to unlock the exit.','The machinery powers the glowing portal.','Unlock exit','A']
 ].map(([name,device,discovery,clue,action,type],i)=>({name,device,discovery,clue,action,type,skill:52+i}));
-export const cloudDungeon={title:'Cloudspire Observatory',focus:'Decimals & percentages',skills:cloudRooms.slice(0,7).map(r=>r.skill),art:'wind',requires:[],realm:'stormreach'};
+export const cloudDungeon={title:'Cloudspire Observatory',focus:'Decimals & percentages',skills:cloudRooms.slice(0,7).map(r=>r.skill),art:'wind',requires:[SKYFORGE],realm:'stormreach'};
 export function cloudPuzzle(skill,seed,L=1){
  L=Math.max(1,Math.min(5,L));const roll=(s,m)=>random(seed,s,m),scale=L<3?10:L<5?100:1000,a=1+roll(0,scale-1),b=1+roll(1,scale-1),d=[2,4,5,10,20,25,50,100][roll(2,Math.min(8,L+3))],n=1+roll(3,d-1),p=n*100/d,qty=d*(2+roll(4,5*L)),dec=x=>String(x/scale);
  const q=(story,fields,guide,models=[])=>({story,fields,guide,hint:guide,models,skill:[skill],difficulty:L});
@@ -149,7 +149,7 @@ export const heartRooms=[
  ['The navigation engine','dock-navigation','Balance the cargo and fuel ratio to activate the navigation machinery.','The lamp starts the gears, fills the reservoir and energises the navigation crystal.','Calibrate navigation','I'],
  ['The departure engine','dock-launch','Complete the cargo, fuel and navigation calculations to power the airship departure engine.','The linked machinery charges the departure beacon.','Power departure','A']
 ].map(([name,device,discovery,clue,action,type],i)=>({name,device,discovery,clue,action,type,skill:60+i}));
-export const heartDungeon={title:'Stormheart Citadel',focus:'Advanced fraction reasoning',skills:heartRooms.slice(0,7).map(r=>r.skill),art:'wind',requires:[],realm:'stormreach'};
+export const heartDungeon={title:'Stormheart Citadel',focus:'Advanced fraction reasoning',skills:heartRooms.slice(0,7).map(r=>r.skill),art:'wind',requires:[CLOUDSPIRE],realm:'stormreach'};
 export function heartPuzzle(skill,seed,L=1){
  L=Math.max(1,Math.min(5,L));const roll=(s,m)=>random(seed,s,m),d=2+roll(0,L+3),n=1+roll(1,d-1),b=2+roll(2,L+3),m=1+roll(3,b-1),k=2+roll(4,L+3),whole=d*b*k,part=n*b*k;
  const q=(story,fields,guide)=>({story,fields,guide,hint:guide,skill:[skill],difficulty:L});
