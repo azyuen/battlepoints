@@ -1,0 +1,33 @@
+// Canonical campaign lore. Keep narrative separate from mathematical question generation.
+export const campaign = Object.freeze({
+ title:'The Seven Realms of Chronosia',
+ goldenAge:'Chronosia was once a united continent. Its seven realms shared mathematical knowledge, and their machines depended on the connections between them.',
+ fracture:'A mysterious force tore Chronosia apart, severing those connections. Machinery failed, and creatures, enchanted machines and the seven ancient guardians turned against the people they once protected.',
+ dragonbound:'You are one of the last Dragonbound. Dragons possess an innate connection to mathematical magic. Through your bond, you can channel that magic by deciphering and casting runes.',
+ restoration:'All magic is powered by mathematics. Correctly deciphered runes can temporarily restore broken equipment and machinery, helping villages survive until the realms are reunited.',
+ protection:'Rune magic can subdue corrupted creatures and guardians, sending them into magical dormancy rather than destroying them. Until reunification, corruption can return.',
+ mastery:'Master the seven Ancient Trials to restore the connections between the realms, reunite Chronosia and permanently cleanse the corruption.'
+});
+export const realmLore = {
+ Dunewatch:'The observatories and records that once guided Chronosia have become unreliable.',
+ Emberfall:'The foundries that supplied the united continent have fallen silent.',
+ Frostveil:'The clocks, signals and rescue machinery that coordinated the continent have lost their connections.',
+ Elderwood:'The ancient pathways and enchanted structures that connected its communities have fallen into disrepair.',
+ Crystaldeep:'The mines, reservoirs and engineering equipment that supplied Chronosia have stopped working.',
+ Stormreach:'The wind engines and airships that carried supplies between realms have stalled.',
+ Voidlands:'The ancient portals and magical systems that linked Chronosia have become unstable.'
+};
+export const dungeonIntroductions = {
+ 'snowfall-village':'Since the Great Fracture, Snowfall’s clocks and lamps have failed. Cast runes to restore them and subdue the corrupted creatures along the lane.',
+ 'glacier-caverns':'Miners are trapped beneath the glacier. Subdue the corrupted tunnel creatures and use rune magic to restore the pump house and signal for help.',
+ 'frozen-clock-tower':'The tower has lost its connection to the other realms. Restore its clocks and dispatch engine so rescue orders can reach the valley.',
+ 'winter-citadel':'The royal rescue beacon has gone dark. Pacify the corrupted watch, recover the route and restore the beacon with rune magic.',
+ 'windhaven-village':'The Fracture silenced Windhaven’s wind engines. Restore the village machinery with runes and subdue corrupted creatures to reach the portal.',
+ 'skyforge':'Skyforge’s charge engines have stalled. Cast runes to restore the machinery, pacify corrupted guardians and power the exit portal.',
+ 'cloudspire-observatory':'Cloudspire’s wind machinery has lost its connection to the other realms. Restore its engines and lifts with rune magic.',
+ 'stormheart-citadel':'The sky docks are stranded. Restore the cargo lifts and navigation engines so supplies can move again, at least for now.',
+ 'forgotten-temple':'The Fracture shattered the temple’s pathways and awakened corruption in its protectors. Restore the stone mechanisms and subdue the creatures.',
+ 'worldroot-sanctuary':'The sanctuary’s windmill, gates and canopy lift have failed. Cast runes to restore the machinery and calm its corrupted inhabitants.',
+ 'emerald-labyrinth':'The labyrinth’s ancient passages no longer align. Restore its mechanisms and pacify the creatures that once protected its paths.',
+ 'elder-guardian':'Thornak once protected Elderwood. Restore the heart of the tree and break the corruption’s seals to send the ancient guardian into dormancy.'
+};
