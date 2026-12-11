@@ -11,7 +11,7 @@ export function battleView(root,s,{save,refresh,collect,developer}){
  const current=b.cards?card(b):null,stage=b.status,aim=stage==='aim',aimOrFeedback=aim||stage==='feedback';
  const title=phaseName(b),last=b.answers.at(-1);
  const hintText=aim&&b.hint?'<p class="battle-note">Critical bonus spent. '+current.hint+'</p>':'';
- const guidance=a=>a.ok?'Rune charged.':(a.timedOut?'The casting window closed. ':'Cracked rune. ')+current.hint+' One solution · '+example(current);
+ const guidance=a=>a.ok?'Rune magic charged.':(a.timedOut?'The casting window closed. ':'Cracked rune. ')+current.hint+' One solution · '+example(current);
  const runes='<div class="charge-runes" aria-label="'+b.answers.filter(a=>a.ok).length+' charged out of five">'+Array.from({length:5},(_,i)=>'<i class="'+(!b.answers[i]?'':b.answers[i].ok?'charged':'cracked')+'">'+(!b.answers[i]?'◇':b.answers[i].ok?'◆':'×')+'</i>').join('')+'</div>';
  let controls='';
  if(stage==='intro')controls='<h2>'+title+'</h2><p>'+enemy.name+' enters the chamber.</p>'+btn('awaken','Face the guardian →',true);
@@ -24,9 +24,9 @@ export function battleView(root,s,{save,refresh,collect,developer}){
  if(stage==='cast')controls=runes+'<h2>'+effects[b.cast.critical?5:Math.min(4,b.cast.score)]+' · '+b.cast.score+'/5 correct</h2><p>'+guidance(last)+'</p>'+btn('skip','Skip spell animation');
  if(stage==='counter')controls='<h2>'+b.cast.attack+'</h2><p>The guardian remains. Try another spell.'+'</p>'+btn('skip','Skip retaliation');
  if(stage==='won'||stage==='lost'){
-  controls='<h2>'+(stage==='won'?'Guardian defeated':'Your dragon retreats')+'</h2><p>'+b.history.filter(a=>a.ok).length+' / '+b.history.length+' runes charged · '+(b.perfectSpells||0)+' critical spells</p>';
+  controls='<h2>'+(stage==='won'?'Guardian pacified':'Your dragon retreats')+'</h2><p>'+b.history.filter(a=>a.ok).length+' / '+b.history.length+' runes charged · '+(b.perfectSpells||0)+' critical spells</p>';
   if(b.sim)controls+='<p>Sandbox complete. No rewards unless progression is enabled.</p>'+btn('retry','Return to boss chamber',true);
-  else if(stage==='won')controls+='<p>'+(b.id==='palace'?'Chronos restored · Legendary vault and Temporal Rift ability':'The vault opens')+(r.dragonReward?' · '+r.dragonReward.name+' gained '+r.dragonReward.xp+' XP':'')+' · '+r.ledger[7].xp+' Battle Points (XP) · '+r.ledger[7].coins+' coins from combat</p>'+btn('collect','Open treasure chest →',true);
+  else if(stage==='won')controls+='<p>'+(b.id==='palace'?'Chronos pacified · Legendary vault and Temporal Rift ability':'The guardian enters magical dormancy. The vault opens')+(r.dragonReward?' · '+r.dragonReward.name+' gained '+r.dragonReward.xp+' XP':'')+' · '+r.ledger[7].xp+' Battle Points (XP) · '+r.ledger[7].coins+' coins from combat</p>'+btn('collect','Open treasure chest →',true);
   else controls+=btn('retry',r.hardMode?'Return to final passage →':'Retry boss →',true);
  }
  if(developer&&s.name==='Arkon_Den'&&!['won','lost'].includes(stage))controls+='<details class="debug-controls"><summary>Developer battle controls</summary><div>'+ (aim?btn('dev-fill','Fill instrument')+btn('dev-wrong','Set wrong answer')+btn('dev-inspect','Inspect generated values'):'')+btn('dev-phase','Next phase')+btn('dev-win','Simulate victory')+btn('dev-lose','Simulate defeat')+'<label>Spell charge <select id="test-power">'+Array.from({length:6},(_,i)=>'<option>'+i+'</option>').join('')+'</select> / 5</label>'+btn('preview','Preview animation')+btn('strike','Test spell')+'</div><output id="inspect"></output></details>';
