@@ -362,7 +362,7 @@ function begin(kind='snowfall-village'){
  pendingDeparture=kind;
  popup('<section class="departure"><div class="kicker">Before departure</div><h2>'+dungeons[kind].title+'</h2><canvas class="party-preview" aria-label="Equipped wizard and dragon"></canvas><div class="departure-actions"><button data-act="departure-gear">Change equipment</button><button class="primary" data-start="'+kind+'">Enter dungeon →</button></div></section>')
 }
-function openPicker(k,id=currentItem(state,k)){if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;const oldList=modal.open?modal.querySelector('.picker-items'):null;const listY=oldList?.scrollTop||0,dialogY=modal.open?modal.scrollTop:0;popup(picker(state,k,id));modal.querySelector('#gear-choice').onchange=e=>openPicker(k,e.target.value);const list=modal.querySelector('.picker-items');if(list)list.scrollTop=listY;modal.scrollTop=dialogY;paintCandidate(state,k,id)}
+function openPicker(k,id=currentItem(state,k)){if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;const oldList=modal.open?modal.querySelector('.picker-items'):null;const listY=oldList?.scrollTop||0,dialogY=modal.open?modal.scrollTop:0;popup(picker(state,k,id,developerMode&&devAllowed()));modal.querySelector('#gear-choice').onchange=e=>openPicker(k,e.target.value);const list=modal.querySelector('.picker-items');if(list)list.scrollTop=listY;modal.scrollTop=dialogY;paintCandidate(state,k,id)}
 document.addEventListener('click',e=>{
  let el=e.target.closest('button');if(!el)return;
  if(el.dataset.geometryPoint&&run()?.set?.phase==='question'){
@@ -371,7 +371,7 @@ document.addEventListener('click',e=>{
  if(el.dataset.windField!==undefined&&run()?.set?.phase==='question'){const field=el.dataset.windField;run().draft[field]=el.dataset.windValue;save();const input=document.querySelector('[data-field="'+field+'"]');if(input)input.value=el.dataset.windValue;const area=el.closest('.wind-visual');if(area)area.innerHTML=windVisual(current(),run().draft);else game();return}
  if(el.dataset.picker){openPicker(el.dataset.picker);return}
  if(el.dataset.pickKind){openPicker(el.dataset.pickKind,el.dataset.pickId);return}
- if(el.dataset.equipKind){const k=el.dataset.equipKind,id=el.dataset.equipId;if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;let ok=false;if(k==='dragon'&&id.startsWith('egg:')){const n=id.slice(4);ok=hatch(state,n)&&equip(state,k,n)}else ok=equip(state,k,k==='dragon'?id:Number(id));if(ok){save();modal.close();render();if(id.startsWith('egg:'))revealDragon('A new companion');else notify('Equipment updated')}return}
+ if(el.dataset.equipKind){const k=el.dataset.equipKind,id=el.dataset.equipId;if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;let ok=false;if(k==='dragon'&&id.startsWith('egg:')){const n=id.slice(4);ok=hatch(state,n)&&equip(state,k,n)}else ok=equip(state,k,k==='dragon'?id:Number(id),developerMode&&devAllowed());if(ok){save();modal.close();render();if(id.startsWith('egg:'))revealDragon('A new companion');else notify('Equipment updated')}return}
  if(el.dataset.starter&&!Object.keys(state.rpg.dragons).length&&species.slice(0,3).includes(el.dataset.starter)){
  if(state.openingStage!=='egg')return;delete state.openingStage;state.dragon=el.dataset.starter;state.rpg.dragons[state.dragon]=0;save();go('atlas');revealDragon('Your egg has hatched');return
  }

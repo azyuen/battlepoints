@@ -19,7 +19,7 @@ export function validateInventory(r){
 export const levelCost=l=>100+15*(l-1);
 export function levelInfo(xp){let level=1,remaining=Math.max(0,xp||0);while(remaining>=levelCost(level)){remaining-=levelCost(level++);}return {level,remaining,next:levelCost(level)};}
 export const requiredLevel=(k,id)=>k==='dragon'||Number(id)<0?1:[1,3,6,12,20][tier(k,Number(id))]||1;
-export const canEquip=(s,k,id)=>k==='dragon'||String(s.rpg.equipped[k])===String(id)||levelInfo(s.xp).level>=requiredLevel(k,id);
+export const canEquip=(s,k,id,dev=false)=>dev||k==='dragon'||String(s.rpg.equipped[k])===String(id)||levelInfo(s.xp).level>=requiredLevel(k,id);
 export function loadout(s){return {...s.rpg.equipped,level:levelInfo(s.xp).level,gender:s.rpg.gender,growth:1+stageOf(s.rpg.dragons[s.dragon]||0),element:species.indexOf(s.dragon)}}
 export function power(s){
  const xp=s.rpg.dragons[s.dragon]||0,i=stageOf(xp),base=balance.base;
@@ -27,8 +27,8 @@ export function power(s){
 }
 export function damage(s,score){const e=s.rpg.equipped;return Math.round(power(s)*balance.staff[tier('staff',e.staff)]*(e.book<0?1:balance.book[tier('book',e.book)])*(.4+.12*score))}
 export function locked(s){return !!s.run?.battle}
-export function equip(s,k,id){
- if(locked(s)||!canEquip(s,k,id))return false;
+export function equip(s,k,id,dev=false){
+ if(locked(s)||!canEquip(s,k,id,dev))return false;
  if(k==='dragon'){if(!Object.hasOwn(s.rpg.dragons,id))return false;s.dragon=id;return true}
  if(!Object.hasOwn(s.rpg.owned,k)||!(s.rpg.owned[k].includes(id)||k==='book'&&id===-1))return false;
  s.rpg.equipped[k]=id;return true;
