@@ -1,6 +1,6 @@
 import {crystalKeys,isCrystal,crystalBoss} from './crystaldeep.mjs';
 import {isElder,elderKeys,elderFiles,rooms as elderRooms} from './elderwood.mjs';
-import {dungeonIntroductions,campaign,realmLore} from './lore.mjs';
+import {dungeonIntroductions,campaign,realmLore,guardianLore} from './lore.mjs';
 import {encounterBehaviour} from './encounter-art.mjs';
 import {frostKeys,isFrost as isFrostRealm} from './frostveil-v3.mjs';
 import {WINDHAVEN,SKYFORGE,CLOUDSPIRE,STORMHEART,isStormEducation} from './windhaven.mjs';
@@ -104,7 +104,7 @@ function battlePointPage(){
  const elder=page==='elder-bp',crystal=page==='crystal-bp',name=crystal?'Crystaldeep':elder?'Elderwood':'Frostveil';
  if(run()){go('realm');return;}
  encounterTicket=null;
- app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← '+name,'leave-bp','link')+'<span>Battle Point encounter</span></div><iframe title="'+name+' Battle Point encounter" src="../phaser-demo/walking.html?game=1&'+(crystal?'crystaldeep=1&':elder?'elderwood=1&':'')+'v=elder1" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
+ app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← '+name,'leave-bp','link')+'<span>Battle Point encounter</span></div><iframe title="'+name+' Battle Point encounter" src="../phaser-demo/walking.html?game=1&'+(crystal?'crystaldeep=1&':elder?'elderwood=1&':'')+'v=guardian2" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
  const back=app.querySelector('[data-act=leave-bp]');back.onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm('Leave encounter? Your entry fee will not be refunded.'))return;encounterTicket=null;go(crystal?'crystaldeep':elder?'elderwood':'realm');};
 }
 window.frostveilEncounter={
@@ -135,7 +135,7 @@ function realmPage(){
 function stormBattlePage(){
  if(run()){go('stormreach');return;}
  encounterTicket=null;
- app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Stormreach','storm-back','link')+'<span>Battle Point encounter</span></div><iframe title="Stormreach Battle Point encounter" src="../phaser-demo/walking.html?game=1&stormreach=1&v=reward1" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
+ app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Stormreach','storm-back','link')+'<span>Battle Point encounter</span></div><iframe title="Stormreach Battle Point encounter" src="../phaser-demo/walking.html?game=1&stormreach=1&v=guardian2" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
  app.querySelector('[data-act=storm-back]').onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm('Leave encounter? Your entry fee will not be refunded.'))return;encounterTicket=null;go('stormreach');};
 }
 window.stormreachPreview={
@@ -163,7 +163,7 @@ function journal(){
   const keys=groups[name]||[],done=keys.filter(k=>state.history.some(h=>h.dungeon===k)),visited=done.length>0||keys.includes(r?.dungeon);
   return entry(name+(keys.length?' · '+done.length+' / '+keys.length+' restored':''),paragraph(lore)+(visited?'<div class="chronicle-dungeons">'+keys.filter(k=>done.includes(k)||r?.dungeon===k).map(k=>'<div><b>'+esc(dungeons[k]?.title||k)+'</b>'+paragraph(dungeonIntroductions[k]||'')+'<small>'+(done.includes(k)?'Restoration recorded':'Expedition in progress')+'</small></div>').join('')+'</div>':''));
  }).join('');
- const guardians=paragraph(campaign.protection)+entry('Thornak · Elderwood',paragraph('Once the protector of Elderwood, Thornak is bound by corruption. The Dragonbound must break its seals and send the guardian into dormancy.'))+entry('The Colossus · Crystaldeep',paragraph('The guardian of Crystaldeep is bound by three seals. Restoring the furnace machinery helps the Dragonbound reach it.'))+paragraph('Further guardian histories remain to be discovered.');
+ const guardians=paragraph(campaign.protection)+Object.entries(guardianLore).map(([realm,g])=>entry(g.name+' · '+realm,paragraph(g.story))).join('');
  return '<section class="chronicle-intro"><div class="kicker">Chronosia chronicles</div><h2>The Great Fracture</h2>'+paragraph(campaign.goldenAge)+paragraph(campaign.fracture)+button('Replay opening cinematic','replay-fracture','primary')+'</section>'+
  entry('The Last Dragonbound',paragraph(campaign.dragonbound)+paragraph(campaign.restoration))+
  entry('The Seven Realms',realmsBody)+entry('The Ancient Guardians',guardians)+
