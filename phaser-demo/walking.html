@@ -186,7 +186,7 @@ let vy=0,world=154,camera=0,spawn=1,score=0,hp=100,mp=100,damageTaken=0,recoil=0
 const enemies=[],shots=[];
 let bossSpawned=false,won=false,playing=false,run=0,bp=gameInfo?.bp??250,spawned=0,result='',reward='';
 const encounters=[{name:'Frostveil',prefix:'tower',boss:'Bellkeeper',order:['cog','wraith','sentinel','cog','wraith','cog','sentinel','wraith','cog','sentinel']},{name:'Tidal Observatory',prefix:'tide',boss:'Leviathan',order:['wraith','cog','wraith','sentinel','cog','wraith','cog','sentinel','wraith','cog']},{name:'Brass Foundry',prefix:'foundry',boss:'Brass Colossus',order:['cog','sentinel','cog','wraith','cog','sentinel','wraith','cog','wraith','sentinel']}];
-if(stormPreview)encounters[0]={name:'Stormreach',prefix:'storm',boss:'Tempest Guardian',order:['cog','wraith','sentinel','cog','wraith','cog','sentinel','wraith']};
+if(stormPreview)encounters[0]={name:'Stormreach',prefix:'storm',boss:'Tempest',order:['cog','wraith','sentinel','cog','wraith','cog','sentinel','wraith']};
 if(crystalMode)encounters[0]={name:'Crystaldeep',prefix:'crystaldeep',boss:'Obsidian Colossus',order:[]};else if(atlasMode)encounters[0]={name:'Elderwood',prefix:'elderwood',boss:'Thornak, the Ancient Guardian',order:[]};
 let encounter=encounters[0];
 const sparks=[];
@@ -699,7 +699,7 @@ function updateCombatHud() {
           : stormMode()
             ? room === 3
               ? enemies.some((e) => e.dormant) && !enemies.some((e) => !e.dormant && e.hp > 0)
-                ? "The Tempest Guardian approaches…"
+                ? "The Tempest approaches…"
                 : "Clear the docks and ride the moving platforms."
               : room === 2
                 ? "Jump onto the small platform to reach the first balcony. Ride the shaft lift and use the spinning wind fans to reach the upper exit."
@@ -1236,7 +1236,7 @@ function render(c, now) {
               wind: true,
               source: "bell",
             });
-            battleLog("Tempest Guardian launches a crescent gale!", "hurt");
+            battleLog("Tempest launches a crescent gale!", "hurt");
           } else if (pattern === 1) {
             shots.push({
               x: e.x + d * 65,
@@ -1266,7 +1266,7 @@ function render(c, now) {
                 source: "bell",
               });
             }
-            battleLog("Tempest Guardian fires a spread of storm bolts!", "hurt");
+            battleLog("Tempest fires a spread of storm bolts!", "hurt");
           }
         } else if (e.hp > 0 && e.kind === "bell" && e.move !== "bolt") {
           const slam = e.move === "slam";
