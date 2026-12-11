@@ -1,3 +1,4 @@
+import {emberSkills} from './emberfall.mjs';
 import {duneSkills} from './dunewatch.mjs';
 import {elderSkills} from './elderwood.mjs';
 import {time,duration,lifts,routes,cycleTime,allPlans,finish,readTime,mod} from './math.mjs';
@@ -5,7 +6,7 @@ import {fractionMatches} from './fractions.mjs';
 export const dragons={Ember:['Cinderwing','#ee8854','#933f40'],Frost:['Glacierwing','#83dce8','#426baf'],Terra:['Mosswing','#a6cc79','#4e8068']};
 export const realms=[['Dunewatch','Probability & Statistics'],['Emberfall','Number & Patterns'],['Frostveil','Time & Scheduling'],['Elderwood','Geometry & Spatial Reasoning'],['Crystaldeep','Measurement'],['Stormreach','Fractions, Decimals & Percentages'],['Voidlands','Algebra & Logic']];
 import {windSkills,skySkills,cloudSkills,heartSkills} from './windhaven.mjs';
-export const skills=['Clock · five minutes','Clock · one minute','Hour hand','Elapsed · across hours','Elapsed · within hour','Elapsed · midnight','Metric conversion','Scale reading','Calendar','Perimeter','Area','Volume','Rates','Optimisation','Multistep reasoning','Length & estimation','Quarter hours','24-hour time','Seconds','Starting times','Decimal rounding','Equal parts','Equivalent fractions','Simplifying fractions','Comparing fractions','Fractions of quantities','Fraction addition','Fraction subtraction','Mixed numbers','Number-line position','Fractional distance','Recovering the whole','Changing the whole','Fraction multiplication','Unit-fraction division','Benchmarks',...windSkills,...skySkills,...cloudSkills,...heartSkills,...elderSkills,...duneSkills]
+export const skills=['Clock · five minutes','Clock · one minute','Hour hand','Elapsed · across hours','Elapsed · within hour','Elapsed · midnight','Metric conversion','Scale reading','Calendar','Perimeter','Area','Volume','Rates','Optimisation','Multistep reasoning','Length & estimation','Quarter hours','24-hour time','Seconds','Starting times','Decimal rounding','Equal parts','Equivalent fractions','Simplifying fractions','Comparing fractions','Fractions of quantities','Fraction addition','Fraction subtraction','Mixed numbers','Number-line position','Fractional distance','Recovering the whole','Changing the whole','Fraction multiplication','Unit-fraction division','Benchmarks',...windSkills,...skySkills,...cloudSkills,...heartSkills,...elderSkills,...duneSkills,...emberSkills]
 export const num=(label,value,unit='')=>({type:'number',label,value,unit});
 export const stamp=(label,value)=>({type:'time',label,value});
 export const pick=(label,options,value)=>({type:'select',label,options,value});

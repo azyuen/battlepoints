@@ -18,6 +18,10 @@ export const realmLore = {
  Voidlands:'The ancient portals and magical systems that linked Chronosia have become unstable.'
 };
 export const dungeonIntroductions = {
+ 'ashen-village':'The village clerk has stopped the dispatch lift. Loose rivets and mislabelled crates crowd the market. Help her balance the register and reopen the workshop.',
+ 'molten-foundry':'The foundry has one shift to fill its order. Follow the metal from the billet conveyor to the casting lines, keeping count at each machine.',
+ 'inferno-crucible':'Two pistons keep falling out of step. Trace the pulse through the gear rack and reset the interlock before the crucible tips.',
+ 'heart-of-the-volcano':'The Forgewarden has sealed the furnace. Follow the cooling registers to its chamber and restore the three seals that govern the heart.',
  'oasis-of-fortune':'The well still holds water, but the dial that assigns each caravan a turn has stopped. Follow the tokens from the signal post to the ferry.',
  'temple-of-chance':'The temple weighs every possible outcome before it opens a door. Sand has slipped into the return chute and its sums no longer agree.',
  'sunspire-observatory':'The observers left their weather records intact. Restore the recorder and find the reading that brings the great lens back into focus.',

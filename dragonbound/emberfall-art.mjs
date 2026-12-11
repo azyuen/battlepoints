@@ -49,3 +49,11 @@ export function emberEnemy(c,e,height){
  const offset=pose===1?(e.species==='striker'?32:boss?-27:0):0;
  draw(c,boss?'boss':'enemies',r,offset*scale,0,r[2]*scale,r[3]*scale);
 }
+
+export function emberArtReady(){
+ return Promise.all(['traversal','machinery','enemies','portal','boss'].map(key=>{
+  const im=image(key);
+  if(im.complete&&im.naturalWidth)return im;
+  return im.decode();
+ }));
+}

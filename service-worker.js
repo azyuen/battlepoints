@@ -41,6 +41,8 @@ const assets=[
   "./dragonbound/elderwood-bp.mjs",
   "./dragonbound/crystaldeep.mjs",
   "./dragonbound/crystaldeep-scenes.mjs",
+  "./dragonbound/emberfall.mjs",
+  "./dragonbound/emberfall-scenes.mjs",
   "./dragonbound/dunewatch.mjs",
   "./dragonbound/dunewatch-scenes.mjs",
   "./dragonbound/emberfall-bp.mjs",
