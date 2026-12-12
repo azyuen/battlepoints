@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {voidKeys,voidQuestion} from '../voidlands.mjs';
+import {voidExit} from '../voidlands-scenes.mjs';
 import {expedition,unlocked} from '../dungeons.mjs';
 import {fresh,newRun,validate,claim} from '../state.mjs';
 import {openSet,question,submit,advance} from '../mastery.mjs';
@@ -56,4 +57,13 @@ test('Each seal has one solution, including the final two-colour portal count',(
   const possible=Array.from({length:total+1},(_,i)=>i).filter(n=>n*gold+(total-n)*blue===stars);
   assert.deepEqual(possible,[portals.fields[0].value]);
  }
+});
+
+test('Voidlands exits appear only in the last room and after the last Riftkeeper seal',()=>{
+ for(const id of voidKeys){
+  const steps=scenes[id].steps;
+  assert.deepEqual(steps.map(key=>voidExit(key,true)),[false,false,false,false,false,false,true]);
+ }
+ assert.equal(voidExit('riftkeeper',false),false);
+ assert.equal(voidExit('riftkeeper',undefined),false);
 });
