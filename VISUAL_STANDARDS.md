@@ -21,6 +21,19 @@ Match enemies by role and visual weight. Allow for wings, posture and distinctiv
 
 Use the lesson body's x and y factors (1.08 and 1.22) and the dragon's native drawing scale (1). One logical lesson unit corresponds to 2.5 BP world units for character art. Treat this as a fixed conversion, independent of background dimensions, canvas resolution and camera zoom. The two modes keep separate staging and shadows. Measure the wizard from the same boot anchor and carry the drawing transform through to the staff tip and dragon mouth. Preserve world-space targets.
 
+## Stormreach BP calibration
+
+Stormreach now uses the approved party scale. At default settings the idle wizard measures 58 × 95 and summoned Terra measures 108 × 98. Keep the lesson renderer and its hand-placed machinery as the composition reference.
+
+| BP sprite | Measured idle width × height | Height in W |
+|---|---:|---:|
+| Drone | 113 × 100 | 1.05 |
+| Wraith | 107 × 112 | 1.18 |
+| Griffin | 143 × 121 | 1.27 |
+| Tempest | 231 × 180 | 1.89 |
+
+The griffin's ground anchor is row 351 of the 418-unit frame in idle and attack, 349 in defeat. Judge contact at the talons. Imported Frostveil enemies keep the Frostveil adjustment. Tempest retains its broad silhouette and smoothing. Its idle bounding box covers about the same area as the taller Bellkeeper's. Check the entire boss after walking closer.
+
 ## Repeat a capture
 
 From the repository root, with Python 3.10+ in a development environment, run the following. Set `CHROMIUM` to an existing executable to skip the browser install.
@@ -106,8 +119,8 @@ These samples do not verify continuous playback, every collision, all loadouts, 
 
 [Combat renderer and physics](phaser-demo/walking.html) use 640 × 360. First entry starts at world x=154, subsequent resets at 65 facing right. Subtract camera x from world x. Vertical contact is floorY() − support height. Draw the wizard at floorY() − jump.
 
-- The outer combat transform uses 1.35 with facing applied to x. Frostveil compensates inside this transform to achieve the approved wizard and dragon scales. Walk columns cycle 0,1,2,1 every 23 distance units within the gender group. Airborne uses column 2. The summon uses a local scale of 1/1.35 in Frostveil and 0.78 in the original Stormreach build. It draws over the wizard at its own world position. Keep it there when the player moves.
-- Enemy outer scales for cog, wraith, sentinel and boss are 3.2, 3.0, 3.1 and 2.7. Frost inner factors are .165, .17, .21 and .205. Storm widths before outer scale are 42, 42, 65 and 88. Recheck idle, attack and hit crops separately. Before the Frostveil adjustment, enemy shadow x radii are 65, 65, 80 and 120 at support +2. Platform player shadow uses 45 × 10 at support +3 and fades over 70 units above support.
+- The outer combat transform uses 1.35 with facing applied to x. Frostveil and Stormreach compensate inside this transform to achieve the approved wizard and dragon scales. Walk columns cycle 0,1,2,1 every 23 distance units within the gender group. Airborne uses column 2. The summon uses a local scale of 1/1.35 in both calibrated realms. It draws over the wizard at its own world position. Keep it there when the player moves.
+- Enemy outer scales for cog, wraith, sentinel and boss are 3.2, 3.0, 3.1 and 2.7. Frost inner factors are .165, .17, .21 and .205. Storm widths before outer scale are 52, 51, 56 and 88. Recheck idle, attack and hit crops separately. Before the Frostveil adjustment, enemy shadow x radii are 65, 65, 80 and 120 at support +2. Platform player shadow uses 45 × 10 at support +3 and fades over 70 units above support.
 - Glacier art uses 1774 × 887 scaled by .75 with base 581.25. Shelf (210…392,703) becomes x=157.5…294.0 and height=54. Tower coordinates use 1774/1728 × .75, forcing ground height zero. Check the painted walking edge along the entire span. Descending landings allow 9 units beyond each end and choose the highest crossed support.
 - Storm Observatory base is 622. Lifts centre at x=424 and 1112, half-width 57, heights 62…338 in opposite phases. Sky Tower base is 1245, built surfaces scale by 1.5 from y=830 and lift x=565…630 travels 215…642. Docks base is 615. Lift, step and standard platform sprites start 9, 8 and 12 units above collision respectively. Ignore decorative trim when assessing contact. Lift travel uses a cosine at .42 rad/s. Verify both stops, shaft centre and rider movement.
 - Camera x clamps world−220 between 0 and levelEnd−575. Boss approach follows world−150, waits .35 s and moves over .95 s towards boss x−380, bounded below by 65. Activation is at 1.65 s. Vertical follow clamps base−jump−245 to map bounds in tall rooms. Keep camera subtraction identical for art, collision and aim.
