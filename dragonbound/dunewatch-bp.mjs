@@ -35,6 +35,17 @@ export function drawDuneGuard(c,e,height){
 }
 
 export const duneCounts=routes.map(r=>r.enemies.length);
+export const duneBalance={
+ scorpion:{speed:64,step:12,ms:95,contact:6,reach:49,body:54,cast:.35,interval:1.65,attack:8,armor:1},
+ scarab:{speed:72,contact:4,reach:42,body:49,cast:.30,interval:1.45,attack:6,armor:1},
+ golem:{speed:17,step:12,ms:150,contact:13,reach:59,body:91,cast:1.05,interval:3.5,attack:16,armor:.78},
+ obelisk:{speed:23,step:11,ms:130,contact:9,reach:50,body:76,cast:.85,interval:3,attack:11,armor:.88},
+ sandwarden:{speed:13,contact:16,reach:78,body:150,armor:1}
+};
+export function duneContact(e,x,h){
+ const p=duneBalance[e.species],base=e.platform.h+(e.hover||0);
+ return !!(p&&e.hp>0&&!e.dormant&&!(e.arrival>0)&&Math.abs(x-e.x)<=p.reach&&h<base+p.body&&h+62>base);
+}
 export const duneHalls=()=>duneImages(routes.map(r=>r.file));
 export const duneNames={scorpion:'Dune Scorpion',golem:'Sandstone Golem',obelisk:'Sunspire Sentinel',scarab:'Gilded Scarab',sandwarden:'The Sandwarden'};
 const kinds={scorpion:'wraith',golem:'sentinel',obelisk:'cog',scarab:'wraith',sandwarden:'bell'};
@@ -52,32 +63,39 @@ export class DuneStage extends PlatformRoute{
   });
  }
  ai(e,dt,t,x,h,hurt,log){
-  if(e.hp<=0||e.dormant)return;
-  e.hit=Math.max(0,e.hit-dt);e.poseTime=Math.max(0,(e.poseTime||0)-dt);
-  if(e.freeze>0){e.freeze-=dt;return}
-  const boss=e.kind==='bell',air=e.species==='scarab',floor=e.platform.h,dir=Math.sign(x-e.x)||1,gap=Math.abs(x-e.x);
+  if(e.hp<=0||e.dormant||e.arrival>0)return;
+  e.hit=Math.max(0,(e.hit||0)-dt);e.poseTime=Math.max(0,(e.poseTime||0)-dt);e.effectTime=Math.max(0,(e.effectTime||0)-dt);
+  const p=duneBalance[e.species],boss=e.kind==='bell',air=e.species==='scarab',floor=e.platform.h,dir=Math.sign(x-e.x)||1,gap=Math.abs(x-e.x),heavy=e.species==='golem'||e.species==='obelisk';
+  const contact=()=>{if(duneContact(e,x,h))hurt(e.dash>0?p.attack:p.contact,e.species,heavy||boss?1.25:.9)};
+  if(e.freeze>0){e.freeze=Math.max(0,e.freeze-dt);e.guard=false;contact();return}
   if(air)e.hover=24+12*Math.sin(2*t+e.anchor);
-  if(e.dash>0){e.dash-=dt;e.x+=e.dir*dt*185;if(gap<42&&Math.abs(h-floor-(e.hover||0))<58)hurt(8)}
-  else if(!boss&&e.species!=='obelisk'&&!e.cast&&gap>34)e.x+=dt*dir*(air?29:e.species==='golem'?16:32);
+  e.guard=heavy&&!e.cast&&!e.hit&&!e.poseTime&&((t+e.anchor*.013)%(e.species==='golem'?5:7))<(e.species==='golem'?1.25:.65);
+  if(e.dash>0){e.dash=Math.max(0,e.dash-dt);e.x+=e.dir*dt*(air?180:205)}
+  else if(!e.cast&&!e.hit&&!e.poseTime&&!e.guard&&Math.abs(h-floor)<120&&gap>(boss?125:heavy?45:34)){
+   const range=boss?45:heavy?65:Infinity;
+   e.x=Math.max(e.anchor-range,Math.min(e.anchor+range,e.x+dir*Math.min(p.speed*dt,gap-(boss?125:heavy?45:34))));
+  }
   e.x=Math.max(e.platform.a+10,Math.min(e.platform.b-10,e.x));
+  if(e.dash>0){contact();return}
   if(e.cast>0){
-   e.cast=Math.max(0,e.cast-dt);if(e.cast)return;
+   e.cast=Math.max(0,e.cast-dt);if(e.cast){contact();return}
    e.poseTime=.4;
    if(e.move==='vortex'){
     for(const sign of [-1,1])this.hazards.push({type:'vortex',x:e.x,h:floor+18,v:sign*174,vh:0,age:0});
    }else if(e.move==='sunfall'){
     for(const offset of e.hp<e.maxHp*.45?[-76,0,76]:[0])this.hazards.push({type:'mark',x:x+offset,h,age:0});
    }else if(e.move==='bolt'){
-    const sx=e.x+e.dir*22,sy=floor+(boss?88:38),flight=Math.max(.65,Math.hypot(x-sx,h+38-sy)/205);
-    this.hazards.push({type:'bolt',x:sx,h:sy,v:(x-sx)/flight,vh:(h+38-sy)/flight,age:0});
-   }else if(e.species==='golem'){if(gap<76&&Math.abs(h-floor)<70)hurt(12)}
+    const sx=e.x+e.dir*22,sy=floor+(boss?88:38),flight=Math.max(.65,Math.hypot(x-sx,h+38-sy)/(boss?205:155));
+    this.hazards.push({type:'bolt',x:sx,h:sy,v:(x-sx)/flight,vh:(h+38-sy)/flight,age:0,damage:boss?9:p.attack});
+   }else if(e.species==='golem'){if(Math.abs(x-e.x)<76&&h<floor+p.body+16&&h+62>floor)hurt(p.attack,e.species,1.3)}
    else e.dash=.48;
-   return
+   contact();return
   }
-  if(gap>(boss?530:e.species==='obelisk'?270:e.species==='golem'?69:138)||(!boss&&Math.abs(h-floor)>110))return;
+  contact();
+  if(e.guard||e.hit||e.poseTime||gap>(boss?530:e.species==='obelisk'?270:e.species==='golem'?78:138)||(!boss&&Math.abs(h-floor)>110))return;
   e.fire-=dt;if(e.fire>0)return;
   e.dir=dir;e.move=boss?['bolt','vortex','sunfall'][e.pattern++%3]:e.species==='obelisk'?'bolt':'melee';
-  e.cast=boss?.85:.46;e.fire=boss?(e.hp<e.maxHp*.45?1.05:1.85):2.2;
+  e.cast=boss?.85:p.cast;e.fire=boss?(e.hp<e.maxHp*.45?1.05:1.85):p.interval;
   if(boss)log({bolt:'The Sandwarden gathers a sunbolt. Change direction!',vortex:'Sand coils at its feet. Jump the rolling whirlwinds!',sunfall:'Gold rings mark falling sand. Step clear!'}[e.move],'hurt')
  }
  tickHazards(dt,x,h,hurt,impact){
@@ -85,7 +103,7 @@ export class DuneStage extends PlatformRoute{
    p.age+=dt;
    if(p.type==='mark'){if(p.age>=.85){p.type='fall';p.h+=215;p.v=0;p.vh=-240;p.age=0}return true}
    p.x+=p.v*dt;p.h+=p.vh*dt;
-   if(Math.abs(p.x-x)<(p.type==='vortex'?27:21)&&p.h>=h-3&&p.h<h+80){hurt(p.type==='bolt'?9:13);return false}
+   if(Math.abs(p.x-x)<(p.type==='vortex'?27:21)&&p.h>=h-3&&p.h<h+80){hurt(p.damage??(p.type==='bolt'?9:13));return false}
    if(p.type==='fall'&&this.platforms.some(s=>p.x>=s.a&&p.x<=s.b&&p.h<=s.h&&p.h-p.vh*dt>=s.h)){impact(p);return false}
    return p.age<4&&p.x>0&&p.x<this.width&&p.h>=0;
   });
