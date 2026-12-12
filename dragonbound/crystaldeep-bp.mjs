@@ -38,6 +38,17 @@ export function drawCrystalGuard(c,e,height){
  drawCrystalEnemy(c,e,height);c.restore()
 }
 export const crystalCounts=rooms.map(r=>r.enemies.length);
+export const crystalBalance={
+ warden:{speed:19,step:13,ms:150,contact:13,reach:57,body:95,cast:1.05,interval:3.5,attack:16,armor:.78},
+ bat:{speed:70,contact:4,reach:43,body:53,cast:.32,interval:1.6,attack:6,armor:1},
+ prowler:{speed:62,step:14,ms:110,contact:6,reach:51,body:63,cast:.38,interval:1.85,attack:8,armor:1},
+ prism:{speed:25,contact:8,reach:47,body:73,cast:.88,interval:2.9,attack:10,armor:.88},
+ colossus:{speed:12,contact:16,reach:78,body:150,armor:1}
+};
+export function crystalContact(e,x,h){
+ const p=crystalBalance[e.species],base=e.platform.h+(e.hover||0);
+ return !!(p&&e.hp>0&&!e.dormant&&!(e.arrival>0)&&Math.abs(x-e.x)<=p.reach&&h<base+p.body&&h+62>base);
+}
 export const crystalNames={warden:'Geode Warden',bat:'Shardwing',prowler:'Amethyst Prowler',prism:'Prism Sentinel',colossus:'Obsidian Colossus'};
 const classes={warden:'sentinel',bat:'wraith',prowler:'wraith',prism:'cog',colossus:'bell'};
 export function crystalImages(){loadCrystalArt();return rooms.map(r=>{const im=new Image();im.src=new URL('./assets/crystaldeep-'+r.file+'.webp',import.meta.url);return im})}
@@ -91,25 +102,35 @@ export class CrystalStage extends PlatformRoute{
   }
  }
  ai(e,dt,t,x,h,hurt,log){
-  e.hit=Math.max(0,e.hit-dt);e.poseTime=Math.max(0,(e.poseTime||0)-dt);if(e.hp<=0)return;
-  if(e.freeze>0){e.freeze-=dt;return}
-  const boss=e.kind==='bell',air=['bat','prism'].includes(e.species),ground=e.platform.h,dir=Math.sign(x-e.x)||-1,gap=Math.abs(x-e.x),phase=e.hp/e.maxHp<.4?2:e.hp/e.maxHp<.7?1:0;
+  e.hit=Math.max(0,(e.hit||0)-dt);e.poseTime=Math.max(0,(e.poseTime||0)-dt);e.effectTime=Math.max(0,(e.effectTime||0)-dt);
+  if(e.hp<=0||e.dormant||e.arrival>0)return;
+  const p=crystalBalance[e.species],boss=e.kind==='bell',air=['bat','prism'].includes(e.species),ground=e.platform.h,dir=Math.sign(x-e.x)||-1,gap=Math.abs(x-e.x),phase=e.hp/e.maxHp<.4?2:e.hp/e.maxHp<.7?1:0;
+  const heavy=e.species==='warden'||e.species==='prism';
+  const contact=()=>{if(crystalContact(e,x,h))hurt(e.dash>0?p.attack:p.contact,e.species,heavy||boss?1.25:.9)};
+  if(e.freeze>0){e.freeze=Math.max(0,e.freeze-dt);e.guard=false;contact();return}
   if(air)e.hover=21+12*Math.sin(t*2+e.anchor);
-  if(e.dash>0){e.dash-=dt;e.x+=e.dir*dt*(air?180:206);if(gap<50&&Math.abs(h-ground)<70)hurt(9)}
-  else if(!boss&&!e.cast&&Math.abs(h-ground)<130&&gap>40)e.x+=dir*dt*(air?26:e.species==='warden'?17:34);
+  e.guard=heavy&&!e.cast&&!e.hit&&!e.poseTime&&((t+e.anchor*.013)%(e.species==='warden'?5:7))<(e.species==='warden'?1.25:.65);
+  if(e.dash>0){
+   e.dash=Math.max(0,e.dash-dt);e.x+=e.dir*dt*(air?180:206);
+  }else if(!e.cast&&!e.hit&&!e.poseTime&&!e.guard&&Math.abs(h-ground)<130&&gap>(boss?125:heavy?45:36)){
+   const reach=boss?45:heavy?65:Infinity;
+   e.x=clamp(e.x+dir*Math.min(p.speed*dt,gap-(boss?125:heavy?45:36)),e.anchor-reach,e.anchor+reach);
+  }
   e.x=clamp(e.x,e.platform.a+10,e.platform.b-10);
-  if(e.cast>0){e.cast=Math.max(0,e.cast-dt);if(e.cast>0)return;e.poseTime=.32;
+  if(e.dash>0){contact();return}
+  if(e.cast>0){e.cast=Math.max(0,e.cast-dt);if(e.cast>0){contact();return}e.poseTime=.32;
    const sx=e.x+e.dir*(boss?49:22),sy=ground+(boss?108:50)+(e.hover||0);
-   if(e.move==='throw'||e.species==='prism'){const g=boss?290:0,flight=boss?1.18:Math.max(.65,Math.hypot(x-sx,h+40-sy)/170);this.hazards.push({type:boss?'shard':'bolt',x:sx,h:sy,v:(x-sx)/flight,vh:(h+40-sy)/flight+g*flight/2,g,age:0})}
+   if(e.move==='throw'||e.species==='prism'){const g=boss?290:0,flight=boss?1.18:Math.max(.65,Math.hypot(x-sx,h+40-sy)/155);this.hazards.push({type:boss?'shard':'bolt',x:sx,h:sy,v:(x-sx)/flight,vh:(h+40-sy)/flight+g*flight/2,g,age:0,damage:boss?15:p.attack})}
    else if(e.move==='quake'){for(const sign of [-1,1])this.hazards.push({type:'wave',x:e.x,h:ground+10,v:sign*190,vh:0,g:0,age:0,platform:e.platform})}
    else if(e.move==='fall'){for(const off of phase===2?[-70,0,70]:[0])this.hazards.push({type:'mark',x:x+off,h:h,age:0})}
-   else if(e.species==='warden'){if(gap<72&&Math.abs(h-ground)<62)hurt(12)}
+   else if(e.species==='warden'){if(Math.abs(x-e.x)<72&&h<ground+p.body+16&&h+62>ground)hurt(p.attack,e.species,1.3)}
    else e.dash=.48;
-   return
+   contact();return
   }
-  if(gap>(boss?560:e.species==='prism'?280:e.species==='warden'?66:160)||!boss&&Math.abs(h-ground)>120)return;
+  contact();
+  if(e.guard||e.hit||e.poseTime||gap>(boss?560:e.species==='prism'?280:e.species==='warden'?78:160)||!boss&&Math.abs(h-ground)>120)return;
   e.fire-=dt;if(e.fire>0)return;e.dir=dir;e.pattern=e.pattern||0;
-  e.move=boss?['throw','quake','fall','throw'][e.pattern++%4]:'strike';e.cast=boss?.82:.46;e.fire=boss?1.9-.43*phase:2.3;
+  e.move=boss?['throw','quake','fall','throw'][e.pattern++%4]:'strike';e.cast=boss?.82:p.cast;e.fire=boss?1.9-.43*phase:p.interval;
   if(boss)log({throw:'The Colossus sights a crystal. Move after it throws!',quake:'Both fists rise. Jump the shockwave!',fall:'Glowing rings mark the rockfall. Step clear!'}[e.move],'hurt')
  }
  tickHazards(dt,x,h,hurt,impact){
@@ -117,7 +138,7 @@ export class CrystalStage extends PlatformRoute{
   this.hazards=this.hazards.filter(p=>{
    p.age+=dt;if(p.type==='mark'){if(p.age<.85)return true;falling.push({type:'shard',x:p.x,h:p.h+225,v:0,vh:-160,g:290,age:0});return false}
    const old=p.h;p.x+=p.v*dt;p.h+=p.vh*dt;p.vh-=p.g*dt;
-   if(Math.abs(p.x-x)<24&&p.h>=h-4&&p.h<h+82){hurt(p.type==='bolt'?8:p.type==='wave'?12:15);return false}
+   if(Math.abs(p.x-x)<24&&p.h>=h-4&&p.h<h+82){hurt(p.damage??(p.type==='bolt'?8:p.type==='wave'?12:15));return false}
    if(p.type==='shard'&&p.vh<0&&this.platforms.some(s=>p.x>=s.a&&p.x<=s.b&&old>=s.h&&p.h<=s.h)){impact(p);return false}
    return p.age<4&&p.h>=0&&p.x>=0&&p.x<=this.width&&(!p.platform||p.x>=p.platform.a&&p.x<=p.platform.b)
   });this.hazards.push(...falling)
