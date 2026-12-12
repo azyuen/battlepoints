@@ -25,6 +25,18 @@ const populations=[
 const exits=[[1230,0],[687,(1320-250)*scale],[1250,0],[665,(760-496)*scale]];
 const classes={stump:'cog',boar:'wraith',owl:'wraith',moth:'cog',elder:'sentinel',thornak:'bell'};
 export const counts=populations.map(a=>a.length);
+export const elderBalance={
+ stump:{speed:22,step:12,ms:140,contact:9,reach:49,body:75,cast:.82,interval:2.9,attack:11,armor:.86},
+ boar:{speed:60,step:13,ms:100,contact:6,reach:48,body:53,cast:.35,interval:1.7,attack:8,armor:1},
+ owl:{speed:65,contact:5,reach:44,body:53,cast:.34,interval:1.8,attack:7,armor:1},
+ moth:{speed:54,contact:4,reach:42,body:48,cast:.4,interval:1.9,attack:5,armor:1},
+ elder:{speed:16,step:11,ms:160,contact:13,reach:64,body:98,cast:1.05,interval:3.6,attack:16,armor:.78},
+ thornak:{speed:12,contact:16,reach:84,body:150,armor:1}
+};
+export function elderContact(e,x,h){
+ const p=elderBalance[e.species],base=e.platform.h+(e.hover||0);
+ return !!(p&&e.hp>0&&!e.dormant&&!(e.arrival>0)&&Math.abs(x-e.x)<=p.reach&&h<base+p.body&&h+62>base);
+}
 export class ElderStage {
  constructor(room){
   this.room=room;this.title=elderTitles[room];this.width=(room===1?1086:1774)*scale;this.height=heights[room]*scale;this.floor=floors[room]*scale;
@@ -124,29 +136,36 @@ export class ElderStage {
  }
  vine(p){const length=p.range*Math.sin(Math.PI*Math.min(1,p.age/.36));return Array.from({length:19},(_,i)=>[p.x+p.sign*length*i/18,p.h-32*Math.sin(i*Math.PI/18)+9*Math.sin(i*.45+p.age*18)])}
  ai(e,dt,t,x,h,hurt,log){
-  e.poseTime=Math.max(0,(e.poseTime||0)-dt);e.hit=Math.max(0,e.hit-dt);if(e.hp<=0)return;
+  e.poseTime=Math.max(0,(e.poseTime||0)-dt);e.hit=Math.max(0,(e.hit||0)-dt);e.effectTime=Math.max(0,(e.effectTime||0)-dt);if(e.hp<=0||e.dormant||e.arrival>0)return;
   const ground=e.platform.h,dir=Math.sign(x-e.x)||-1,gap=Math.abs(x-e.x),boss=e.species==='thornak',phase=e.hp/e.maxHp>.7?0:e.hp/e.maxHp>.35?1:2;
-  if(e.freeze>0){e.freeze-=dt;return}
+  const p=elderBalance[e.species],contact=()=>{if(elderContact(e,x,h))hurt(e.dash>0?p.attack:p.contact,e.species,p.contact>=9?1.25:.9)};
+  if(e.freeze>0){e.freeze=Math.max(0,e.freeze-dt);e.guard=false;contact();return}
   if(e.species==='owl'||e.species==='moth')e.hover=24+14*Math.sin(t*2+e.anchor);
   const near=Math.abs(h-ground)<110;
-  if(!boss&&!e.cast&&near){const speed={stump:19,boar:28,owl:42,moth:16,elder:12}[e.species];if(gap>45)e.x+=dir*speed*dt}
-  if(e.dash>0){e.dash-=dt;e.x+=e.dir*dt*(e.species==='boar'?245:178);if(e.species==='owl')e.hover=Math.max(0,e.hover-20);if(gap<52&&near)hurt(9)}
+  const heavy=e.species==='stump'||e.species==='elder';
+  e.guard=heavy&&!e.cast&&!e.hit&&!e.poseTime&&((t+e.anchor*.013)%(e.species==='elder'?5:7))<(e.species==='elder'?1.25:.65);
+  if(e.dash>0){e.dash=Math.max(0,e.dash-dt);e.x+=e.dir*dt*(e.species==='boar'?220:170);if(e.species==='owl')e.hover=Math.max(0,e.hover-20)}
+  else if(!e.cast&&!e.hit&&!e.poseTime&&!e.guard&&near&&gap>(boss?125:heavy?48:36)){
+   const reach=boss?45:heavy?65:Infinity;
+   e.x=Math.max(e.anchor-reach,Math.min(e.anchor+reach,e.x+dir*Math.min(p.speed*dt,gap-(boss?125:heavy?48:36))));
+  }
   e.x=Math.max(e.platform.a+14,Math.min(e.platform.b-14,e.x));
+  contact();if(e.dash>0)return;
   if(e.cast>0){e.cast-=dt;if(e.cast>0)return;
    e.poseTime=.32;const origin=e.x+e.dir*(boss?63:22),height=ground+(boss?122:50)+(e.hover||0);
-   if(e.move==='log'||e.species==='moth'){const ballistic=boss?360:0,flight=boss?1.25-phase*.12:Math.max(.65,Math.hypot(x-origin,h+50-height)/158);
-    this.hazards.push({type:boss?'log':'orb',x:origin,h:height,v:(x-origin)/flight,vh:(h+50-height)/flight+ballistic*flight/2,g:ballistic,age:0})
+   if(e.move==='log'||e.species==='moth'){const ballistic=boss?360:0,flight=boss?1.25-phase*.12:Math.max(.45,Math.hypot(x-origin,h+50-height)/200);
+    this.hazards.push({type:boss?'log':'orb',x:origin,h:height,v:(x-origin)/flight,vh:(h+50-height)/flight+ballistic*flight/2,g:ballistic,age:0,damage:boss?17:p.attack})
    }else if(e.move==='whip')this.hazards.push({type:'whip',x:origin,h:ground+83,sign:e.dir,range:220+phase*32,age:0});
    else if(e.move==='slam'){for(const sign of [-1,1])this.hazards.push({type:'wave',x:e.x,h:ground+13,v:sign*205,vh:0,g:0,age:0,platform:e.platform})}
    else if(e.species==='boar'||e.species==='owl')e.dash=.46;
-   else if(gap<68&&near)hurt(e.species==='elder'?14:8);
+   else if(Math.abs(x-e.x)<68&&h<ground+p.body+18&&h+62>ground)hurt(p.attack,e.species,1.3);
    return;
   }
-  if(gap>(boss?550:e.species==='moth'?260:e.species==='boar'||e.species==='owl'?150:68)||!boss&&!near)return;
+  if(e.guard||e.hit||e.poseTime||gap>(boss?550:e.species==='moth'?260:e.species==='boar'||e.species==='owl'?150:68)||!boss&&!near)return;
   e.fire-=dt;if(e.fire>0)return;
   const patterns=[['slam','log','whip','log'],['log','whip','slam','log'],['slam','log','log','whip','log','whip']];
   e.pattern=e.pattern||0;e.move=boss?patterns[phase][e.pattern++%patterns[phase].length]:'strike';e.dir=dir;
-  e.cast=e.move==='whip'?.48:boss?.78:.42;e.fire=boss?(phase===2?.65:1.65-phase*.45):2;
+  e.cast=e.move==='whip'?.48:boss?.78:p.cast;e.fire=boss?(phase===2?.65:1.65-phase*.45):p.interval;
   if(boss)log({slam:'Thornak raises both claws. Jump the shockwave!',log:'Thornak sights a log. Move after release!',whip:'Thornak draws back a vine. Change elevation!'}[e.move],'hurt');
  }
  tickHazards(dt,x,h,hurt,impact){
@@ -154,7 +173,7 @@ export class ElderStage {
    p.age+=dt;const old=p.h;
    if(p.type==='whip'){if(p.age>=.36)return false;if(p.age>.06&&p.age<.28&&this.vine(p).some(([a,b])=>Math.abs(x-a)<20&&b>=h&&b<h+89))hurt(14);return true}
    p.x+=p.v*dt;p.h+=p.vh*dt;p.vh-=p.g*dt;
-   if(Math.abs(x-p.x)<(p.type==='log'?32:22)&&p.h>h-5&&p.h<h+85){hurt(p.type==='log'?17:p.type==='wave'?12:8);return false}
+   if(Math.abs(x-p.x)<(p.type==='log'?32:22)&&p.h>h-5&&p.h<h+85){hurt(p.damage??(p.type==='log'?17:p.type==='wave'?12:8));return false}
    if(p.type==='log'&&p.vh<0&&this.platforms.some(s=>p.x>=s.a&&p.x<=s.b&&old>=s.h&&p.h<=s.h)){impact(p);return false}
    return p.age<4&&p.h>=0&&p.x>=0&&p.x<this.width&&(!p.platform||p.x>=p.platform.a&&p.x<=p.platform.b);
   });

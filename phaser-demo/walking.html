@@ -186,7 +186,7 @@ import {towerEnemy} from '../dragonbound/tower-enemies.mjs?v=frostBP3';
 import {tideEnemy,tideLeviathan} from '../dragonbound/tide-art.mjs';
 import {foundryEnemy,brassColossus} from '../dragonbound/foundry-art.mjs';
 const W=640,H=360,stage=document.querySelector('#stage'),status=document.querySelector('#status');
-import {ElderStage,counts as elderCounts,enemySize,drawForestEnemy,forestImages,forestAim} from '../dragonbound/elderwood-bp.mjs?v=elderBP2';
+import {ElderStage,counts as elderCounts,enemySize,elderBalance,drawForestEnemy,forestImages,forestAim} from '../dragonbound/elderwood-bp.mjs?v=elderBP2';
 import {CrystalStage,crystalCounts,crystalImages,crystalNames,crystalSize,crystalAim,drawCrystalGuard} from '../dragonbound/crystaldeep-bp.mjs?v=2';
 import {DuneStage,duneCounts,duneHalls,duneNames,duneBodies,duneAim,drawDuneGuard} from '../dragonbound/dunewatch-bp.mjs?v=2';
 import {EmberStage,emberCounts,emberHalls,emberNames} from '../dragonbound/emberfall-bp.mjs';
@@ -206,10 +206,11 @@ const realmHalls=voidMode?voidHalls():emberMode?emberHalls():duneMode?duneHalls(
 const elderMode=atlasMode&&StageClass===ElderStage;
 const calibratedAtlas=voidMode||elderMode||StageClass===CrystalStage||StageClass===DuneStage;
 let realmStage=atlasMode?new StageClass(0):null;
-function realmHurt(raw){
+function realmHurt(raw,species=null,recovery=1){
  if(hitCooldown||death||won)return;
  const lost=Math.min(hp,guardianAbsorb(incoming(stats,raw,voidMode?'void':emberMode?'fire':crystalMode||duneMode?'earth':'nature')));
- hp-=lost;damageTaken+=lost;hitCooldown=1;damageLabels.push({x:world,h:state.jump+65,t:.8,label:'−'+dmg(lost),color:'#ff9c9c'});
+ hp-=lost;damageTaken+=lost;hitCooldown=elderMode?recovery:1;damageLabels.push({x:world,h:state.jump+65,t:.8,label:'−'+dmg(lost),color:'#ff9c9c'});
+ if(elderMode&&species){battleLog((realmEnemyNames[species]||species)+' hits you for '+dmg(lost)+' damage.','hurt');if(lost){const source=enemies.filter(e=>e.species===species&&e.hp>0).sort((a,b)=>Math.abs(a.x-world)-Math.abs(b.x-world))[0];if(source)recoil=(world>=source.x?1:-1)*(raw>=9?220:150);}}
 }
 const bridge=new URLSearchParams(location.search).has('game')&&parent!==window?(new URLSearchParams(location.search).has('stormreach')?parent.stormreachPreview:parent.frostveilEncounter):null;
 const gameInfo=bridge?.info();
@@ -459,7 +460,7 @@ const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 const skywalkScale=()=>Math.max(W/(im.naturalWidth||W),H/(im.naturalHeight||H));
 function floorY(){if(atlasMode)return realmStage.floor-cameraY;if(stormMode())return room>=1?(room===2?1245:room===1?622:615)-cameraY:H-.16*(im.naturalHeight||H)*skywalkScale();if(platformMode())return BASE-cameraY;if(encounter.prefix!=='tower')return 277;const h=im.naturalHeight,w=im.naturalWidth;if(!h||!w)return 277;return [570,600,535,535][room]/724*h*Math.max(W/w,285/(527*h/683));}
 // Raise actors without altering platform or portal collision geometry.
-function actorFloorY(){return floorY()-(frostBP()||stormMode()?4:0);}
+function actorFloorY(){return floorY()-(frostBP()||stormMode()||elderMode?4:0);}
 function groundOffset(){return actorFloorY()-277;}
 function shadow(c,x,y,rx,ry,alpha=.72){c.save();c.globalAlpha*=alpha;c.translate(x,y);c.scale(1,ry/rx);const q=c.createRadialGradient(0,0,0,0,0,rx);q.addColorStop(0,'#101b32');q.addColorStop(.48,'#101b32');q.addColorStop(.76,'#101b3299');q.addColorStop(1,'#101b3200');c.fillStyle=q;c.beginPath();c.arc(0,0,rx,0,Math.PI*2);c.fill();c.restore();}
 function partyShadows(c){if(platformMode()){const support=(x,h)=>platforms.filter(p=>x>=p.a&&x<=p.b&&p.h<=h+1&&h-p.h<=70).sort((a,b)=>b.h-a.h)[0];const p=support(world,state.jump);if(p)shadow(c,state.x,actorFloorY()-p.h+3,45,10,.4*Math.max(0,1-(state.jump-p.h)/70));if(state.attack==='dragon'){const d=support(state.dragonWorld,state.jump);if(d)shadow(c,state.dragonWorld-camera,actorFloorY()-d.h+3,45,10,.35*Math.max(0,1-(state.jump-d.h)/70));}return;}shadow(c,state.x,actorFloorY()+3,60*(1-state.jump/220),15,.48*(1-state.jump/160));if(state.attack==='dragon'){const size=[60,82,112,158,190][loadout.growth-1],a=Math.min(1,state.attackTime/.32,Math.max(0,(1.35-state.attackTime)/.4));shadow(c,state.dragonWorld-camera,actorFloorY()+2,size*.76,Math.max(15,size*.10),.48*a);}}
@@ -518,7 +519,15 @@ function drawEncounterEnemy(c, e, t) {
   }
   const animate = !reduced.checked && !death && canMove(e);
   const time = t + (e.anchor || 0) * .003;
-  if (atlasMode && animate && movement(c, movementRealm, e.species, time,
+  if (elderMode && animate && !e.guard) {
+    const p=elderBalance[e.species],height=realmEnemySizes[e.species]/enemyScale[e.kind];
+    if(p?.step){
+      if(e.stepping&&movement(c,"elderwood",e.species,(e.strideDistance||0)/p.step*p.ms/1000,height,true))return true;
+    }else if(e.species==="owl"||e.species==="moth"){
+      if(movement(c,"elderwood",e.species,time*.85,height,true))return true;
+    }
+  }
+  if (atlasMode && !elderMode && animate && movement(c, movementRealm, e.species, time,
       realmEnemySizes[e.species] / enemyScale[e.kind], e.stepping)) return true;
   if (atlasMode) {
     drawRealmEnemy(c, e, realmEnemySizes[e.species] / enemyScale[e.kind]);
@@ -859,10 +868,10 @@ function potionHud(){potionBar.hidden=!playing;potionBar.style.display=playing?'
 const damageLabels=[];
 function guardianAbsorb(amount,source){if(state.dragonLife>0&&state.guardianHP>0&&Math.abs(world-state.dragonWorld)<65+loadout.growth*8&&Math.abs(state.jump-state.dragonHeight)<55){const absorbed=Math.min(amount,state.guardianHP);state.guardianHP-=absorbed;state.guardianFlash=.2;damageLabels.push({x:state.dragonWorld,h:state.dragonHeight+90,t:.8,label:'−'+dmg(absorbed),color:'#a8eaff'});if(!state.guardianHP)state.dragonLife=0;return amount-absorbed;}return amount;}
 function applyPlayerHit(e, dragon, melee, facing) {
-  if((frostBP()||stormMode()) && e.kind==="sentinel" && e.guard && !dragon && !e.freeze && !e.hit && !e.cast) {
+  if(((frostBP()||stormMode())&&e.kind==="sentinel"||elderMode) && e.guard && !dragon && !e.freeze && !e.hit && !e.cast) {
     e.effect="Blocked!";e.effectTime=.8;
     damageLabels.push({x:e.x,h:enemyHeight(e)+85,t:.8,label:"Blocked!",color:"#bde9ff"});
-    battleLog(enemyName(e.kind)+" blocks your attack — strike when its guard drops.","neutral");
+    battleLog((elderMode?realmEnemyNames[e.species]:enemyName(e.kind))+" blocks your attack — strike when its guard drops.","neutral");
     return;
   }
   const hit = strike(stats, e.kind, encounter.prefix, dragon);
@@ -870,6 +879,7 @@ function applyPlayerHit(e, dragon, melee, facing) {
     hit.damage = stats.meleeDamage * ((frostBP()||stormMode()) && e.kind==='sentinel' ? .72 : 1);
     hit.label = "";
   }
+  if(elderMode)hit.damage*=elderBalance[e.species]?.armor??1;
   const element = dragon ? stats.dragonElement : stats.staffElement;
   hit.damage *=
     (element === "lightning" && e.soaked > 0 ? 1.5 : 1) *
@@ -1240,6 +1250,7 @@ function render(c, now) {
       if (atlasMode) {
         realmStage.ai(e, dt, clock, world, state.jump, realmHurt, battleLog);
         e.stepping = Math.abs(e.x - previousX) > .001;
+        if(elderMode&&e.stepping&&!e.hit){e.strideDistance=(e.strideDistance||0)+Math.abs(e.x-previousX);e.travelFace=-Math.sign(e.x-previousX);}
         continue;
       }
       if (e.ground > 0) {
@@ -1903,7 +1914,7 @@ function render(c, now) {
         e.kind === "wraith" ? 0.32 : 0.48,
       );
     c.translate(x, actorFloorY() - enemyHeight(e));
-    const facing = calibratedAtlas && (e.cast > 0 || e.dash > 0 || e.poseTime > 0) ? -e.dir : stormMode()&&e.stepping&&!e.cast&&!e.hit&&e.travelFace?e.travelFace:e.x >= world ? 1 : -1;
+    const facing = calibratedAtlas && (e.cast > 0 || e.dash > 0 || e.poseTime > 0) ? -e.dir : (stormMode()||elderMode)&&e.stepping&&!e.cast&&!e.hit&&e.travelFace?e.travelFace:e.x >= world ? 1 : -1;
     c.scale(facing * enemyScale[e.kind], enemyScale[e.kind]);
     if (!drawEncounterEnemy(c, e, clock)) {
       c.fillStyle = "#9bb8cc";
@@ -1912,7 +1923,7 @@ function render(c, now) {
       c.fill();
     }
     c.restore();
-    if((frostBP()||stormMode())&&e.guard&&e.hp>0&&!e.arrival&&!e.hit&&!e.cast&&!e.freeze){
+    if((frostBP()||stormMode()||elderMode)&&e.guard&&e.hp>0&&!e.arrival&&!e.hit&&!e.cast&&!e.freeze){
       c.save();c.strokeStyle="#9fe5ff";c.lineWidth=3;
       c.beginPath();c.ellipse(x,actorFloorY()-enemyHeight(e)-57,46,61,0,0,Math.PI*2);c.stroke();c.restore();
     }
