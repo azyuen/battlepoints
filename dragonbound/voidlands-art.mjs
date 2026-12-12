@@ -43,3 +43,10 @@ export function voidEnemy(c,e,height){
  c.drawImage(sheet,...r,-w/2,-h,w,h);
  c.restore();
 }
+
+export function voidReady(){
+ return Promise.all(['enemies','boss','machinery'].map(key=>{
+  const im=image(key);
+  return im.complete&&im.naturalWidth?im:im.decode();
+ }));
+}

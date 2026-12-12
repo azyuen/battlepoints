@@ -18,6 +18,10 @@ export const realmLore = {
  Voidlands:'The ancient portals and magical systems that linked Chronosia have become unstable.'
 };
 export const dungeonIntroductions = {
+ 'starlight-market':'A lantern flickers in the empty market. Its keeper has one last delivery for the library, but the two halves of her star key no longer balance.',
+ 'astral-library':'The librarian opens a book with no words. Its numbers show where the lost paths lead. Ride the shelves to find the final page.',
+ 'rift-crossing':'The map ends at a waterfall. Across the mist, three ferry lights flash conflicting signals. Work out which clues to trust and rebuild the crossing.',
+ 'grand-nexus':'Every path leads to the sleeping lion. Three seals hold the Riftkeeper in place. Restore the flow of starlight to free the guardian and reconnect Chronosia.',
  'ashen-village':'The village clerk has stopped the dispatch lift. Loose rivets and mislabelled crates crowd the market. Help her balance the register and reopen the workshop.',
  'molten-foundry':'The foundry has one shift to fill its order. Follow the metal from the billet conveyor to the casting lines, keeping count at each machine.',
  'inferno-crucible':'Two pistons keep falling out of step. Trace the pulse through the gear rack and reset the interlock before the crucible tips.',
