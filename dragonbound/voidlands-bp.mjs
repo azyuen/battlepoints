@@ -1,30 +1,45 @@
 import {PlatformRoute} from './platform-route.mjs';
-import {voidProp} from './voidlands-art.mjs';
+import {voidProp,voidEnemy} from './voidlands-art.mjs';
+
+// Match the calibrated lesson silhouettes at 2.5 world units per lesson unit.
+// Keep one scale across poses, including the extended attack and collapse.
+export const voidBodies={fox:100,orrery:107.5,golem:125,griffin:120,riftkeeper:217.5};
+const centres={fox:42,orrery:54,golem:62,griffin:58,riftkeeper:109};
+export const voidAim=e=>centres[e.species];
+export function drawVoidGuard(c,e,height){
+ const active=e.hp>0&&(e.cast>0||e.poseTime>0);
+ c.save();
+ c.translate(0,2*height/voidBodies[e.species]);
+ // Only the attack cells for these two species face right.
+ if(active&&(e.species==='golem'||e.species==='griffin'))c.scale(-1,1);
+ voidEnemy(c,e,height);
+ c.restore();
+}
 
 // Ledges follow the painted stone edges at 640px on the longest axis.
 export const voidRooms=[
  {title:'Starlight Market',w:640,h:214,floor:162,s:2.2,
   ledges:[[172,235,138],[275,337,116],[384,446,137]],decks:[1,2,3],
   control:['plate',104,162],spring:[152,162],moving:[['lift',490,162,0,-55]],exit:[567,162],
-  enemies:[['fox',0,.31],['orrery',2,.55],['fox',0,.62],['golem',0,.8]],
+  enemies:[['fox',0,.31],['orrery',2,.55],['fox',0,.62],['golem',0,.812]],
   hint:'Walk to the brass dial to power the market gate.'},
  {title:'The Astral Library',w:427,h:640,floor:614,s:2,
   ledges:[[233,393,554],[33,213,516],[220,393,455],[20,108,450],[73,205,412],[211,393,363],
    [84,260,298],[237,392,244],[84,235,200],[233,393,145],[84,172,110]],
-  control:['plate',109,614],spring:[161,614],moving:[['lift',206,614,0,-507]],galleryStop:251/507,exit:[124,110],
+  control:['plate',88,614],spring:[161,614],moving:[['lift',206,614,0,-504]],galleryStop:251/504,exit:[124,110],
   enemies:[['fox',2,.57],['griffin',3,.54],['golem',6,.63],['orrery',7,.36],['fox',9,.45],['griffin',10,.6]],
   hint:'Charge the dial and ride the centre lift. It pauses halfway up.'},
  {title:'Rift Crossing',w:640,h:214,floor:183,s:2.4,
-  ledges:[[0,128,129],[70,195,81],[128,217,111],[468,640,110],[483,640,173],[298,378,110],[20,70,105]],
+  ledges:[[0,128,129],[70,195,81],[128,217,111],[468,640,110],[483,640,173],[298,378,110],[15,66,103]],
   decks:[6,7],control:['plate',62,183],spring:[110,183],
   moving:[['bridge',241,111,43,0],['bridge',404,110,40,0],['lift',526,173,0,-63]],exit:[582,110],
-  enemies:[['golem',2,.64],['griffin',3,.57],['orrery',6,.5],['fox',0,.5],['griffin',4,.51],['golem',5,.7]],
+  enemies:[['golem',2,.26],['griffin',3,.72],['orrery',6,.5],['fox',0,.5],['griffin',4,.32],['golem',5,.7]],
   hint:'Power the ferries below. Use the blue spring to reach the crane.'},
  {title:'The Grand Nexus',w:640,h:213,floor:182,s:2.4,
-  ledges:[[0,489,170],[151,194,107],[145,187,70],[433,478,70],[521,585,132]],
+  ledges:[[0,489,170],[142,175,107],[145,185,70],[435,475,70],[521,585,132],[445,479,107]],
   decks:[5],moving:[['lift',109,170,0,-81],['lift',394,170,0,-104],['lift',612,182,0,-92]],
   spring:[215,170],exit:[320,170],
-  enemies:[['fox',1,.27],['orrery',3,.5],['golem',1,.55],['griffin',4,.42],['orrery',5,.54],['fox',0,.88]],
+  enemies:[['fox',1,.32],['orrery',3,.5],['golem',1,.62],['griffin',4,.42],['orrery',5,.54],['fox',0,.88]],
   hint:'Clear both balconies and the plaza to summon the Riftkeeper.'}
 ];
 export const voidCounts=voidRooms.map(r=>r.enemies.length);
@@ -36,6 +51,8 @@ export class VoidStage extends PlatformRoute{
   super(room,voidRooms[room]);
   if(room===3){this.entryHeight=this.platforms[1].h;this.platforms[0].a=489*this.map.s}
  }
+ get exitX(){return this.map.exit[0]*this.map.s}
+ get cameraInset(){return [46,0,49,52][this.room]}
  get instruction(){
   if(this.guardianAwake)return 'Jump the claw wave. Move away from gold rings before they flare.';
   if(this.open)return 'Enter the violet portal.';
@@ -107,16 +124,24 @@ export class VoidStage extends PlatformRoute{
  }
  draw(c,camera,floor){
   const r=this.map,d=this.control,s=r.s;
-  const deck=(p,key)=>voidProp(c,key,(p.a+p.b)/2-camera,floor-p.h+25,p.b-p.a,27);
-  if(this.room===2)for(let i=0;i<6;i++)deck({a:(138+i*58)*s,b:(197+i*58)*s,h:0},'bridge');
+  // The painted bevel starts just inside each crop. Keep the top on the one-way surface.
+  const deck=(p,key)=>{
+   const height=key==='lift'?36:32;
+   voidProp(c,key,(p.a+p.b)/2-camera,floor-p.h+height-2,p.b-p.a+3,height);
+  };
+  if(this.room===2)for(let i=0;i<6;i++)deck({a:(138+i*57.5)*s,b:(196+i*57.5)*s,h:0},'bridge');
   for(const i of r.decks||[])deck(this.platforms[i],'bridge');
   for(const l of this.carriers)deck(l.body,l.key);
   if(d){
-   voidProp(c,d.on?'charged':'dial',d.x-camera,floor-d.h,40);
-   voidProp(c,this.open===1?'portal':this.open?'turning':'sealed',r.exit[0]*s-camera,floor-(r.floor-r.exit[1])*s,88);
+   voidProp(c,d.on?'charged':'dial',d.x-camera,floor-d.h+1,58);
+   voidProp(c,this.open===1?'portal':this.open?'turning':'sealed',this.exitX-camera,floor-(r.floor-r.exit[1])*s+2,142);
   }
   const spring=this.spring;
-  voidProp(c,spring.cool?'pulse':'coil',spring.x-camera,floor-spring.h+4,40,spring.cool?49:25);
+  const compression=spring.delay>0?1-spring.delay/.12:0;
+  const release=spring.cool>0&&!compression?clamp((spring.cool-.45)/.32,0,1):0;
+  voidProp(c,spring.cool?'pulse':'coil',spring.x-camera,floor-spring.h+2,46,36-15*compression+19*release);
+ }
+ drawHazards(c,camera,floor){
   for(const p of this.hazards){
    const x=p.x-camera,y=floor-p.h;
    if(p.type==='rift'){

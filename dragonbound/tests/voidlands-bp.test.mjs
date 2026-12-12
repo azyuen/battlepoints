@@ -47,3 +47,24 @@ test('Riftkeeper waits for the plaza guards, then alternates three attacks',()=>
   stage.hazards=[];
  }
 });
+
+test('Voidlands portal centres and lift stops match their landings',()=>{
+ for(let i=0;i<3;i++){
+  const stage=new VoidStage(i);
+  assert.equal(stage.exitX,stage.map.exit[0]*stage.map.s);
+ }
+ const library=new VoidStage(1),lift=library.carriers[0];
+ assert.equal(lift.h+lift.dh,library.platforms[11].h);
+ assert.equal(lift.h+lift.dh*library.map.galleryStop,library.platforms[6].h);
+ const crossing=new VoidStage(2),right=crossing.carriers[2];
+ assert.equal(right.h,crossing.platforms[5].h);
+ assert.ok(Math.abs(right.h+right.dh-crossing.platforms[4].h)<1e-6);
+});
+
+test('Nexus has collision on both lower brass balconies and keeps the boss on the plaza',()=>{
+ const stage=new VoidStage(3);
+ for(const x of [158,460]){
+  assert.ok(stage.platforms.some(p=>p.a<=x*stage.map.s&&p.b>=x*stage.map.s&&p.h===(182-107)*stage.map.s));
+ }
+ assert.equal(stage.spawn(enemyHealth).at(-1).platform,stage.platforms[1]);
+});
