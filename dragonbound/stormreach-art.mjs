@@ -1,3 +1,4 @@
+import {drawBoss} from './boss-animation.mjs';
 import {movement} from './enemy-movement.mjs';
 // Measured painted atlas rectangles: mechanisms 1536×512 (irregular rows),
 // enemies 1254×1254 (3×3), guardian 1024×1536 (three vertical poses).
@@ -121,6 +122,7 @@ export function stormMechanism(c,key,y,power,seconds,portalOnly=false){
 }
 export function stormEnemy(c,key,pose,x,y,t){
  const col=pose==='defeat'?2:pose==='hit'?1:0;
+ if(key==='bell'&&pose==='idle'&&drawBoss(c,'stormreach','idle',t,104*440/655,x,y))return;
  if(key==='bell'){paint(c,boss.im,cuts.boss[col],x,y,104);return}
  const row={cog:0,wraith:1,sentinel:2}[key]??0,w=418,top=[.12,.12,.09][row],bottom=[.79,.87,col===0?.87:col===1?.90:.91][row];
  const feet=y+(row===2?4:-(12+Math.sin(t*2)*2));

@@ -1,3 +1,4 @@
+import {lessonBoss} from './boss-animation.mjs';
 import {movement} from './enemy-movement.mjs';
 import {voidProp,voidEnemy} from './voidlands-art.mjs';
 import {groundShadow} from './encounter-art.mjs';
@@ -26,7 +27,8 @@ function combat(c,key,floor,spell,seconds,battle,exit){
  c.translate(x,y+.5);
  // These two attack cells face the opposite way to their idle cells.
  if(strike&&(key==='griffin'||key==='golem'))c.scale(-1,1);
- if(defeated||strike||!movement(c,'voidlands',key,seconds,h)) voidEnemy(c,{species:key,kind:boss?'bell':key,hp:defeated?0:1,cast:strike?1:0,move:battle.cycle?'rift':'claw'},h);
+ const cue=boss&&lessonBoss(c,'voidlands',seconds,h,spell,['claw','nova','rift'][battle.cycle||0],1);
+ if(!cue&&(defeated||strike||!movement(c,'voidlands',key,seconds,h))) voidEnemy(c,{species:key,kind:boss?'bell':key,hp:defeated?0:1,cast:strike?1:0,move:battle.cycle?'rift':'claw'},h);
  c.restore();
  if(boss){
   // Lose one seal on impact. Leave the remaining seals centred between questions.

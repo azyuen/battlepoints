@@ -1,3 +1,4 @@
+import {lessonBoss} from './boss-animation.mjs';
 import {movement} from './enemy-movement.mjs';
 import {gearbox,lamp,segment} from './frost-mechanisms.mjs';
 // Bounds in original sheet pixels, anchored at the centre of the supporting surface.
@@ -97,7 +98,8 @@ function guardian(c,key,floor,spell,time,battle){
  const y=floor-hover;
  c.save();c.globalAlpha=fall?1-segment(spell,3.65,5.35):1;
  shade(c,183,floor,boss?34:hover?15:key==='elder'?25:19);
- if(pose!==0||!movement(c,'elderwood',key,time,z,false,183,y)){
+ const cue=boss&&lessonBoss(c,'elderwood',time,z,spell,['slam','log','whip'][cycle],1.8,183,y+1.1);
+ if(!cue&&(pose!==0||!movement(c,'elderwood',key,time,z,false,183,y))){
   c.save();c.translate(183,0);c.scale(-1,1);
   // Wide attack cells include the swipe or dust trail. Keep the body on its support.
   const dx=pose===1?({stump:6,boar:-9,elder:0,owl:3}[key]||0):0;

@@ -180,6 +180,7 @@ body.embedded:not(.in-combat) #controls button:active::before{background-positio
 <script src="../dragonbound/vendor/phaser.min.js"></script><script type="module">
 import {combatStats,strike,incoming,enemyProfile,enemyHealth} from '../dragonbound/encounter-stats.mjs?v=rpgscale17';
 import {walkingAction,walkingCastTip,config,growthNames,elements,costumeNames,staffNames,bookNames,motion,texturesReady,lootPortrait,eggPortrait} from '../dragonbound/effects.mjs?v=combat15';
+import {loadBoss,combatPose,drawBoss} from '../dragonbound/boss-animation.mjs';
 import {movement,canMove} from '../dragonbound/enemy-movement.mjs';
 import {towerEnemy} from '../dragonbound/tower-enemies.mjs?v=frostBP3';
 import {tideEnemy,tideLeviathan} from '../dragonbound/tide-art.mjs';
@@ -495,7 +496,19 @@ function enemyArtFactor(e) {
 }
 const movementRealm = voidMode ? 'voidlands' : emberMode ? 'emberfall' :
   duneMode ? 'dunewatch' : crystalMode ? 'crystaldeep' : 'elderwood';
+function bossRealm() {
+  if (atlasMode) return movementRealm;
+  if (stormMode()) return 'stormreach';
+  if (encounter.prefix === 'tower') return 'frostveil';
+}
 function drawEncounterEnemy(c, e, t) {
+  if (e.kind === 'bell' && !death) {
+    const realm = bossRealm();
+    const pose = combatPose(realm,e,reduced.checked);
+    const height = atlasMode ? realmEnemySizes[e.species] / enemyScale.bell :
+      stormMode() ? 88 * 435 / 565 : 401 * .205;
+    if (drawBoss(c,realm,pose,t,height)) return true;
+  }
   const animate = !reduced.checked && !death && canMove(e);
   const time = t + (e.anchor || 0) * .003;
   if (atlasMode && animate && movement(c, movementRealm, e.species, time,
@@ -504,7 +517,7 @@ function drawEncounterEnemy(c, e, t) {
     drawRealmEnemy(c, e, realmEnemySizes[e.species] / enemyScale[e.kind]);
     return true;
   }
-  const pose = e.hit ? "hit" : e.cast ? "attack" : "idle";
+  const pose = e.kind === "bell" && e.hp <= 0 ? "hit" : e.hit ? "hit" : e.cast ? "attack" : "idle";
   if (usesFrostArt(e)) {
     const factor = enemyArtFactor(e);
     c.scale(factor, factor);
@@ -561,6 +574,7 @@ const roomCounts=voidMode?voidCounts:emberMode?emberCounts:duneMode?duneCounts:c
 let placed=false,mobileQueue=[];
 function roomOrder(){if(atlasMode)return Array(roomCounts[room]);if(stormMode()&&room===3)return ['sentinel','cog','wraith','cog','sentinel','wraith','cog','wraith','sentinel','cog','wraith','cog','sentinel','wraith'];if(stormMode()&&room===2)return ['sentinel','cog','wraith','cog','wraith','cog','wraith','sentinel','cog','wraith','cog','wraith','cog','wraith','sentinel','cog'];if(stormMode()&&room===1)return ['sentinel','cog','wraith','cog','wraith','cog','sentinel','wraith','cog','wraith','cog','sentinel','cog','wraith'];return Array.from({length:roomCounts[room]},(_,i)=>encounter.order[(i+room*3)%encounter.order.length]);}
 function placeRoomEnemies() {
+  if (room === 3) loadBoss(bossRealm());
   if (atlasMode) {
     enemies.push(...realmStage.spawn(enemyHealth));
     spawned = roomCounts[room];

@@ -1,3 +1,4 @@
+import {drawBoss} from './boss-animation.mjs';
 import {movement} from './enemy-movement.mjs';
 // Frozen Clock Tower: hand-aligned source rectangles for the uploaded 1199 x 1312 PNG.
 // Rows: cog construct, frost wraith, sentinel, Bellkeeper. Columns: idle, attack, hit.
@@ -27,6 +28,7 @@ export function towerEnemy(c,kind,pose,x,y,t=0,smooth=false,animate=true,walking
  const index=pose==='attack'?1:pose==='hit'?2:0;
  const [l,top,r,b,ax,ay]=frames[kind][index],s=scales[kind];
  const hover=kind==='wraith'?5+Math.sin(t*2.8)*1.7:kind==='cog'?Math.sin(t*3)*1.1:0;
+ if(animate && kind==='bell' && pose==='idle' && drawBoss(c,'frostveil','idle',t,401*s,x,y))return true;
  if(animate && pose==='idle' && kind!=='bell' &&
     movement(c,'frostveil',kind,t,s*({cog:226,wraith:260,sentinel:224}[kind]),walking,x,y-hover))return true;
  c.save();c.imageSmoothingEnabled=smooth;

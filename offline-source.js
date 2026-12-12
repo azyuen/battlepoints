@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "0b3d4973d7538b9ff1ef48a0541243bac10a9bec",
+ "build": "b9bf3f0215d37ac17fc12015c9e158245496036e",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -45,6 +45,10 @@ self.sourceRelease={
    288616,
    "e1c02438ec126f5d75c52d6429ccdc457cbd4b46464ccf0912d4b325e1f87e43"
   ],
+  "dragonbound/assets/crystaldeep-boss-animation.webp": [
+   1314330,
+   "9e1859d9d6b41d195bbe08c5019e9154a5003172036f84d02f0098f56c407acc"
+  ],
   "dragonbound/assets/crystaldeep-boss.webp": [
    3234224,
    "c9e7d16efc608355d1a3e72ef5d9c93ee6b1c24ddd44850072ecf534d81accf3"
@@ -80,6 +84,10 @@ self.sourceRelease={
   "dragonbound/assets/crystaldeep-sunken-reservoir.webp": [
    571032,
    "d97b27c81a1228f2562a324764099327ff8fbda95849f1b56049321886124b63"
+  ],
+  "dragonbound/assets/dunewatch-boss-animation.webp": [
+   1468290,
+   "8a8c1451196df12e6cb32eeb9d698904dfeb51b0481310ed7d1016c928833f27"
   ],
   "dragonbound/assets/dunewatch-boss.webp": [
    1626262,
@@ -121,6 +129,10 @@ self.sourceRelease={
    550206,
    "9f713bfb6c8d782ec771df9a30ff231bb12b025b771104c3da3ae743caa65b8f"
   ],
+  "dragonbound/assets/elderwood-boss-animation.webp": [
+   1520016,
+   "260607fb33741527ccfe7497f81001f149eb73e36982c2b77f3d5cb7ca291869"
+  ],
   "dragonbound/assets/elderwood-boss.webp": [
    1416474,
    "7549b1f583ed31d3e0d84937cebcb2e276d98c257971620738068732213058eb"
@@ -160,6 +172,10 @@ self.sourceRelease={
   "dragonbound/assets/emberfall-ashen-village.webp": [
    1140216,
    "d82f1e71a36c313f74de5bcae8bc50259d5cb501b552983632cf450d53cea8ac"
+  ],
+  "dragonbound/assets/emberfall-boss-animation.webp": [
+   1527930,
+   "8661bdfb82950ee5370ac8fcf6598462c752b85cad94b6c3173661349d7574ae"
   ],
   "dragonbound/assets/emberfall-boss.webp": [
    1610590,
@@ -217,6 +233,10 @@ self.sourceRelease={
    397070,
    "da10675d28e633cabc1a934444736ccdd6b8e07cfcfbfc97d309e510c205564b"
   ],
+  "dragonbound/assets/frostveil-boss-animation.webp": [
+   1264030,
+   "ac13dcb151972331d3dde59b43fd9c6a4de2239d3ef75d68c6cb0a4aa1a25e3e"
+  ],
   "dragonbound/assets/frostveil-enemies.png": [
    1857666,
    "54f3554967643d99fb3ef8d232a7ab5601a6f2bdcc2bb66fd54a85019981e3f6"
@@ -256,6 +276,10 @@ self.sourceRelease={
   "dragonbound/assets/stormheart-panorama.webp": [
    498264,
    "2d71a2da82732323e32c80d887666e0a092ca49ba832b243a771dace04c4ca0d"
+  ],
+  "dragonbound/assets/stormreach-boss-animation.webp": [
+   1431100,
+   "6e045e83293e393fd8dd455df3ffba6e5bb181a1b954b8c30dad1e46b238bb18"
   ],
   "dragonbound/assets/stormreach-boss.webp": [
    737760,
@@ -344,6 +368,10 @@ self.sourceRelease={
   "dragonbound/assets/voidlands-bg-4.webp": [
    1270766,
    "7ab423cc05adb23cc30459e4bde68d15a768a5fdb20b0f4352e50f2f32b72a1c"
+  ],
+  "dragonbound/assets/voidlands-boss-animation.webp": [
+   1600176,
+   "8e7626de05b878b5bce12bf72dd2d40058aaa80e33c706b0a044674b656ab2ab"
   ],
   "dragonbound/assets/voidlands-boss.webp": [
    2438132,
@@ -480,8 +508,8 @@ self.sourceRelease={
    "ef7c400ca21ec77bbd3c2c39288e22fd00e43374371973c05944a81bef2f6213"
   ],
   "phaser-demo/walking.html": [
-   145797,
-   "4e5aa054b54fbd54a6bcdcd8a385d48d13ee96c40c7eca5405a6db6980a91587"
+   146426,
+   "5032d77a40b75810930c2d4dbaa9b410518baf8abf809727c749e1479c0461a6"
   ],
   "stormreach-demo/index.html": [
    14584,
@@ -502,6 +530,10 @@ self.sourceRelease={
   "dragonbound/art.mjs": [
    12516,
    "5784bfe2e067d8539faaeece4e528f35fed26167614456574d98e8d32903cca2"
+  ],
+  "dragonbound/boss-animation.mjs": [
+   2580,
+   "f7862d3b55f6ce2f272bbadd3f19736168f7d20b788f0e7af1d0cc0307afbbf5"
   ],
   "dragonbound/bosses.mjs": [
    3073,
@@ -560,8 +592,8 @@ self.sourceRelease={
    "805c067695dfc112fbbd872451540610b12d9a99627aa9512d5b228b25dea9d8"
   ],
   "dragonbound/crystaldeep-scenes.mjs": [
-   9071,
-   "99f4cc2bccd450f84302253dca0f04929d8e58e973c6e12ff30aba53f263158b"
+   9226,
+   "f3ca6f873238ec5d99536113910c5b7431e3c0be96ea39ae29412482f5840b11"
   ],
   "dragonbound/crystaldeep.mjs": [
    12510,
@@ -580,8 +612,8 @@ self.sourceRelease={
    "3cd71e1811652474a6f266415d7c662dac4d19dead6e22e9ab8b75a620023245"
   ],
   "dragonbound/dunewatch-scenes.mjs": [
-   6309,
-   "44b507c28d6fb9893b2df55bc3314b25fe1c8e634151dd7ec29718b3f10b2e72"
+   6468,
+   "dfd89dbc3b9a9202e951820fd79dee3dd47987ea398a193c89abe27a5fceee27"
   ],
   "dragonbound/dunewatch.mjs": [
    14495,
@@ -596,8 +628,8 @@ self.sourceRelease={
    "5ebd589cab3055b8a8aed103f823c2d01680170f47f01da551c94a71567cd5fd"
   ],
   "dragonbound/elderwood-art.mjs": [
-   12062,
-   "41cc4205f46fa0861776f28a3890b61a96949155f3972b14934eab2c134cdae3"
+   12219,
+   "a74c888def9145b216bb310f31eb4b211096e15dc741c06ff19d59f0e33659bc"
   ],
   "dragonbound/elderwood-bp.mjs": [
    12352,
@@ -616,8 +648,8 @@ self.sourceRelease={
    "844f446d64e35589bcf9518feef550c920be26434312536c59e9597de02a038a"
   ],
   "dragonbound/emberfall-scenes.mjs": [
-   5175,
-   "53389d566e9381bd5ae296aedd16559e81cfd13ec0ff589df8143ab1a237033b"
+   5334,
+   "15d4bb0d9a7ca731f2483608e522fb98ab10e1d1a3aa153a2ed40fd9e2300e1d"
   ],
   "dragonbound/emberfall.mjs": [
    12780,
@@ -677,7 +709,7 @@ self.sourceRelease={
   ],
   "dragonbound/index.html": [
    6294,
-   "7df9eaa1a8b53d946b1a4062c331c7020468456d8e8d4ec741276cd981181193"
+   "d4c170c7599f240b85c1ef41e24eb2fa0259c831340c0ec8eea7a8c2ea6260db"
   ],
   "dragonbound/instruments.mjs": [
    9240,
@@ -752,8 +784,8 @@ self.sourceRelease={
    "2dcad84bbbbdc975fdd3d8e44e1b6d0d049ea261a0c3400a08373253c4f567ac"
   ],
   "dragonbound/stormreach-art.mjs": [
-   10073,
-   "9154a8c6a9181358e58bc719544631cdda58659f7213d99a2d140dabeb09e297"
+   10211,
+   "356e5a64a4b600ee4f743e6751c9bcd7e1dfaa44d0300b08f5beeb771b2df718"
   ],
   "dragonbound/style.css": [
    73319,
@@ -764,8 +796,8 @@ self.sourceRelease={
    "4e4fbeb5e6fd59184fba1ee7cc2442663049b5163d84e42fb49768ab75b4d264"
   ],
   "dragonbound/tower-enemies.mjs": [
-   2189,
-   "6e6c0562a9123de5003b4da3dca57ee46076918dbb661e50b13059e5370636e5"
+   2341,
+   "ef195e69729233ecd052cf486cf7c380be8dfcae08394ceb7c7307779098b39b"
   ],
   "dragonbound/vendor/phaser.min.js": [
    1196122,
@@ -784,8 +816,8 @@ self.sourceRelease={
    "54924049e5359f8fbeaf150e96fb928049fb29ad72fbeff974e1f340a31f1859"
   ],
   "dragonbound/voidlands-scenes.mjs": [
-   5180,
-   "2bb28461e6007bd803a05fac5037bd16485f24d1d0986072aaae4078a263e68d"
+   5339,
+   "e1f7761ec6f762665dea2aa6e57df0c679b4f79624756508c9b66633f0277b72"
   ],
   "dragonbound/voidlands.mjs": [
    10556,

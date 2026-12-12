@@ -1,3 +1,4 @@
+import {lessonBoss} from './boss-animation.mjs';
 import {movement} from './enemy-movement.mjs';
 import {duneProp,duneDoor,duneEnemy,duneImages} from './dunewatch-art.mjs';
 import {segment} from './frost-mechanisms.mjs';
@@ -53,7 +54,8 @@ function combat(c,key,y,spell,t,battle){
  c.save();
  // The atlas renderer already mirrors the right-facing source art.
  c.translate(x+(attack&&key==='golem'?-4:0),bottom+(boss?1:.6));
- if(attack||(fall&&spell>3.65)||!movement(c,'dunewatch',key,t,heights[key])) duneEnemy(c,{species:key,kind:boss?'bell':key,hp:fall&&spell>3.65?0:1,
+ const cue=boss&&lessonBoss(c,'dunewatch',t,heights[key],spell,['bolt','vortex','sunfall'][cycle],1);
+ if(!cue&&(attack||(fall&&spell>3.65)||!movement(c,'dunewatch',key,t,heights[key]))) duneEnemy(c,{species:key,kind:boss?'bell':key,hp:fall&&spell>3.65?0:1,
   cast:attack?1:0,move:cycle===1?'vortex':'bolt'},heights[key]);
  c.restore();
  if(boss&&attack){

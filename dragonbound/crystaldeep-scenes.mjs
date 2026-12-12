@@ -1,3 +1,4 @@
+import {lessonBoss} from './boss-animation.mjs';
 import {movement} from './enemy-movement.mjs';
 import {prop,portal,ring,drawCrystalEnemy} from './crystaldeep-art.mjs';
 import {segment} from './frost-mechanisms.mjs';
@@ -47,7 +48,8 @@ function combat(c,key,y,spell,time,battle){
  shade(c,x,y,{warden:26,bat:17,prism:14,prowler:29,colossus:40}[key]);
  const offset=attack?({prowler:-5,prism:4,warden:1,bat:3}[key]||0):0;
  c.translate(x+offset,bottom+(key==='prowler'?1.45:key==='bat'? .8:1));
- if(down||attack||!movement(c,'crystaldeep',key,time,sizes[key])) drawCrystalEnemy(c,{species:key,kind:boss?'bell':key,hp:down?0:1,cast:attack?1:0,move:throwing?'throw':'slam'},sizes[key]);
+ const cue=boss&&lessonBoss(c,'crystaldeep',time,sizes[key],spell,throwing?'throw':'quake',1.25);
+ if(!cue&&(down||attack||!movement(c,'crystaldeep',key,time,sizes[key]))) drawCrystalEnemy(c,{species:key,kind:boss?'bell':key,hp:down?0:1,cast:attack?1:0,move:throwing?'throw':'slam'},sizes[key]);
  c.restore();
  if(boss&&attack){
   const u=segment(spell,1.65,3.45);
