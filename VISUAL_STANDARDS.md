@@ -4,6 +4,12 @@ Reference revision `b70a423` · Frostveil and Stormreach · 12 December 2026
 
 Use the same mode, costume, dragon, camera and pose for comparisons. **One wizard height (W)** means the visible idle body from hair to boots, including the cape. Exclude the staff, book, glow and shadow. Divide each subject's visible height by W. Compare width too, especially for wings, weapons and bosses. Keep the reference realms intact.
 
+## Approved Frostveil BP pilot
+
+The measurements below describe the original reference revision. For new Frostveil BP comparisons, use **95 world units per idle wizard height** with the default costume. The sampled body is 58 × 95, and growth 3 Terra is 108 × 98 during a summon. The older 70 × 105 BP reference still applies to Stormreach. Recalculate enemy ratios using the wizard in the same capture. Enemy artwork and collision geometry stay fixed during this pilot.
+
+Use the lesson body's x and y factors (1.08 and 1.22) and the dragon's native drawing scale (1). One logical lesson unit corresponds to 2.5 BP world units for character art. Treat this as a fixed conversion, independent of background dimensions, canvas resolution and camera zoom. The two modes keep separate staging and shadows. Measure the wizard from the same boot anchor and carry the drawing transform through to the staff tip and dragon mouth. Preserve world-space targets.
+
 ## Repeat a capture
 
 From the repository root, with Python 3.10+ in a development environment, run the following. Set `CHROMIUM` to an existing executable to skip the browser install.

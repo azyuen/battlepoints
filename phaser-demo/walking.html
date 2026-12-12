@@ -179,7 +179,7 @@ body.embedded:not(.in-combat) #controls button:active::before{background-positio
 <div id="loadout"></div><p id="wallet">Demo balance: 2100 BP · Entry: 100 BP</p><p id="encounterName">Next: Frostveil</p><p id="rewardResult" role="status"></p><button id="startGame" type="button" style="width:100%;margin-top:12px;background:#405f56;color:white">Enter encounter · 100 BP</button><p id="status" role="status">Loading original game sprites…</p><p>Hold Left or Right to explore. Jump and attack together. Summon calls your dragon for one attack. Keyboard: ←/→ move, ↑ jump, A cast/interact, S melee, D dragon, 1 HP potion, 2 MP potion.</p><p><a href="./">Effects Lab</a> · <a href="../dragonbound/">Dragonbound</a></p></main><dialog id="defeatDialog"><h2>Defeated</h2><p>As your strength fades, an ancient protection spell transports you safely back to camp.</p><p id="defeatSummary"></p><button id="defeatReturn">Return to camp</button></dialog><dialog id="victoryDialog"><h2>Victory!</h2><p>Guardian pacified. The corruption is suppressed for now.</p><div class="victoryArt"><canvas id="victoryClosed"></canvas><canvas id="victoryOpen"></canvas><canvas id="victoryPrize"></canvas></div><p id="victoryLabel"></p><button id="victoryAction">Open victory chest</button></dialog>
 <script src="../dragonbound/vendor/phaser.min.js"></script><script type="module">
 import {combatStats,strike,incoming,enemyProfile,enemyHealth} from '../dragonbound/encounter-stats.mjs?v=rpgscale17';
-import {walkingAction,config,growthNames,elements,costumeNames,staffNames,bookNames,motion,texturesReady,lootPortrait,eggPortrait} from '../dragonbound/effects.mjs?v=combat13';
+import {walkingAction,config,growthNames,elements,costumeNames,staffNames,bookNames,motion,texturesReady,lootPortrait,eggPortrait} from '../dragonbound/effects.mjs?v=combat14';
 import {towerEnemy} from '../dragonbound/tower-enemies.mjs';
 import {tideEnemy,tideLeviathan} from '../dragonbound/tide-art.mjs';
 import {foundryEnemy,brassColossus} from '../dragonbound/foundry-art.mjs';
@@ -939,6 +939,7 @@ function visualAttack(){const k=['melee','staff','dragon'].find(k=>attacks.has(k
 function clearAttacks(){attacks.clear();lastInputs.clear();state.attack=null;state.dragonAction=null;state.staffAction=null;}
 const playerBolts=[];
 function render(c, now) {
+  state.usePartyScale = encounter.prefix === 'tower'; // Frostveil only, including defeat frames.
   if (bpPaused) return;
   const dt = last === null ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
