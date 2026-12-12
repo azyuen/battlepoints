@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {emberKeys,emberQuestion} from '../emberfall.mjs';
+import {emberExit} from '../emberfall-scenes.mjs';
 import {expedition,unlocked} from '../dungeons.mjs';
 import {fresh,newRun,validate,claim} from '../state.mjs';
 import {openSet,question,submit,advance} from '../mastery.mjs';
@@ -46,4 +47,14 @@ test('Timing interlock counts joint strikes after zero and includes the last sec
   for(let t=1;t<=end;t++)if(t%a===0&&t%b===0)count++;
   assert.equal(q.fields[0].value,count);
  }
+});
+
+test('Each Emberfall lesson has one exit and the first two Forgewarden seals stay in the arena',()=>{
+ for(const id of emberKeys){
+  const steps=scenes[id].steps;
+  assert.deepEqual(steps.filter((key,i)=>emberExit(key,i,true)),[steps.at(-1)]);
+ }
+ assert.equal(emberExit('forgewarden',6,false),false);
+ assert.equal(emberExit('forgewarden',6,undefined),false);
+ assert.equal(emberExit('line',5,true),false);
 });

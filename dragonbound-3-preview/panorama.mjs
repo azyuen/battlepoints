@@ -2,7 +2,7 @@ import {voidKeys,isVoid,voidLessons} from '../dragonbound/voidlands.mjs';
 import {voidReady} from '../dragonbound/voidlands-art.mjs';
 import {voidCombat,voidMachine,voidAim,voidCreature,libraryCrop,crossingFloor} from '../dragonbound/voidlands-scenes.mjs';
 import {emberKeys,isEmber,emberRooms} from '../dragonbound/emberfall.mjs';
-import {emberReady,emberCombat,emberMachine,emberCreature,emberAim} from '../dragonbound/emberfall-scenes.mjs';
+import {emberReady,emberScene,emberCreature,emberExit} from '../dragonbound/emberfall-scenes.mjs';
 import {duneKeys,duneFiles,duneRooms,isDune} from '../dragonbound/dunewatch.mjs';
 import {duneScene,duneCreature,duneExit,duneReady,ferryPose} from '../dragonbound/dunewatch-scenes.mjs';
 import {crystalKeys,crystalRooms,isCrystal} from '../dragonbound/crystaldeep.mjs';
@@ -62,7 +62,8 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
  const plate=key==='treadle'||stage===0,lever=key==='transmission'||stage===1;
  const elderPortal=elder&&elderExit(key,step,battle.final);
  const dunePortal=dune&&duneExit(key,step,battle.final);
- const walkThrough=dunePortal||elderPortal||(crystal&&crystalExit(key,battle.final));
+ const emberPortal=ember&&emberExit(key,step,battle.final);
+ const walkThrough=emberPortal||dunePortal||elderPortal||(crystal&&crystalExit(key,battle.final));
  const duration=reduced?900:walkThrough?7200:(elder||crystal||dune||ember||voidlands)?4000:portal?7600:(key==='sky-chain'||key==='dock-chain'||key.startsWith('dock-')||key==='observatory-drive'||key.startsWith('cloud-'))?4600:stage===2?3800:plate||lever?2600:2900;
  const camera=crystal?crystalCamera(id,step):stage>=0?7:Math.max(0,step);
  const resolution=legacyIPad?2:3;
@@ -93,7 +94,9 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
   const crossing=walkThrough?Math.min(1,Math.max(0,(u-.47)/(boarding ? .32 : .48))):0;
   const liftRise=boarding?3*segment(crossing,.74,.89)+22*segment(u,.8,.96):0;
   let sceneAim;
-  if(dune&&key!=='intro'){
+  if(ember&&key!=='intro'){
+    sceneAim=emberScene(c,key,floor,spell,power,seconds,battle,crossing,emberPortal);
+  }else if(dune&&key!=='intro'){
     sceneAim=duneScene(c,key,floor,spell,power,seconds,battle,crossing,dunePortal);
   }else if(crystal&&key!=='intro'){
     sceneAim=crystalScene(c,key,floor,spell,power,seconds,battle,crossing);
@@ -101,8 +104,8 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
     sceneAim=elderScene(c,key,floor,spell,power,seconds,battle,elderPortal,crossing,liftRise);
   }else if(enemy){
     c.save();c.globalAlpha=(key==='colossus'||key==='sandwarden'||key==='riftkeeper'||key==='forgewarden')&&!battle.final?1:1-segment(spell,3.35,5.4);
-    if(voidlands){groundShadow(c,183,voidFloor);voidCombat(c,key,voidFloor,spell,seconds,battle)}else if(ember){groundShadow(c,183,floor);emberCombat(c,key,floor,spell,seconds,battle)}else{groundShadow(c,183,floor+(storm&&key==='sentinel'?4:0));if(storm)stormEnemy(c,key,spell>=4?'defeat':spell>=2.8?'hit':'idle',183,floor,seconds);else enemies.towerEnemy(c,key,spell>=3?'hit':'idle',183,floor,seconds);}c.restore();
-  }else if(key!=='intro'){if(voidlands)voidMachine(c,key,floor,power);else if(ember)emberMachine(c,key,floor,power);else if(storm)stormMechanism(c,key,floor,power,seconds);else drawMechanism(c,key,floor,power,seconds,id);}
+    if(voidlands){groundShadow(c,183,voidFloor);voidCombat(c,key,voidFloor,spell,seconds,battle)}else{groundShadow(c,183,floor+(storm&&key==='sentinel'?4:0));if(storm)stormEnemy(c,key,spell>=4?'defeat':spell>=2.8?'hit':'idle',183,floor,seconds);else enemies.towerEnemy(c,key,spell>=3?'hit':'idle',183,floor,seconds);}c.restore();
+  }else if(key!=='intro'){if(voidlands)voidMachine(c,key,floor,power);else if(storm)stormMechanism(c,key,floor,power,seconds);else drawMechanism(c,key,floor,power,seconds,id);}
   const controlX=stage===0?125:stage===1?150:151;
   const ferry=dunePortal&&key==='ferry'?ferryPose(crossing):null;
   const walk=walkThrough?crossing:portal?Math.max(0,Math.min(1,(u-.43)/.53)):plate?segment(u,.06,.60):lever?segment(u,.06,.55):0;
@@ -111,8 +114,8 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
   const startX=stage===1?125:stage===2?141:34+shift;
   const offset=ferry?ferry.offset:startX-34-shift+(endX-startX)*walk;
   const jump=ferry?ferry.rise:walkThrough?liftRise:plate?Math.sin(Math.PI*segment(u,.40,.60))*12+segment(u,.40,.60)*(18-power*4):stage===1?14*(1-walk):0;
-  const targetX=(voidlands||ember)?(enemy?183:153):(elder||crystal||dune)?(sceneAim?.[0]??153):storm?(enemy?183:(key==='observatory-portal'||key==='cloud-orbs')?145:(key==='dock-navigation'||key==='dock-launch')?124:key.startsWith('cloud-')?132:(key.startsWith('sky-')||key.startsWith('dock-')||key==='observatory-drive')?132:151):enemy||portal?183:stage===2?207:152;
-  const targetY=voidlands?voidFloor-voidAim(key):ember?floor-emberAim(key):(elder||crystal||dune)?(sceneAim?.[1]??floor-14):storm?(enemy?floor-stormAim(key):floor-23):enemy?floor-enemies.towerEnemyAim(key,183,floor,seconds).y:portal?48:stage===2?23:19;
+  const targetX=voidlands?(enemy?183:153):(elder||crystal||dune||ember)?(sceneAim?.[0]??153):storm?(enemy?183:(key==='observatory-portal'||key==='cloud-orbs')?145:(key==='dock-navigation'||key==='dock-launch')?124:key.startsWith('cloud-')?132:(key.startsWith('sky-')||key.startsWith('dock-')||key==='observatory-drive')?132:151):enemy||portal?183:stage===2?207:152;
+  const targetY=voidlands?voidFloor-voidAim(key):(elder||crystal||dune||ember)?(sceneAim?.[1]??floor-14):storm?(enemy?floor-stormAim(key):floor-23):enemy?floor-enemies.towerEnemyAim(key,183,floor,seconds).y:portal?48:stage===2?23:19;
   const alpha=ferry?1:walkThrough?1-segment(u,boarding ? .9 : .87,.98):portal?1-segment(u,.91,.99):1;
   party.setTransform(resolution,0,0,resolution,0,0);party.clearRect(0,0,256,140);
   party.save();party.translate(shift,floor-114);party.scale(.4,.4);

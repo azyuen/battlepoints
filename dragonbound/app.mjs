@@ -300,7 +300,7 @@ function game(){
  (q.diagram||'')+(q.line?numberLine(q.line):'')+(q.models||q.lineChoice||q.construct?'<div class="wind-visual" style="width:100%">'+windVisual(q,d)+'</div>':'')+(q.given?'<div class="fraction-strip" role="img" aria-label="'+q.given.n+' of '+q.given.d+' equal panes glow">'+Array.from({length:q.given.d},(_,i)=>'<i class="'+(i<q.given.n?'lit':'')+'"></i>').join('')+'</div>':'')+(q.routes?routeChart():'')+(q.plan&&isFrost(r.dungeon)?'<details><summary>Crew timings</summary><p>Lifts leave on a bell. Copper takes 6 minutes and Silver takes 4. Charge 60 sparks in batches of 8 every 3 minutes, at either landing.</p><p>Finish both jobs before the 2-minute rescue. Then exit by Aqueduct (7 minutes), Causeway (6) or Gallery (7).</p></details>':'')+(q.plan?planner(d):'')+'<div class="fields">'+fields(q,d)+'</div></div><div id="feedback" aria-live="polite">'+(feedback?'<div class="feedback">'+esc(feedback)+'</div>':'')+'</div><div class="actions">'+
  (developerMode&&devAllowed()?button('DEV: Progress →','dev-fill'):'')+button(q.plan?'Launch rescue →':'Cast rune →','answer','primary')+button('Hint (reduces reward)','hint')+button('Show demonstration','demo')+'</div></div></section></div>';
  // Keep the guardian's crown and seal effects clear of the long story caption.
- if((r.dungeon==='elder-guardian'&&r.step===6||crystalBoss(r.dungeon,r.step)||duneBoss(r.dungeon,r.step))&&q.discovery){
+ if((r.dungeon==='elder-guardian'&&r.step===6||crystalBoss(r.dungeon,r.step)||duneBoss(r.dungeon,r.step)||emberBoss(r.dungeon,r.step))&&q.discovery){
   const story=$('.game .scene-story');
   story.removeAttribute('class');
   $('.room').prepend(story);
