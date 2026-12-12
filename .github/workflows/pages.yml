@@ -11,10 +11,9 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
+    outputs:
+      artifact: ${{ steps.release.outputs.artifact }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -56,10 +55,23 @@ jobs:
           node --check service-worker.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Identify this upload across retries
+        id: release
+        run: echo "artifact=github-pages-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+          name: ${{ steps.release.outputs.artifact }}
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
