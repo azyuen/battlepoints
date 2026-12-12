@@ -43,6 +43,17 @@ export const voidRooms=[
   hint:'Clear both balconies and the plaza to summon the Riftkeeper.'}
 ];
 export const voidCounts=voidRooms.map(r=>r.enemies.length);
+export const voidBalance={
+ fox:{speed:68,step:13,ms:100,contact:6,reach:48,body:60,cast:.32,interval:1.6,attack:8,armor:1},
+ orrery:{speed:27,contact:8,reach:48,body:76,cast:.85,interval:3,attack:11,armor:.88},
+ golem:{speed:17,step:12,ms:150,contact:13,reach:61,body:100,cast:1.1,interval:3.6,attack:17,armor:.76},
+ griffin:{speed:65,contact:5,reach:49,body:70,cast:.36,interval:1.7,attack:8,armor:1},
+ riftkeeper:{speed:12,contact:16,reach:83,body:150,armor:1}
+};
+export function voidContact(e,x,h){
+ const p=voidBalance[e.species],base=e.platform.h+(e.hover||0);
+ return !!(p&&e.hp>0&&!e.dormant&&!(e.arrival>0)&&Math.abs(x-e.x)<=p.reach&&h<base+p.body&&h+62>base);
+}
 export const voidNames={fox:'Dusk Fox',orrery:'Astral Orb',golem:'Rune Golem',griffin:'Twilight Griffin',riftkeeper:'The Riftkeeper'};
 const kinds={fox:'wraith',orrery:'cog',golem:'sentinel',griffin:'sentinel',riftkeeper:'bell'};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -71,22 +82,25 @@ export class VoidStage extends PlatformRoute{
   });
  }
  ai(e,dt,t,x,h,hurt,log){
-  if(e.hp<=0||e.dormant)return;
-  e.hit=Math.max(0,e.hit-dt);e.poseTime=Math.max(0,e.poseTime-dt);
-  if(e.freeze>0){e.freeze-=dt;return}
+  if(e.hp<=0||e.dormant||e.arrival>0)return;
+  e.hit=Math.max(0,(e.hit||0)-dt);e.poseTime=Math.max(0,(e.poseTime||0)-dt);e.effectTime=Math.max(0,(e.effectTime||0)-dt);
+  const tuning=voidBalance[e.species],contact=()=>{if(voidContact(e,x,h))hurt(e.dash>0?tuning.attack:tuning.contact,e.species,tuning.contact>=8?1.25:.9)};
+  if(e.freeze>0){e.freeze=Math.max(0,e.freeze-dt);e.guard=false;contact();return}
   const boss=e.kind==='bell',air=e.species==='orrery',bird=e.species==='griffin',fox=e.species==='fox';
   const p=e.platform,gap=Math.abs(x-e.x),dir=Math.sign(x-e.x)||1;
   if(boss)this.guardianAwake=true;
   if(air||bird)e.hover=(air?27:12)+9*Math.sin(2*t+e.anchor);
   const y=p.h+(e.hover||0),near=Math.abs(h-y)<(air?120:65);
+  const heavy=e.species==='golem'||air;
+  e.guard=heavy&&!e.cast&&!e.hit&&!e.poseTime&&((t+e.anchor*.013)%(air?7:5))<(air?.65:1.25);
   const move=dx=>e.x=clamp(e.x+dx,p.a+16,p.b-16);
   if(e.dash>0){
-   e.dash-=dt;move(e.dir*dt*(bird?215:165));
-   if(gap<42&&near)hurt(bird?10:7);
+   e.dash=Math.max(0,e.dash-dt);move(e.dir*dt*(bird?215:205));
+   contact();
    return;
   }
   if(e.cast>0){
-   e.cast=Math.max(0,e.cast-dt);if(e.cast)return;
+   e.cast=Math.max(0,e.cast-dt);if(e.cast){contact();return}
    e.poseTime=.38;
    if(e.move==='claw'){
     for(const sign of [-1,1])this.hazards.push({type:'wave',x:e.x,h:y+12,v:sign*215,vh:0,age:0});
@@ -97,17 +111,21 @@ export class VoidStage extends PlatformRoute{
    }else if(air||boss){
     const sy=y+(boss?90:32),angle=Math.atan2(h+32-sy,x-e.x);
     for(const a of boss?[angle-.32,angle,angle+.32]:[angle]){
-     this.hazards.push({type:boss?'nova':'orb',x:e.x,h:sy,v:205*Math.cos(a),vh:205*Math.sin(a),age:0});
+     this.hazards.push({type:boss?'nova':'orb',x:e.x,h:sy,v:(boss?205:155)*Math.cos(a),vh:(boss?205:155)*Math.sin(a),age:0,damage:boss?14:tuning.attack});
     }
    }else if(fox||bird)e.dash=.48;
-   else if(gap<86&&near)hurt(13);
-   return;
+   else if(gap<86&&h<y+tuning.body+16&&h+62>y)hurt(tuning.attack,e.species,1.3);
+   contact();return;
   }
-  if(!boss&&near&&gap>46&&gap<310)move(dir*dt*(fox?40:bird?32:18));
-  if(!boss&&(!near||gap>(air?285:bird?145:fox?120:79)))return;
+  if(!e.guard&&!e.hit&&!e.poseTime&&near&&gap>(boss?125:heavy?45:36)&&gap<550){
+   const range=boss?45:heavy?65:Infinity;
+   move(clamp(e.x+dir*Math.min(tuning.speed*dt,gap-(boss?125:heavy?45:36)),e.anchor-range,e.anchor+range)-e.x);
+  }
+  contact();
+  if(e.guard||e.hit||e.poseTime||(!boss&&(!near||gap>(air?285:bird?145:fox?120:86))))return;
   e.fire-=dt;if(e.fire>0)return;
   e.dir=dir;e.move=boss?['claw','nova','rift'][e.pattern++%3]:'strike';
-  e.cast=boss?.83:fox?.4:.6;e.fire=boss?(e.hp<e.maxHp/2?1.15:1.85):2.2;
+  e.cast=boss?.83:tuning.cast;e.fire=boss?(e.hp<e.maxHp/2?1.15:1.85):tuning.interval;
   if(boss)log({claw:'The Riftkeeper crouches. Jump the wave!',nova:'Three stars are forming. Dodge the volley!',rift:'Rifts opening! Step between the rings.'}[e.move],'hurt');
  }
  tickHazards(dt,x,h,hurt){
@@ -118,7 +136,7 @@ export class VoidStage extends PlatformRoute{
     return p.age<1.42;
    }
    p.x+=p.v*dt;p.h+=p.vh*dt;
-   if(Math.abs(p.x-x)<21&&p.h>=h-4&&p.h<h+76){hurt(p.type==='orb'?7:14);return false}
+   if(Math.abs(p.x-x)<21&&p.h>=h-4&&p.h<h+76){hurt(p.damage??(p.type==='orb'?7:14));return false}
    return p.age<5&&p.x>0&&p.x<this.width&&p.h>0;
   });
  }
