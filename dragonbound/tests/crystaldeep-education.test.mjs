@@ -5,7 +5,8 @@ import {expedition,unlocked} from '../dungeons.mjs';
 import {fresh,newRun,validate,claim} from '../state.mjs';
 import {openSet,question,submit,advance} from '../mastery.mjs';
 import {matches} from '../content.mjs';
-import {scenes} from '../../dragonbound-3-preview/panorama.mjs';
+import {crystalCamera,crystalExit,crystalFloor} from '../crystaldeep-scenes.mjs';
+import {scenes,crop} from '../../dragonbound-3-preview/panorama.mjs';
 
 test('Crystaldeep opens in order, survives reload between seals and awards each chest once',()=>{
  const s=fresh();s.rpg.dragons.Ember=0;
@@ -35,5 +36,28 @@ test('Measurement answers round-trip at every tier with positive quantities and 
   assert.ok(matches(f,String(f.value)));
   if(f.options){assert.equal(new Set(f.options).size,f.options.length);assert.ok(f.options.includes(f.value))}
   else assert.ok(f.value>0);
+ }
+});
+
+test('Only the four cleared finales use the Crystaldeep exit walk',()=>{
+ for(const id of crystalKeys){
+  const keys=scenes[id].steps;
+  assert.deepEqual(keys.filter(key=>crystalExit(key,true)),[keys.at(-1)]);
+ }
+ assert.equal(crystalExit('colossus',false),false);
+ assert.equal(crystalExit('relay',true),false);
+});
+
+test('Vault party stands on a bank and the split gallery spans the painted gap',()=>{
+ const id='amethyst-vault';
+ for(let i=0;i<7;i++){
+  const frame=crop(1536,512,scenes[id].floor,crystalCamera(id,i));
+  // Water between banks occupies source columns 644–788. Include Terra's feet.
+  const source=x=>frame.sx+frame.sw*x/256;
+  assert.ok(source(108)<644||source(39)>788);
+  if(i===2)assert.ok(source(141)<=644&&source(213)>=788);
+  if(i===3)assert.ok(source(104)<=644&&source(184)>=788);
+  const floor=crystalFloor(id,i,frame.floorY);
+  assert.ok(Math.abs(floor-(i<4?122:125))<1);
  }
 });

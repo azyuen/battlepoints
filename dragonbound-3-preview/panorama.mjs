@@ -8,7 +8,7 @@ import {duneImages} from '../dragonbound/dunewatch-art.mjs';
 import {duneCombat,duneMachine,duneCreature,duneAim} from '../dragonbound/dunewatch-scenes.mjs';
 import {crystalKeys,crystalRooms,isCrystal} from '../dragonbound/crystaldeep.mjs';
 import {loadCrystalArt} from '../dragonbound/crystaldeep-art.mjs';
-import {crystalAim,crystalCombat,crystalCreature,crystalMachine} from '../dragonbound/crystaldeep-scenes.mjs';
+import {crystalCamera,crystalFloor,crystalExit,crystalCreature,crystalScene} from '../dragonbound/crystaldeep-scenes.mjs';
 import {elderKeys,elderFiles,rooms,floors,heights,isElder} from '../dragonbound/elderwood.mjs';
 import {loadElderArt,elderScene,elderExit,creature} from '../dragonbound/elderwood-art.mjs';
 import {encounters,engineStage} from '../dragonbound/frost-encounters.mjs';
@@ -62,8 +62,9 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
  const enemy=voidlands?voidCreature(key):ember?emberCreature(key):dune?duneCreature(key):crystal?crystalCreature(key):elder?creature(key):enemyKinds.has(key),stage=engineStage(key),portal=key==='portal'||key==='wind-portal'||key==='sky-portal'||key==='observatory-portal'||key==='cloud-portal';
  const plate=key==='treadle'||stage===0,lever=key==='transmission'||stage===1;
  const elderPortal=elder&&elderExit(key,step,battle.final);
- const duration=reduced?900:elderPortal?7200:(elder||crystal||dune||ember||voidlands)?4000:portal?7600:(key==='sky-chain'||key==='dock-chain'||key.startsWith('dock-')||key==='observatory-drive'||key.startsWith('cloud-'))?4600:stage===2?3800:plate||lever?2600:2900;
- const camera=stage>=0?7:Math.max(0,step);
+ const walkThrough=elderPortal||(crystal&&crystalExit(key,battle.final));
+ const duration=reduced?900:walkThrough?7200:(elder||crystal||dune||ember||voidlands)?4000:portal?7600:(key==='sky-chain'||key==='dock-chain'||key.startsWith('dock-')||key==='observatory-drive'||key.startsWith('cloud-'))?4600:stage===2?3800:plate||lever?2600:2900;
+ const camera=crystal?crystalCamera(id,step):stage>=0?7:Math.max(0,step);
  const resolution=legacyIPad?2:3;
  canvas.width=256*resolution;canvas.height=140*resolution;
  const c=canvas.getContext('2d');if(!c)return null;
@@ -79,40 +80,42 @@ export async function createPanoramaPlayback(canvas,id,step,loadout,mode,done,va
   c.setTransform(resolution,0,0,resolution,0,0);c.clearRect(0,0,256,140);
   c.drawImage(im,f.sx,f.sy,f.sw,f.sh,0,0,256,140);
   if(id===voidKeys[2])crossingFloor(c,f,im.naturalWidth);
-  const floor=f.floorY+(crystal?3:0), seconds=reduced?0:t/1000;
+  const floor=crystal?crystalFloor(id,step,f.floorY):f.floorY, seconds=reduced?0:t/1000;
   if(elder&&!reduced){c.save();c.fillStyle='#b0d472';for(let i=0;i<7;i++){const x=(i*41+seconds*5)%260,y=(i*23+seconds*4)%145;c.beginPath();c.ellipse(x,y,1.4,.55,Math.sin(seconds+i),0,7);c.fill()}c.restore()}
   const cast=success&&!plate&&!lever;
-  const spell=cast?Math.min(6.2,elderPortal?u*7200/490:portal?(reduced?u*9:t/490):u*6.2):0;
+  const spell=cast?Math.min(6.2,walkThrough?u*7200/490:portal?(reduced?u*9:t/490):u*6.2):0;
   // Contact precedes travel through the wire. Physical controls never fire a spell.
   const power=plate?segment(u,.60,.96):lever?segment(u,.55,.95):
     segment(spell,3,portal?4.65:5.65);
   // The lion stands on the sunken circle to the right of the Nexus steps.
   const voidFloor=key==='riftkeeper'?floor+12*im.naturalHeight/213*140/f.sh:floor;
   const boarding=elderPortal&&key==='ascent';
-  const crossing=elderPortal?Math.min(1,Math.max(0,(u-.47)/(boarding ? .32 : .48))):0;
+  const crossing=walkThrough?Math.min(1,Math.max(0,(u-.47)/(boarding ? .32 : .48))):0;
   const liftRise=boarding?3*segment(crossing,.74,.89)+22*segment(u,.8,.96):0;
-  let elderAim;
-  if(elder&&key!=='intro'){
-    elderAim=elderScene(c,key,floor,spell,power,seconds,battle,elderPortal,crossing,liftRise);
+  let sceneAim;
+  if(crystal&&key!=='intro'){
+    sceneAim=crystalScene(c,key,floor,spell,power,seconds,battle,crossing);
+  }else if(elder&&key!=='intro'){
+    sceneAim=elderScene(c,key,floor,spell,power,seconds,battle,elderPortal,crossing,liftRise);
   }else if(enemy){
     c.save();c.globalAlpha=(key==='colossus'||key==='sandwarden'||key==='riftkeeper'||key==='forgewarden')&&!battle.final?1:1-segment(spell,3.35,5.4);
-    if(voidlands){groundShadow(c,183,voidFloor);voidCombat(c,key,voidFloor,spell,seconds,battle)}else if(ember){groundShadow(c,183,floor);emberCombat(c,key,floor,spell,seconds,battle)}else if(dune){groundShadow(c,183,floor);duneCombat(c,key,floor,spell,seconds,battle)}else if(crystal){groundShadow(c,183,floor);crystalCombat(c,key,floor,spell,seconds,battle)}else{groundShadow(c,183,floor+(storm&&key==='sentinel'?4:0));if(storm)stormEnemy(c,key,spell>=4?'defeat':spell>=2.8?'hit':'idle',183,floor,seconds);else enemies.towerEnemy(c,key,spell>=3?'hit':'idle',183,floor,seconds);}c.restore();
-  }else if(key!=='intro'){if(voidlands)voidMachine(c,key,floor,power);else if(ember)emberMachine(c,key,floor,power);else if(dune)duneMachine(c,key,floor,power);else if(crystal)crystalMachine(c,key,floor,power,id==='shimmerstone-mines');else if(storm)stormMechanism(c,key,floor,power,seconds);else drawMechanism(c,key,floor,power,seconds,id);}
+    if(voidlands){groundShadow(c,183,voidFloor);voidCombat(c,key,voidFloor,spell,seconds,battle)}else if(ember){groundShadow(c,183,floor);emberCombat(c,key,floor,spell,seconds,battle)}else if(dune){groundShadow(c,183,floor);duneCombat(c,key,floor,spell,seconds,battle)}else{groundShadow(c,183,floor+(storm&&key==='sentinel'?4:0));if(storm)stormEnemy(c,key,spell>=4?'defeat':spell>=2.8?'hit':'idle',183,floor,seconds);else enemies.towerEnemy(c,key,spell>=3?'hit':'idle',183,floor,seconds);}c.restore();
+  }else if(key!=='intro'){if(voidlands)voidMachine(c,key,floor,power);else if(ember)emberMachine(c,key,floor,power);else if(dune)duneMachine(c,key,floor,power);else if(storm)stormMechanism(c,key,floor,power,seconds);else drawMechanism(c,key,floor,power,seconds,id);}
   const controlX=stage===0?125:stage===1?150:151;
-  const walk=elderPortal?crossing:portal?Math.max(0,Math.min(1,(u-.43)/.53)):plate?segment(u,.06,.60):lever?segment(u,.06,.55):0;
-  const endX=elderPortal?(boarding?203:205):portal?(storm?205:183):plate?controlX:controlX-9;
+  const walk=walkThrough?crossing:portal?Math.max(0,Math.min(1,(u-.43)/.53)):plate?segment(u,.06,.60):lever?segment(u,.06,.55):0;
+  const endX=walkThrough?(boarding?203:205):portal?(storm?205:183):plate?controlX:controlX-9;
   const shift=stage<0?16:0;
   const startX=stage===1?125:stage===2?141:34+shift;
   const offset=startX-34-shift+(endX-startX)*walk;
-  const jump=elderPortal?liftRise:plate?Math.sin(Math.PI*segment(u,.40,.60))*12+segment(u,.40,.60)*(18-power*4):stage===1?14*(1-walk):0;
-  const targetX=(voidlands||ember||dune||crystal)?(enemy?183:153):elder?(elderAim?.[0]??153):storm?(enemy?183:(key==='observatory-portal'||key==='cloud-orbs')?145:(key==='dock-navigation'||key==='dock-launch')?124:key.startsWith('cloud-')?132:(key.startsWith('sky-')||key.startsWith('dock-')||key==='observatory-drive')?132:151):enemy||portal?183:stage===2?207:152;
-  const targetY=voidlands?voidFloor-voidAim(key):ember?floor-emberAim(key):dune?floor-duneAim(key):crystal?floor-crystalAim(key)+(enemy?0:5):elder?(elderAim?.[1]??floor-14):storm?(enemy?floor-stormAim(key):floor-23):enemy?floor-enemies.towerEnemyAim(key,183,floor,seconds).y:portal?48:stage===2?23:19;
-  const alpha=elderPortal?1-segment(u,boarding ? .9 : .87,.98):portal?1-segment(u,.91,.99):1;
+  const jump=walkThrough?liftRise:plate?Math.sin(Math.PI*segment(u,.40,.60))*12+segment(u,.40,.60)*(18-power*4):stage===1?14*(1-walk):0;
+  const targetX=(voidlands||ember||dune)?(enemy?183:153):(elder||crystal)?(sceneAim?.[0]??153):storm?(enemy?183:(key==='observatory-portal'||key==='cloud-orbs')?145:(key==='dock-navigation'||key==='dock-launch')?124:key.startsWith('cloud-')?132:(key.startsWith('sky-')||key.startsWith('dock-')||key==='observatory-drive')?132:151):enemy||portal?183:stage===2?207:152;
+  const targetY=voidlands?voidFloor-voidAim(key):ember?floor-emberAim(key):dune?floor-duneAim(key):(elder||crystal)?(sceneAim?.[1]??floor-14):storm?(enemy?floor-stormAim(key):floor-23):enemy?floor-enemies.towerEnemyAim(key,183,floor,seconds).y:portal?48:stage===2?23:19;
+  const alpha=walkThrough?1-segment(u,boarding ? .9 : .87,.98):portal?1-segment(u,.91,.99):1;
   party.setTransform(resolution,0,0,resolution,0,0);party.clearRect(0,0,256,140);
   party.save();party.translate(shift,floor-114);party.scale(.4,.4);
   effects.party(party,loadout,spell,{x:(targetX-shift)/.4,y:(storm||elder||crystal||dune||ember||voidlands)?(targetY-floor+114)/.4:(114-targetY)/.4,environment:!enemy},seconds,{
     offset:offset/.4,rise:jump/.4,walking:walk>0&&walk<1,walkTime:walk>0?offset/25:seconds,
-    dragonOpacity:elderPortal?1-segment(u,.38,.47):portal?1-segment(u,.39,.48):1
+    dragonOpacity:walkThrough?1-segment(u,.38,.47):portal?1-segment(u,.39,.48):1
   });
   party.restore();c.save();c.globalAlpha=alpha;c.drawImage(layer,0,0,256,140);c.restore();
   if(!reduced&&!storm&&!elder&&!crystal&&!dune&&!ember&&!voidlands){const outdoor=id==='snowfall-village';c.save();for(let i=0;i<(outdoor?24:9);i++){const speed=outdoor?3+i%4:0.8+i%3*.35;const y=((i*47.31+t/1000*speed)%150+150)%150-5;const x=((i*83.17+Math.sin(t/3800+i)*4+(outdoor?t/1000*1.2:0))%256+256)%256;c.globalAlpha=outdoor?.23+(i%3)*.09:.12+(i%3)*.045;c.fillStyle=outdoor?'#f5fbff':'#c6e9ff';c.beginPath();c.arc(x,y,outdoor?.35+(i%3)*.22:.3+(i%2)*.2,0,Math.PI*2);c.fill()}c.restore();}
