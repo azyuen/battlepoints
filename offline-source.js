@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "8200ca87f038fe20fbbeba882929364bb1e5b762",
+ "build": "cce48769aaf6f75924d6a7a9f0f0b449c834f891",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -508,8 +508,8 @@ self.sourceRelease={
    "ef7c400ca21ec77bbd3c2c39288e22fd00e43374371973c05944a81bef2f6213"
   ],
   "phaser-demo/walking.html": [
-   150029,
-   "d3dbd3e15e705d14d68819a3629d9929b1701e0b4d57e17fd49648a785ce0bab"
+   153128,
+   "60c8ef186a96f7201934e1b81c9bb3b716e02bb3c549a9438cff46d1d45b085c"
   ],
   "stormreach-demo/index.html": [
    14584,
@@ -709,7 +709,7 @@ self.sourceRelease={
   ],
   "dragonbound/index.html": [
    6294,
-   "b8f9c49f612b29fc0079196e045fe3d746a6d9182facd576fecac1d9dfbccb23"
+   "2b14597e2a789e733fff255a5bef2f3ba671fc260832aca81a3490a981c51a43"
   ],
   "dragonbound/instruments.mjs": [
    9240,
