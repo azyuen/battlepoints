@@ -19,7 +19,7 @@ const machinery={
  ingot:[1315,378,75,37],splash:[1362,536,113,71]
 };
 const doors=[45,474,899,1323,1747];
-export const emberSizes={crawler:43,drone:49,striker:66,hammer:90,forgewarden:159};
+export const emberSizes={crawler:96,drone:88,striker:110,hammer:135,forgewarden:230};
 const sheets={},clean=new Map();
 function image(key){
  if(!sheets[key]){const im=new Image();im.src=new URL('./assets/emberfall-'+key+'.webp',import.meta.url);sheets[key]=im}

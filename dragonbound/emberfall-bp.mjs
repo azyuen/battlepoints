@@ -25,6 +25,17 @@ const rooms=[
  hint:'Descend through the cooling galleries. Clear the sentries to face the Forgewarden on the forge dais below.'}
 ];
 export const emberCounts=rooms.map(r=>r.enemies.length);
+export const emberBalance={
+ crawler:{speed:64,step:12,ms:85,contact:6,reach:46,body:52,cast:.34,interval:1.65,attack:8,armor:1},
+ drone:{speed:70,contact:4,reach:42,body:52,cast:.38,interval:1.65,attack:5,armor:1},
+ striker:{speed:42,step:13,ms:125,contact:8,reach:49,body:74,cast:.65,interval:2.45,attack:11,armor:.92},
+ hammer:{speed:17,step:12,ms:165,contact:13,reach:64,body:105,cast:1.1,interval:3.6,attack:17,armor:.76},
+ forgewarden:{speed:12,contact:16,reach:84,body:150,armor:1}
+};
+export function emberContact(e,x,h){
+ const p=emberBalance[e.species],base=e.platform.h+(e.hover||0);
+ return !!(p&&e.hp>0&&!e.dormant&&!(e.arrival>0)&&Math.abs(x-e.x)<=p.reach&&h<base+p.body&&h+62>base);
+}
 export const emberHalls=()=>emberImages(rooms.map(r=>r.file));
 export const emberNames={crawler:'Brass Crawler',drone:'Cinder Drone',striker:'Rivet Striker',hammer:'Hammer Golem',forgewarden:'Forgewarden'};
 const kinds={crawler:'wraith',drone:'cog',striker:'sentinel',hammer:'sentinel',forgewarden:'bell'};
@@ -45,26 +56,30 @@ export class EmberStage extends PlatformRoute{
   })
  }
  ai(e,dt,t,x,h,hurt,log){
-  if(e.hp<=0||e.dormant)return;
-  e.hit=Math.max(0,e.hit-dt);e.poseTime=Math.max(0,e.poseTime-dt);
-  if(e.freeze>0){e.freeze-=dt;return}
+  if(e.hp<=0||e.dormant||e.arrival>0)return;
+  e.hit=Math.max(0,(e.hit||0)-dt);e.poseTime=Math.max(0,(e.poseTime||0)-dt);e.effectTime=Math.max(0,(e.effectTime||0)-dt);
+  const p=emberBalance[e.species],contact=()=>{if(emberContact(e,x,h))hurt(e.dash>0?p.attack:p.contact,e.species,p.contact>=8?1.25:.9)};
+  if(e.freeze>0){e.freeze=Math.max(0,e.freeze-dt);e.guard=false;contact();return}
   const boss=e.kind==='bell',air=e.species==='drone',floor=e.platform.h,dir=Math.sign(x-e.x)||1;
   if(boss)this.guardianAwake=true;
   if(air)e.hover=27+11*Math.sin(t*2+e.anchor);
   const gap=Math.abs(x-e.x),near=Math.abs(h-floor-(e.hover||0))<95;
+  const heavy=e.species==='hammer',medium=e.species==='striker';
+  e.guard=(heavy||medium)&&!e.cast&&!e.hit&&!e.poseTime&&((t+e.anchor*.013)%(heavy?5:7))<(heavy?1.25:.55);
   if(e.dash>0){
-   e.dash-=dt;e.x=clamp(e.x+e.dir*dt*165,e.platform.a+10,e.platform.b-10);
-   if(gap<40&&near)hurt(7);
-  }else if(!boss&&!e.cast&&gap>42&&near){
-   e.x=clamp(e.x+dir*dt*(air?21:e.species==='hammer'?14:33),e.platform.a+10,e.platform.b-10);
+   e.dash=Math.max(0,e.dash-dt);e.x=clamp(e.x+e.dir*dt*205,e.platform.a+10,e.platform.b-10);
+  }else if(!e.cast&&!e.hit&&!e.poseTime&&!e.guard&&gap>(boss?125:heavy?48:36)&&near){
+   const range=boss?45:heavy?65:Infinity;
+   e.x=clamp(clamp(e.x+dir*Math.min(p.speed*dt,gap-(boss?125:heavy?48:36)),e.anchor-range,e.anchor+range),e.platform.a+10,e.platform.b-10);
   }
+  if(e.dash>0){contact();return}
   if(e.cast>0){
-   e.cast=Math.max(0,e.cast-dt);if(e.cast)return;
+   e.cast=Math.max(0,e.cast-dt);if(e.cast){contact();return}
    e.poseTime=.4;
    if(e.move==='rivet'||e.move==='slag'){
     const sx=e.x+e.dir*(boss?46:18),sy=floor+(boss?89:35)+(e.hover||0),gravity=boss?270:0;
-    const flight=boss?1.15:Math.max(.55,Math.hypot(x-sx,h+33-sy)/195);
-    this.hazards.push({type:e.move,x:sx,h:sy,v:(x-sx)/flight,vh:(h+33-sy)/flight+.5*gravity*flight,g:gravity,age:0});
+    const flight=boss?1.15:Math.max(.4,Math.hypot(x-sx,h+33-sy)/235);
+    this.hazards.push({type:e.move,x:sx,h:sy,v:(x-sx)/flight,vh:(h+33-sy)/flight+.5*gravity*flight,g:gravity,age:0,damage:boss?15:p.attack});
    }else if(e.move==='eruption'){
     for(const offset of e.hp<.45*e.maxHp?[-82,0,82]:[0]){
      const target=clamp(x+offset,65,this.width-65);
@@ -74,13 +89,14 @@ export class EmberStage extends PlatformRoute{
    }else if(e.move==='slam'){
     for(const sign of [-1,1])this.hazards.push({type:'wave',x:e.x,h:floor+12,v:sign*190,vh:0,g:0,age:0});
    }else if(e.species==='crawler')e.dash=.45;
-   else if(gap<(e.species==='hammer'?85:67)&&near)hurt(e.species==='hammer'?13:9);
-   return;
+   else if(Math.abs(x-e.x)<(heavy?85:67)&&h<floor+p.body+16&&h+62>floor)hurt(p.attack,e.species,1.3);
+   contact();return;
   }
-  if(gap>(boss?550:air?260:e.species==='crawler'?125:76)||(!boss&&!near))return;
+  contact();
+  if(e.guard||e.hit||e.poseTime||gap>(boss?550:air?260:e.species==='crawler'?125:76)||(!boss&&!near))return;
   e.fire-=dt;if(e.fire>0)return;e.dir=dir;
   e.move=boss?['slam','slag','eruption'][e.pattern++%3]:air?'rivet':'strike';
-  e.cast=boss?.82:e.species==='hammer'?.7:.44;e.fire=boss?(e.hp<.45*e.maxHp?1.05:1.85):2.15;
+  e.cast=boss?.82:p.cast;e.fire=boss?(e.hp<.45*e.maxHp?1.05:1.85):p.interval;
   if(boss)log({slam:'The Forgewarden draws back its fist. Jump the slag wave!',slag:'A ladle glows white. Move after the throw!',eruption:'The floor is glowing. Leave the marked vents!'}[e.move],'hurt');
  }
  tickHazards(dt,x,h,hurt,impact){
@@ -91,7 +107,7 @@ export class EmberStage extends PlatformRoute{
     return p.age<1.35;
    }
    const old=p.h;p.x+=p.v*dt;p.h+=p.vh*dt;p.vh-=p.g*dt;
-   if(Math.abs(p.x-x)<23&&p.h>=h-3&&p.h<h+80){hurt(p.type==='rivet'?7:p.type==='slag'?15:12);return false}
+   if(Math.abs(p.x-x)<23&&p.h>=h-3&&p.h<h+80){hurt(p.damage??(p.type==='rivet'?7:p.type==='slag'?15:12));return false}
    if(p.type==='slag'&&p.vh<0&&this.platforms.some(q=>p.x>=q.a&&p.x<=q.b&&old>=q.h&&p.h<=q.h)){impact(p);return false}
    return p.age<4&&p.h>=0&&p.x>=0&&p.x<=this.width;
   })
