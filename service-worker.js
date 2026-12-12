@@ -1,7 +1,10 @@
 // Pages embeds the manifest in the worker so releases switch atomically.
-const {art,shell}=/* generated */{art:{},shell:{}};
+// Direct branch hosting has no build step. Use the matching source manifest.
+const release=/* generated */null;
+if(!release) importScripts('./offline-source.js');
+const {art,shell}=release||self.sourceRelease;
 const scope=self.registration.scope;
-const build='__BUILD_VERSION__';
+const build=release?'__BUILD_VERSION__':self.sourceRelease.build;
 const prefix='dragonbound-code-'+scope;
 const code=prefix+build, artwork='dragonbound-art-'+scope;
 const legacy='dragonbound-v2-'+scope+'-';

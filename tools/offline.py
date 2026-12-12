@@ -1,5 +1,6 @@
 """Run after release stamping, in the Pages staging tree."""
 from pathlib import Path
+import re
 import hashlib
 import json
 from urllib.parse import quote
@@ -19,8 +20,20 @@ def manifest(paths):
 
 index = game / 'index.html'
 size = sum(p.stat().st_size for p in art)
-index.write_text(index.read_text().replace('__ART_BYTES__', str(size)))
 worker = Path('service-worker.js')
-data = json.dumps(dict(art=manifest(art), shell=manifest(shell)), separators=(',', ':'))
-worker.write_text(worker.read_text().replace('/* generated */{art:{},shell:{}}', data))
+assets = manifest(art)
+if '__BUILD_VERSION__' in worker.read_text():
+    # Keep an installable fallback for hosts that publish main verbatim.
+    source = re.sub(r"current='[a-f0-9]{40}'; // source build",
+                    "current='" + '0'*40 + "'; // source build", index.read_text())
+    source = re.sub(r"\|\|[0-9]+; // source size", f"||{size}; // source size", source)
+    files = manifest([p for p in shell if p != index] + [worker])
+    fingerprint = hashlib.sha256((source + json.dumps([assets, files])).encode()).hexdigest()[:40]
+    index.write_text(source.replace('0'*40, fingerprint))
+    data = dict(build=fingerprint, art=assets, shell=manifest(shell))
+    Path('offline-source.js').write_text('self.sourceRelease=' + json.dumps(data, indent=1) + ';\n')
+else:
+    index.write_text(index.read_text().replace('__ART_BYTES__', str(size)))
+    data = json.dumps(dict(art=assets, shell=manifest(shell)), separators=(',', ':'))
+    worker.write_text(worker.read_text().replace('/* generated */null', data))
 print(len(art), 'art files,', size, 'bytes plus', sum(p.stat().st_size for p in shell), 'bytes of game code')

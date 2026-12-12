@@ -14,15 +14,9 @@
  if(media.addEventListener)media.addEventListener('change',apply);else media.addListener(apply);
  apply();
  let current=document.querySelector('meta[name="build-version"]').content;
- // Branch-based Pages serves source directly. Give its entire module graph
- // the same release key as the generated Pages artifact.
+ // Direct branch hosting uses the checked-in release fingerprint.
+ if(current.startsWith('__')) current='ec4653f7c5c108f740c71814028af838ad838547'; // source build
  async function boot(){
- if(current.startsWith('__')){
- try{
- const release=await fetch('./version.json',{cache:'no-store'}).then(r=>r.json());
- if(/^[a-f0-9]{40}$/.test(release.version))current=release.version;
- }catch{}
- }
  const suffix=current.startsWith('__')?'':'?v='+current;
  const build=document.createElement('small');build.textContent=' · Build '+current.slice(0,7);document.querySelector('footer span')?.append(build);
  const modules=['emberfall.mjs','emberfall-scenes.mjs','emberfall-art.mjs','dunewatch.mjs','dunewatch-scenes.mjs','dunewatch-art.mjs','fracture.mjs','lore.mjs','elderwood.mjs','windhaven.mjs','stormreach-art.mjs','frostveil-v3.mjs','frost-encounters.mjs','frost-mechanisms.mjs','encounter-art.mjs','chronosia-art.mjs','dragon-cuts.mjs','camp.mjs','rpg.mjs','catalogue.mjs','effects.mjs','combat.mjs','combat-view.mjs','combat-art.mjs','instruments.mjs','spells.mjs','mastery.mjs','encounters.mjs','frost-art.mjs','fractions.mjs','adaptive.mjs', 'app.mjs', 'art.mjs', 'bosses.mjs', 'choreography.mjs', 'cinema.mjs', 'clock.mjs', 'companion.mjs', 'content.mjs', 'dungeons.mjs', 'guardian-art.mjs', 'loot.mjs', 'math.mjs', 'observatory.mjs', 'pixel.mjs', 'practice.mjs', 'reasoning.mjs', 'scenery.mjs', 'solution-art.mjs', 'state.mjs'];
@@ -34,9 +28,9 @@
  const entry=document.createElement('script');entry.type='module';entry.src='./app.mjs'+suffix;document.body.append(entry);
  };
  try{
-   if(!Number('__ART_BYTES__')) return launchLocal();
+   const bytes=Number('__ART_BYTES__')||101937767; // source size
    const {setup}=await import('./storage.mjs'+suffix);
-   setup(Number('__ART_BYTES__')||0,launch);
+   setup(bytes,launch);
  }catch{launchLocal()}
  function launchLocal(){
    document.body.classList.remove('choosing');
