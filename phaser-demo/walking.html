@@ -180,7 +180,7 @@ body.embedded:not(.in-combat) #controls button:active::before{background-positio
 <script src="../dragonbound/vendor/phaser.min.js"></script><script type="module">
 import {combatStats,strike,incoming,enemyProfile,enemyHealth} from '../dragonbound/encounter-stats.mjs?v=rpgscale17';
 import {walkingAction,config,growthNames,elements,costumeNames,staffNames,bookNames,motion,texturesReady,lootPortrait,eggPortrait} from '../dragonbound/effects.mjs?v=combat14';
-import {towerEnemy} from '../dragonbound/tower-enemies.mjs';
+import {towerEnemy} from '../dragonbound/tower-enemies.mjs?v=frostBP2';
 import {tideEnemy,tideLeviathan} from '../dragonbound/tide-art.mjs';
 import {foundryEnemy,brassColossus} from '../dragonbound/foundry-art.mjs';
 const W=640,H=360,stage=document.querySelector('#stage'),status=document.querySelector('#status');
@@ -470,6 +470,9 @@ function background(c){if(atlasMode){if(im.naturalWidth)c.drawImage(im,-camera,-
 function levelEnd(){if(atlasMode)return realmStage.width-65;if(platformMode()&&!stormMode())return PW-65;if(stormMode()&&room>=1)return room===2?835:1471;if(encounter.prefix==='storm')return Math.max(575,im.naturalWidth*skywalkScale()-65||575);return im.naturalWidth?Math.max(575,im.naturalWidth*Math.max(W/im.naturalWidth,285/(527*im.naturalHeight/683))-65):575}
 const enemyScale={cog:3.2,wraith:3.0,sentinel:3.1,bell:2.7};
 const enemyY={cog:212,wraith:202,sentinel:202,bell:152};
+// Scale the art around the support point. Keep combat reach and timing unchanged.
+const frostBarHeight = { cog: 112, wraith: 141, sentinel: 135 };
+const enemyArtFactor = kind => encounter.prefix === "tower" && kind !== "bell" ? 0.84 : 1;
 function drawEncounterEnemy(c, e, t) {
   if (atlasMode) {
     drawRealmEnemy(c, e, realmEnemySizes[e.species] / enemyScale[e.kind]);
@@ -518,7 +521,11 @@ function drawEncounterEnemy(c, e, t) {
     );
     return true;
   }
-  if (encounter.prefix === "tower") return towerEnemy(c, e.kind, pose, 0, 0, t);
+  if (encounter.prefix === "tower") {
+    const factor = enemyArtFactor(e.kind);
+    c.scale(factor, factor);
+    return towerEnemy(c, e.kind, pose, 0, 0, t, e.kind === "bell");
+  }
   if (encounter.prefix === "tide") {
     if (e.kind === "bell") {
       tideLeviathan(c, { t, u: 0, pose });
@@ -1762,8 +1769,8 @@ function render(c, now) {
         c,
         x,
         floorY() - enemyHeight(e) + 2,
-        { cog: 65, wraith: 65, sentinel: 80, bell: 120 }[e.kind],
-        e.kind === "bell" ? 24 : 17,
+        { cog: 65, wraith: 65, sentinel: 80, bell: 120 }[e.kind] * enemyArtFactor(e.kind),
+        e.kind === "bell" ? 24 : 17 * enemyArtFactor(e.kind),
         e.kind === "wraith" ? 0.32 : 0.48,
       );
     c.translate(x, floorY() - enemyHeight(e));
@@ -1844,6 +1851,10 @@ function render(c, now) {
       }
       c.restore();
     }
+    const barHeight = encounter.prefix === "tower" && frostBarHeight[e.kind];
+    const barY = barHeight
+      ? floorY() - enemyHeight(e) - barHeight
+      : enemyY[e.kind] + groundOffset() - enemyHeight(e) - 45;
     if (e.hp > 0 && e.effectTime > 0 && e.effect) {
       c.save();
       c.font = "bold 13px system-ui";
@@ -1851,17 +1862,17 @@ function render(c, now) {
       c.fillStyle = "#fff";
       c.strokeStyle = "#182334";
       c.lineWidth = 3;
-      c.strokeText(e.effect, x, enemyY[e.kind] + groundOffset() - enemyHeight(e) - 53);
-      c.fillText(e.effect, x, enemyY[e.kind] + groundOffset() - enemyHeight(e) - 53);
+      c.strokeText(e.effect, x, barY - 8);
+      c.fillText(e.effect, x, barY - 8);
       c.restore();
     }
     if (e.hp > 0 && !e.arrival && !e.dormant) {
       c.fillStyle = "#342c38";
-      c.fillRect(x - 18, enemyY[e.kind] + groundOffset() - enemyHeight(e) - 45, 36, 4);
+      c.fillRect(x - 18, barY, 36, 4);
       c.fillStyle = "#d67b83";
       c.fillRect(
         x - 18,
-        enemyY[e.kind] + groundOffset() - enemyHeight(e) - 45,
+        barY,
         (36 * Math.max(0, e.hp)) / (e.maxHp || enemyHealth(e.kind)),
         4,
       );

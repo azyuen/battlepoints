@@ -6,7 +6,7 @@ Use the same mode, costume, dragon, camera and pose for comparisons. **One wizar
 
 ## Approved Frostveil BP pilot
 
-The measurements below describe the original reference revision. For new Frostveil BP comparisons, use **95 world units per idle wizard height** with the default costume. The sampled body is 58 × 95, and growth 3 Terra is 108 × 98 during a summon. The older 70 × 105 BP reference still applies to Stormreach. Recalculate enemy ratios using the wizard in the same capture. Enemy artwork and collision geometry stay fixed during this pilot.
+The measurements below describe the original reference revision. For new Frostveil BP comparisons, use **95 world units per idle wizard height** with the default costume. The sampled body is 58 × 95, and growth 3 Terra is 108 × 98 during a summon. The older 70 × 105 BP reference still applies to Stormreach. Recalculate enemy ratios using the wizard in the same capture. Frostveil BP now draws basic enemies and their shadows at 84% of the original size, anchored at their support. Measured idle heights are 99 for the cog (1.04 W), 112 for the wraith (1.18 W) and 121 for the sentinel (1.27 W). The Bellkeeper retains its 186 × 223 idle silhouette (2.35 W tall) with image smoothing enabled. Collision geometry remains unchanged.
 
 Use the lesson body's x and y factors (1.08 and 1.22) and the dragon's native drawing scale (1). One logical lesson unit corresponds to 2.5 BP world units for character art. Treat this as a fixed conversion, independent of background dimensions, canvas resolution and camera zoom. The two modes keep separate staging and shadows. Measure the wizard from the same boot anchor and carry the drawing transform through to the staff tip and dragon mouth. Preserve world-space targets.
 

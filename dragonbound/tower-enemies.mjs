@@ -21,12 +21,13 @@ export function towerEnemyAim(kind,x,y,t=0){
  const bodyHeight={cog:21,wraith:25,sentinel:27,bell:47}[kind]??24;
  return {x,y:y-hover-bodyHeight};
 }
-export function towerEnemy(c,kind,pose,x,y,t=0){
+export function towerEnemy(c,kind,pose,x,y,t=0,smooth=false){
  if(!atlas||!atlas.complete||atlas.naturalWidth!==1199||atlas.naturalHeight!==1312)return false;
  const index=pose==='attack'?1:pose==='hit'?2:0;
  const [l,top,r,b,ax,ay]=frames[kind][index],s=scales[kind];
  const hover=kind==='wraith'?5+Math.sin(t*2.8)*1.7:kind==='cog'?Math.sin(t*3)*1.1:0;
- c.save();c.imageSmoothingEnabled=false;
+ c.save();c.imageSmoothingEnabled=smooth;
+ if(smooth)c.imageSmoothingQuality='high';
  c.drawImage(atlas,l,top,r-l,b-top,Math.round(x+(l-ax)*s),Math.round(y-hover+(top-ay)*s),(r-l)*s,(b-top)*s);
  c.restore();return true;
 }
