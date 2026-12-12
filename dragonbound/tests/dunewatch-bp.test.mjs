@@ -39,3 +39,50 @@ test('Sandwarden signals its three attack patterns and stops casting in dormancy
  assert.ok(stage.hazards.some(p=>p.type==='mark'));boss.hp=0;stage.hazards=[];
  for(let i=0;i<90;i++)tick();assert.deepEqual(stage.hazards,[]);
 });
+
+test('All eight carriers keep the rider on deck throughout a complete round trip',()=>{
+ for(let room=0;room<4;room++){
+  for(let index=0;index<2;index++){
+   const stage=new DuneStage(room),lift=stage.carriers[index];
+   if(stage.control)stage.control.on=true;
+   const period=2*Math.PI/(room===2 ? .28 : .75);
+   let x=lift.x,h=lift.h;
+   for(let i=1;i<=1440;i++){
+    const move=stage.advance(period/1440,0,x,h,true,false);
+    x+=move.carryX;h+=move.carryH;
+    assert.ok(Math.abs(x-(lift.body.a+lift.body.b)/2)<.001);
+    assert.ok(Math.abs(h-lift.body.h)<.001);
+    if(i===720){
+     assert.ok(Math.abs(x-lift.x-lift.dx)<.001);
+     assert.ok(Math.abs(h-lift.h-lift.dh)<.001);
+    }
+   }
+   assert.ok(Math.abs(x-lift.x)<.001&&Math.abs(h-lift.h)<.001);
+  }
+ }
+});
+
+test('Oasis ferry docks beside the stonework and Temple lift clears the open portal',()=>{
+ const oasis=new DuneStage(0),temple=new DuneStage(1);
+ for(const stage of [oasis,temple]){
+  stage.control.on=true;
+  stage.advance(Math.PI/.75,0,0,0,false,true);
+ }
+ const ferry=oasis.carriers[0].body,shore=oasis.platforms[3];
+ assert.equal(ferry.h,shore.h);
+ assert.ok(Math.abs(ferry.b-shore.a)<1);
+ const lift=temple.carriers[1].body;
+ assert.equal(lift.h,temple.platforms[11].h);
+ assert.ok(lift.b<temple.exitX-42);
+ assert.equal(temple.atExit(temple.exitX,lift.h),true);
+});
+
+test('Observatory ferry spans the gallery gap without cutting through the lift',()=>{
+ const stage=new DuneStage(2),[lift,ferry]=stage.carriers;
+ stage.control.on=true;
+ for(let i=0;i<1500;i++){
+  stage.advance(1/60,0,0,0,false,false);
+  assert.ok(ferry.body.a>=stage.platforms[6].b&&ferry.body.b<=stage.platforms[7].a);
+  if(Math.abs(lift.body.h-ferry.body.h)<25)assert.ok(ferry.body.b<=lift.body.a);
+ }
+});

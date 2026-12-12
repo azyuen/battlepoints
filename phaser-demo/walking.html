@@ -186,8 +186,7 @@ import {foundryEnemy,brassColossus} from '../dragonbound/foundry-art.mjs';
 const W=640,H=360,stage=document.querySelector('#stage'),status=document.querySelector('#status');
 import {ElderStage,counts as elderCounts,enemySize,drawForestEnemy,forestImages,forestAim} from '../dragonbound/elderwood-bp.mjs?v=elderBP2';
 import {CrystalStage,crystalCounts,crystalImages,crystalNames,crystalSize,crystalAim,drawCrystalGuard} from '../dragonbound/crystaldeep-bp.mjs?v=2';
-import {DuneStage,duneCounts,duneHalls,duneNames} from '../dragonbound/dunewatch-bp.mjs';
-import {duneSizes,duneEnemy} from '../dragonbound/dunewatch-art.mjs';
+import {DuneStage,duneCounts,duneHalls,duneNames,duneBodies,duneAim,drawDuneGuard} from '../dragonbound/dunewatch-bp.mjs?v=2';
 import {EmberStage,emberCounts,emberHalls,emberNames} from '../dragonbound/emberfall-bp.mjs';
 import {emberSizes,emberEnemy} from '../dragonbound/emberfall-art.mjs';
 import {VoidStage,voidCounts,voidNames} from '../dragonbound/voidlands-bp.mjs';
@@ -198,12 +197,12 @@ const duneMode=new URLSearchParams(location.search).has('dunewatch');
 const crystalMode=new URLSearchParams(location.search).has('crystaldeep');
 const atlasMode=voidMode||emberMode||duneMode||crystalMode||new URLSearchParams(location.search).has('elderwood');
 const StageClass=voidMode?VoidStage:emberMode?EmberStage:duneMode?DuneStage:crystalMode?CrystalStage:ElderStage;
-const realmEnemySizes=voidMode?voidSizes:emberMode?emberSizes:duneMode?duneSizes:crystalMode?crystalSize:enemySize;
-const drawRealmEnemy=voidMode?voidEnemy:emberMode?emberEnemy:duneMode?duneEnemy:crystalMode?drawCrystalGuard:drawForestEnemy;
+const realmEnemySizes=voidMode?voidSizes:emberMode?emberSizes:duneMode?duneBodies:crystalMode?crystalSize:enemySize;
+const drawRealmEnemy=voidMode?voidEnemy:emberMode?emberEnemy:duneMode?drawDuneGuard:crystalMode?drawCrystalGuard:drawForestEnemy;
 const realmEnemyNames=voidMode?voidNames:emberMode?emberNames:duneMode?duneNames:crystalMode?crystalNames:{stump:'Stump Golem',boar:'Thorn Boar',owl:'Forest Owl',moth:'Fairy Moth',elder:'Elder Golem',thornak:'Thornak'};
 const realmHalls=voidMode?voidHalls():emberMode?emberHalls():duneMode?duneHalls():crystalMode?crystalImages():atlasMode?forestImages():[];
 const elderMode=atlasMode&&StageClass===ElderStage;
-const calibratedAtlas=elderMode||StageClass===CrystalStage;
+const calibratedAtlas=elderMode||StageClass===CrystalStage||StageClass===DuneStage;
 let realmStage=atlasMode?new StageClass(0):null;
 function realmHurt(raw){
  if(hitCooldown||death||won)return;
@@ -338,6 +337,11 @@ const enemyHeight=e=>atlasMode?(e.platform?.h||0)+(e.hover||0):(e.platform?.h||0
 const nearHeight=(e,limit=85)=>!platformMode()||Math.abs(enemyHeight(e)-state.jump)<=limit;
 let fallOrigin=null,fallPeak=null,fanSafeHeight=null,fallDust=[];
 function fallDamage(height){const distance=(fanSafeHeight!==null?(fallPeak??height):(fallOrigin??height))-height,safe=fanSafeHeight!==null&&height>=fanSafeHeight-25;fallOrigin=null;fallPeak=null;fanSafeHeight=null;if(safe||distance<250)return;const lost=Math.min(hp,distance>=500?10:distance>=350?6:3);if(!lost)return;hp-=lost;damageTaken+=lost;hitCooldown=Math.max(hitCooldown,1.2);damageLabels.push({x:world,h:height+65,t:.8,label:'−'+lost,color:'#ff9c9c'});fallDust.push({x:world,h:height,t:.45});battleLog('Hard landing — '+lost+' fall damage.','hurt');}
+// Apply the same room framing during normal movement and the boss approach.
+function atlasCameraY() {
+  const bottom = realmStage.height - H - (realmStage.cameraInset ?? 0);
+  return Math.max(0, Math.min(bottom, realmStage.floor - state.jump - 245));
+}
 function platformStep(dt) {
   if (atlasMode) {
     const move = realmStage.advance(dt, clock, world, state.jump, groundedPlatform, placed && stormClear());
@@ -426,7 +430,7 @@ function platformStep(dt) {
     }
   }
   cameraY = atlasMode
-    ? Math.max(0, Math.min(realmStage.height - H, realmStage.floor - state.jump - 245))
+    ? atlasCameraY()
     : stormMode()
       ? room >= 1
         ? Math.max(
@@ -470,7 +474,7 @@ function background(c){if(atlasMode){if(im.naturalWidth)c.drawImage(im,-camera,-
 }
 function levelEnd(){if(atlasMode)return realmStage.width-65;if(platformMode()&&!stormMode())return PW-65;if(stormMode()&&room>=1)return room===2?835:1471;if(encounter.prefix==='storm')return Math.max(575,im.naturalWidth*skywalkScale()-65||575);return im.naturalWidth?Math.max(575,im.naturalWidth*Math.max(W/im.naturalWidth,285/(527*im.naturalHeight/683))-65):575}
 const enemyScale={cog:3.2,wraith:3.0,sentinel:3.1,bell:2.7};
-const targetScreenY=e=>(crystalMode?floorY()-crystalAim(e):elderMode?floorY()-forestAim(e):enemyY[e.kind]+groundOffset())-enemyHeight(e);
+const targetScreenY=e=>(duneMode?floorY()-duneAim(e):crystalMode?floorY()-crystalAim(e):elderMode?floorY()-forestAim(e):enemyY[e.kind]+groundOffset())-enemyHeight(e);
 const enemyY={cog:212,wraith:202,sentinel:202,bell:152};
 // Scale the art around the support point. Keep combat reach and timing unchanged.
 const frostBarHeight = { cog: 112, wraith: 141, sentinel: 135 };
@@ -479,6 +483,7 @@ const stormWidths = { cog: 52, wraith: 51, sentinel: 56 };
 const stormBarHeight = { cog: 111, wraith: 126, sentinel: 135 };
 const usesFrostArt = e => encounter.prefix === "tower" || (stormMode() && e.frost);
 function enemyArtFactor(e) {
+  if (duneMode) return {scorpion:1.32,scarab:1.16,golem:1.55,obelisk:1.16,sandwarden:1.65}[e.species];
   if (crystalMode) return {warden:1.25,bat:1,prowler:1.68,prism:.88,colossus:1.45}[e.species];
   if (elderMode) return {stump:.84,boar:.98,owl:.75,moth:.67,elder:1,thornak:.92}[e.species];
   if (e.kind === "bell") return 1;
@@ -1052,7 +1057,7 @@ function render(c, now) {
       if (calibratedAtlas) {
         // Carry the wizard into the throne shot without snapping between floors.
         state.jump = bossStartHeight + (boss.platform.h - bossStartHeight) * u + 48 * Math.sin(Math.PI * u);
-        cameraY = Math.max(0, Math.min(realmStage.height - H, realmStage.floor - state.jump - 245));
+        cameraY = atlasCameraY();
         groundedPlatform = u === 0 || u === 1;
       }
       camera = Math.max(0, Math.min(levelEnd() - 575, world - (calibratedAtlas ? 220 : 150)));
@@ -2255,6 +2260,7 @@ function render(c, now) {
   if (hitCooldown > 0 && !reduced.checked && Math.floor(hitCooldown * 12) % 2) c.globalAlpha *= 0.28;
   walkingAction(c, loadout, clock, atlases[Math.floor(loadout.costume / 5)], state);
   c.restore();
+  if (StageClass === DuneStage) realmStage.drawHazards(c,camera,floorY(),clock);
   drawPotions(c);
   updateCombatHud();
   const boss = enemies.find((e) => e.kind === "bell" && e.hp > 0 && !e.dormant);
