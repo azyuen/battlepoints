@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "ec4653f7c5c108f740c71814028af838ad838547",
+ "build": "f9c8a5279c93c6ec97441fa735c9c02a166709b1",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -452,24 +452,24 @@ self.sourceRelease={
    "ef7c400ca21ec77bbd3c2c39288e22fd00e43374371973c05944a81bef2f6213"
   ],
   "phaser-demo/walking.html": [
-   144878,
-   "00f57de746ef3ba7395754b711d6d20e3785f0ad2fd59112132a0ea092b7e8d3"
+   145042,
+   "76f60ab4ea1f731930493161b3adfd679fc7aefde413f904febf8eb4a153fdd0"
   ],
   "stormreach-demo/index.html": [
    14584,
    "408724ddbf1da15c4d8cc75db85d8b306a22228a4b0714f4f6abac88095b0ce9"
   ],
   "dragonbound-3-preview/panorama.mjs": [
-   13108,
-   "0060f2b57b1d75db18cc2b1fe5ac2dec31782aca453778b2962c1ec4d5550d18"
+   13231,
+   "28f3224604b36a410f356bd7c28d7f25dd1f9a0f0bf15e8935cd0f19fb6b517b"
   ],
   "dragonbound/adaptive.mjs": [
    5676,
    "ff149db14843729e4e4c889fe992b0c9617264b1cae61cbe5ebdfff1ce3eda42"
   ],
   "dragonbound/app.mjs": [
-   78265,
-   "a003d9faff206a205adefbd4d41c009741dc7f8a098dd7286ead3da075ddf5e0"
+   78293,
+   "6fe3f0f37478441f6eeb18b0dc0e493a127f17949cdaf96758886da55c2c53bc"
   ],
   "dragonbound/art.mjs": [
    12516,
@@ -645,7 +645,7 @@ self.sourceRelease={
   ],
   "dragonbound/index.html": [
    6294,
-   "de23d5768867afbac496f2c2a88a8b242b836346dc63103d2827ef89fa3ff3a5"
+   "7b86b3237e55c04e5776499580ad1997aeae4acadc9ccd238358e9264a581b1a"
   ],
   "dragonbound/instruments.mjs": [
    9240,
@@ -748,12 +748,12 @@ self.sourceRelease={
    "29f9586c2d30a842809f0d131ad0624d201a14143874b5af82001d91afb28717"
   ],
   "dragonbound/voidlands-bp.mjs": [
-   6761,
-   "a4e8f6d4b1eb0b032d42cd141b0ab21bc3e2f78d514a10c5c25a75497e9127e2"
+   7901,
+   "54924049e5359f8fbeaf150e96fb928049fb29ad72fbeff974e1f340a31f1859"
   ],
   "dragonbound/voidlands-scenes.mjs": [
-   2792,
-   "3f95841700295af111aa556812de40ba3e782660ad8981da81b11549f6bcac26"
+   5044,
+   "2b223ee38b31c0677c4d19e9d62a34f4f0b541027742c4890fe20228110ccaee"
   ],
   "dragonbound/voidlands.mjs": [
    10556,

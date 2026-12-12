@@ -75,3 +75,24 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: ${{ needs.build.outputs.artifact }}
+
+  # Some Pages endpoints serve the default branch directly. Keep that
+  # release in sync too. Never force-push over another developer's changes.
+  source-manifest:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh direct-hosting manifest when game files change
+        run: |
+          python3 tools/offline.py
+          node --check service-worker.js
+          node --check offline-source.js
+          git add -- service-worker.js offline-source.js dragonbound/index.html
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh Dragonbound offline manifest for ${GITHUB_SHA::7}"
+            git push origin HEAD:main
+          fi
