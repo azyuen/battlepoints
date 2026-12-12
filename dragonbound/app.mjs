@@ -299,6 +299,12 @@ function game(){
  (q.scale!==undefined?'<div class="chart"><div style="margin-left:'+q.scale*10+'%">▼</div><div class="meter"></div><div class="spread"><span>0 m</span><span>50 m</span></div></div>':'')+
  (q.diagram||'')+(q.line?numberLine(q.line):'')+(q.models||q.lineChoice||q.construct?'<div class="wind-visual" style="width:100%">'+windVisual(q,d)+'</div>':'')+(q.given?'<div class="fraction-strip" role="img" aria-label="'+q.given.n+' of '+q.given.d+' equal panes glow">'+Array.from({length:q.given.d},(_,i)=>'<i class="'+(i<q.given.n?'lit':'')+'"></i>').join('')+'</div>':'')+(q.routes?routeChart():'')+(q.plan&&isFrost(r.dungeon)?'<details><summary>Crew timings</summary><p>Lifts leave on a bell. Copper takes 6 minutes and Silver takes 4. Charge 60 sparks in batches of 8 every 3 minutes, at either landing.</p><p>Finish both jobs before the 2-minute rescue. Then exit by Aqueduct (7 minutes), Causeway (6) or Gallery (7).</p></details>':'')+(q.plan?planner(d):'')+'<div class="fields">'+fields(q,d)+'</div></div><div id="feedback" aria-live="polite">'+(feedback?'<div class="feedback">'+esc(feedback)+'</div>':'')+'</div><div class="actions">'+
  (developerMode&&devAllowed()?button('DEV: Progress →','dev-fill'):'')+button(q.plan?'Launch rescue →':'Cast rune →','answer','primary')+button('Hint (reduces reward)','hint')+button('Show demonstration','demo')+'</div></div></section></div>';
+ // Keep Thornak's crown and seal effects clear of the long story caption.
+ if(r.dungeon==='elder-guardian'&&r.step===6&&q.discovery){
+  const story=$('.game .scene-story');
+  story.removeAttribute('class');
+  $('.room').prepend(story);
+ }
  if(q.clock!==undefined)clock($('#reader'),q.clock,{labels:q.clockLabels??true,alternate:!!q.clockFace});
  q.fields.forEach((f,i)=>{if(f.type==='dial'){const start=d[i]??(q.skill.includes(3)?170:0);viewClock=clock($('#setter'),start,{editable:true,onChange:v=>{d[i]=v;save()}});if(d[i]===undefined){d[i]=start;save()}}});
  document.querySelectorAll('[data-field]').forEach(e=>{e.oninput=e.onchange=()=>{d[e.dataset.field]=e.value;if((q.construct||q.lineChoice)&&$('.wind-visual'))$('.wind-visual').innerHTML=windVisual(q,d);if(e.type==='range')$('#railvalue').textContent=e.value+' m';save()};e.onkeydown=k=>{if(k.key==='Enter')answer()}});

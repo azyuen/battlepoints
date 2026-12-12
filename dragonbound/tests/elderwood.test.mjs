@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {elderKeys,elderQuestion} from '../elderwood.mjs';
+import {elderKeys,elderQuestion,rooms} from '../elderwood.mjs';
+import {elderExit} from '../elderwood-art.mjs';
 import {ElderStage} from '../elderwood-bp.mjs';
 import {expedition,unlocked} from '../dungeons.mjs';
 import {fresh,newRun,validate,claim} from '../state.mjs';
@@ -44,4 +45,11 @@ test('Portal objectives, switch latching, spring timing, carrying and irreversib
  boss.dormant=false;const moves=new Set();for(let i=0;i<400;i++){
   arena.ai(boss,.05,i*.05,boss.x+95,boss.platform.h,()=>{},()=>{});if(boss.move)moves.add(boss.move);
  }assert.deepEqual(moves,new Set(['slam','log','whip']));boss.hp=0;arena.hazards=[];for(let i=0;i<100;i++)arena.ai(boss,.05,i*.05,0,0,()=>{},()=>{});assert.equal(arena.hazards.length,0);
+});
+
+test('Lesson travel follows opened gates and cleared finales, including only the last Thornak seal',()=>{
+ const exits=rooms.map(dungeon=>dungeon.flatMap(([, , ,key],step)=>elderExit(key,step,true)?[step]:[]));
+ assert.deepEqual(exits,[[0,6],[3,6],[3,6],[0,6]]);
+ assert.equal(elderExit('thornak',6,false),false);
+ assert.equal(elderExit('relay',6,true),false);
 });

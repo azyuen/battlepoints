@@ -1,4 +1,4 @@
-import {gearbox,lamp} from './frost-mechanisms.mjs';
+import {gearbox,lamp,segment} from './frost-mechanisms.mjs';
 // Bounds in original sheet pixels, anchored at the centre of the supporting surface.
 const mechanisms={
  span:[43,64,395,163],tile:[475,67,208,148],block:[726,73,132,121],pillar:[900,50,100,154],bridge:[1310,68,423,137],
@@ -51,34 +51,224 @@ export function windmill(c,x,y,size,angle){
  c.beginPath();for(const [i,[a,b]] of [[-82,-43],[-48,-76],[0,-18],[46,-74],[83,-40],[23,0],[84,42],[49,77],[0,22],[-50,77],[-83,40],[-22,0]].entries())i?c.lineTo(a,b):c.moveTo(a,b);
  c.closePath();c.clip();c.drawImage(im,1314,465,172,162,-86,-80,172,162);c.restore();
 }
-const clamp=n=>Math.max(0,Math.min(1,n));
-export function elderMachine(c,key,floor,u,t){
- const p=(start,end)=>clamp((u-start)/(end-start)),x=153,y=floor;
- const spark=(a,b,h)=>{if(u>0){c.strokeStyle='#b4ef8b';c.lineWidth=1;c.beginPath();c.moveTo(a,y-h);c.lineTo(a+(b-a)*p(.05,.55),y-h);c.stroke()}};
- const crystal=(cx,cy)=>{c.save();c.translate(cx,cy);c.rotate(Math.PI/4+u*Math.PI);c.fillStyle=u?'#b5ff83':'#478b68';c.strokeStyle='#eac574';c.fillRect(-5,-5,10,10);c.strokeRect(-5,-5,10,10);c.restore()};
- if(key==='heart'){
-  object(c,u>.08?'lever1':'lever0',145,y,16);crystal(155,y-16);
-  c.save();c.translate(174,y);c.scale(.6,.6);gearbox(c,0,0,p(.18,.68),p(.52,.8),0);c.restore();
-  windmill(c,199,y,32,p(.31,.95)*Math.PI*5);
-  spark(154,218,15);object(c,'rail',222,y-16*p(.57,.9),27);
-  c.save();c.translate(224,y-16*p(.57,.9));c.scale(.6,.6);lamp(c,0,0,p(.7,1));c.restore();return
+
+// Lesson coordinates only. Leave BP atlas sizes and physics in their own space.
+const gateKeys = new Set(['lock','symmetry','reflect','rune']);
+export function elderExit(key,step,final){
+ return gateKeys.has(key) || (step===6 && (key==='elder'||key==='ascent'||key==='path'||(key==='thornak'&&final)));
+}
+const sizes={stump:42,boar:43,owl:36,moth:35,elder:51,thornak:91};
+const centres={stump:20,boar:18,owl:17,moth:16,elder:24,thornak:50};
+
+function shade(c,x,y,r){
+ c.save();c.fillStyle='rgba(24,21,14,.35)';c.beginPath();
+ c.ellipse(x,y,r,Math.max(1.4,r*.16),0,0,Math.PI*2);c.fill();c.restore();
+}
+function stone(c,key,x,y,w){
+ const rect=mechanisms[key];
+ object(c,key,x,y+5*w/rect[2],w);
+}
+function line(c,x,y,X,Y,p){
+ c.save();c.lineCap='round';
+ for(const [width,color,amount] of [[2.6,'#503421',1],[1,'#ffe7a0',1],[1.6,'#92ffcd',p]]){
+  c.lineWidth=width;c.strokeStyle=color;c.beginPath();c.moveTo(x,y);
+  c.lineTo(x+(X-x)*amount,y+(Y-y)*amount);c.stroke();
  }
- if(['lock','rune','symmetry','reflect'].includes(key)){
-  door(c,205,y,47,p(.6,1));crystal(x,y-18);
-  object(c,'left',174+6*u,y,11);object(c,'right',193-6*u,y,11);spark(x,201,17);
- }else if(['bridge','translate','floor','build','barrier','maze','path'].includes(key)){
-  object(c,u>.1?'plate1':'plate0',x,y,24);
-  for(let i=0;i<3;i++){const a=p(.12+i*.16,.56+i*.16);
-   if(key==='build')object(c,'block',187+(i===1?12:0),y-(i===2?12*a:0)-25*(1-a),15);
-   else if(['maze','barrier','path'].includes(key))object(c,'wall',176+i*15,y+16*a,14);
-   else object(c,key==='floor'?'tile':'span',176+20*i+(1-a)*(i-1)*6,y-(key==='floor'?0:8)+(1-a)*(i%2?10:6),21);
+ c.restore();
+}
+function jewel(c,x,y,p){
+ c.save();c.translate(x,y);c.rotate(Math.PI/4+p*Math.PI);
+ c.lineWidth=1.2;c.strokeStyle='#ffd984';c.fillStyle=p?'#53f4b9':'#146764';
+ if(p){c.shadowColor='#94ffd8';c.shadowBlur=9}
+ c.fillRect(-5,-5,10,10);c.strokeRect(-5,-5,10,10);
+ c.fillStyle='#fff8ce';c.fillRect(-2,-2,4,4);c.restore();
+}
+function portal(c,x,y,p){
+ // The last six rows of the 494px crop are transparent.
+ shade(c,x,y,29);
+ door(c,x,y+6*66/494,66,p);
+}
+function guardian(c,key,floor,spell,time,battle){
+ const boss=key==='thornak',cycle=battle.cycle||0;
+ const fall=!boss||battle.final;
+ const pose=spell>4&&fall?(boss?4:2):spell>2&&(!boss||spell<5||battle.final)?(boss?1+cycle:1):0;
+ const z=sizes[key],hover=['owl','moth'].includes(key)?16+2*Math.sin(time*3):0;
+ const y=floor-hover;
+ c.save();c.globalAlpha=fall?1-segment(spell,3.65,5.35):1;
+ shade(c,183,floor,boss?34:hover?15:key==='elder'?25:19);
+ c.save();c.translate(183,0);c.scale(-1,1);
+ // Wide attack cells include the swipe or dust trail. Keep the body on its support.
+ const dx=pose===1?({stump:6,boar:-9,elder:0,owl:3}[key]||0):0;
+ animal(c,key,pose,dx,y+(boss?1.1:6*z/creatures[key][0][3]),z);
+ c.restore();
+ if(boss&&spell>1.8&&spell<3.25){
+  const a=segment(spell,1.8,3.25);
+  c.globalAlpha*=1-segment(a,.82,1);
+  if(cycle===1)logSprite(c,156-91*a,y-45-22*Math.sin(Math.PI*a)+20*a,a*6,20);
+  else{
+   c.lineWidth=cycle===0?1.6:2.6;c.strokeStyle=cycle===0?'#ffd477':'#91c655';
+   c.beginPath();
+   if(cycle===0)c.ellipse(183,floor-2,4+55*a,2+4*a,0,0,Math.PI*2);
+   else{c.moveTo(153,y-39);c.quadraticCurveTo(134,y-6,153-86*Math.sin(a*Math.PI),y-23)}
+   c.stroke();
   }
-  if(key==='path')door(c,229,y,41,p(.65,1));
- }else{
-  const elaborate=['heart','ascent','disc','rotate'].includes(key);
-  object(c,u>.2?'lever1':'lever0',x,y,18);spark(x,183,12);
-  if(elaborate||key==='mill')windmill(c,180,y,33,p(.12,.94)*Math.PI*4);
-  if(elaborate){crystal(203,y-12-12*p(.45,.8));object(c,'rail',202,y-12*p(.45,.8),26);if(key==='ascent')door(c,229,y,43,p(.62,1));else windmill(c,226,y,24,-p(.4,1)*Math.PI*3)}
-  else if(key!=='mill'){c.save();c.translate(193,y-5);c.rotate(-.24+.48*u);object(c,'beam',0,5,55);c.restore();if(key==='balance')object(c,'block',207,y-10+7*u,12)}
  }
+ c.restore();
+ // Each seal moves with the painted core in its attack pose. Keep the
+ // impact at the last contact point when the guardian starts to collapse.
+ if(boss && spell>=2){
+  const [x,h]=[[182,37],[174,45],[185,39]][cycle];
+  return [x,y-h];
+ }
+ return [183,y-centres[key]];
+}
+
+// Keep both ends attached to a fixed axle. The painted beam includes its
+// pedestal, so isolate the wooden bar before rotating the load.
+function balance(c,y,u,weighted){
+ const x=197,hub=y-16;
+ shade(c,x,y,17);
+ paint(c,'mechanisms',[591,765,146,70],x,y,.20);
+ c.save();c.translate(x,hub);c.rotate(-.22+(weighted ? .22 : .44)*u);
+ paint(c,'mechanisms',[499,722,332,43],0,2,.225);
+ if(weighted){
+  stone(c,'block',-24,-6,14);
+  stone(c,'block',8+16*u,-6,14);
+ }
+ c.restore();
+ paint(c,'mechanisms',[642,733,45,43],x,hub+5,.23);
+}
+function lift(c,x,y,w,h){
+ const top=y-h;
+ c.save();c.beginPath();c.rect(0,0,256,y+1);c.clip();
+ for(const side of [-1,1]){
+  const px=x+side*(w*.35);
+  line(c,px,y,px,top,1);
+ }
+ shade(c,x,y,w*.46);
+ stone(c,'rail',x,top+w*.265,w);
+ c.restore();
+}
+function machine(c,key,y,p,walk,rise){
+ const phase=(a,b)=>segment(p,a,b);
+ const gate=gateKeys.has(key),path=key==='path',ascent=key==='ascent';
+ const exit=gate||path||ascent;
+ const cx=gate?143:141;
+ // Retract the controls into the floor before the wizard crosses them.
+ c.save();c.beginPath();c.rect(0,0,256,y+.3);c.clip();
+ c.translate(0,exit?segment(walk,0,.26)*48:0);
+ shade(c,cx,y,13);
+ if(gate){
+  stone(c,'pillar',cx,y,17);jewel(c,cx,y-23,phase(0,.27));
+  line(c,cx+5,y-5,185,y-5,phase(.12,.57));
+ }else if(['bridge','translate','floor','build','barrier','maze','path'].includes(key)){
+  stone(c,p>.06?'plate1':'plate0',cx,y,29);
+  line(c,cx+11,y-4,218,y-4,phase(0,.6));
+ }else{
+  stone(c,p>.08?'lever1':'lever0',cx,y,26);
+  line(c,cx+9,y-5,174,y-5,phase(0,.35));
+ }
+ c.restore();
+
+ if(gate){
+  portal(c,205,y,phase(.55,1));
+  for(const sign of [-1,1]){
+   const x=205+sign*(14+22*phase(.12,.6));
+   shade(c,x,y,7);
+   stone(c,sign<0?'left':'right',x,y,sign<0?16:13.4);
+  }
+  return [cx,y-23];
+ }
+ if(['bridge','translate','floor','build','barrier','maze','path'].includes(key)){
+  if(path)portal(c,205,y,phase(.67,1));
+  if(key==='bridge'||key==='translate'){
+   // Suspend each slab from a lintel until it seats on the columns.
+   for(const x of [163,237]){
+    stone(c,'pillar',x,y,15);
+    stone(c,'pillar',x,y-20,15);
+   }
+   for(const x of [172,228])stone(c,'pillar',x,y,12);
+   for(let i=0;i<3;i++){
+    const a=phase(.1+i*.14,.64+i*.14);
+    const dx=(i-1)*(24+6*(1-a));
+    const base=y-14-(key==='bridge'?(i===1?12:6)*(1-a):0);
+    for(const edge of [-7,7])line(c,200+dx+edge,y-52,200+dx+edge,base-7,a);
+    stone(c,'span',200+dx,base,25);
+   }
+   stone(c,'wood',200,y-39,89);
+  }else if(key==='build'){
+   // Three independent blocks settle into a two-block footing and cap.
+   for(const x of [168,230]){
+    for(let j=0;j<3;j++)stone(c,'pillar',x,y-21*j,16);
+   }
+   for(let i=0;i<3;i++){
+    const a=phase(.08+i*.26,.42+i*.26);
+    const x=[189,209,199][i];
+    shade(c,x,y,10);
+    const base=y-(i===2?18:0)-(1-a)*[16,10,25][i];
+    const cableLength=(base-15-(y-73))*(1-segment(a,.88,1));
+    line(c,x,y-73,x,y-73+cableLength,a);
+    stone(c,'block',x,base,21);
+   }
+   stone(c,'wood',199,y-62,79);
+  }else{
+   c.save();c.beginPath();c.rect(0,0,256,y);c.clip();
+   for(let i=0;i<3;i++){
+    const a=phase(.08+i*.16,.53+i*.16);
+    const x=key==='floor'?196+24*(i-1):201+21*(i-1);
+    if(key==='floor')stone(c,'tile',x,y+(1-a)*[9,13,7][i],25);
+    else{
+     stone(c,'wall',x,y-14+35*a,22);
+     stone(c,'wall',x,y+35*a,22);
+     if(key==='maze')stone(c,a>.1?'plate1':'plate0',x,y,16);
+    }
+   }
+   c.restore();
+  }
+  return [cx,y-12];
+ }
+ if(key==='angle'||key==='balance'){
+  balance(c,y,phase(.14,.95),key==='balance');
+ }else if(key==='heart'){
+  shade(c,169,y,13);
+  c.save();c.translate(169,y);c.scale(.55,.55);
+  gearbox(c,0,0,phase(.12,.58),phase(.4,.7),0);c.restore();
+  jewel(c,168,y-25,phase(.08,.3));
+  line(c,180,y-7,227,y-7,phase(.31,.73));
+  windmill(c,198,y,34,phase(.23,.85)*Math.PI*5);
+  const h=18*phase(.51,.88);
+  lift(c,230,y,29,h+8);
+  c.save();c.translate(230,y-h-8);c.scale(.67,.67);lamp(c,0,0,phase(.75,1));c.restore();
+ }else if(ascent){
+  // Arch and passenger ride the same deck after boarding.
+  lift(c,203,y,66,Math.max(3,rise));
+  portal(c,203,y-Math.max(3,rise),phase(.52,1));
+ }else if(key==='mill'){
+  shade(c,196,y,22);windmill(c,196,y,60,phase(.15,1)*Math.PI*3.5);
+ }else{
+  const disc=key==='disc';
+  line(c,169,y-7,229,y-7,phase(.26,.72));
+  for(const sign of [-1,1]){
+   const x=201+sign*27;
+   shade(c,x,y,14);
+   const turn=sign<0?phase(.12,.8):phase(.27,.97);
+   windmill(c,x,y,39,sign*turn*Math.PI*(disc?2:1.25));
+  }
+  const h=8+18*phase(.4,.92);
+  lift(c,201,y,22,h);
+  jewel(c,201,y-h-7,phase(.58,1));
+ }
+ return [cx+6,y-20];
+}
+
+export function elderScene(c,key,floor,spell,power,time,battle,exit,walk,rise){
+ if(creature(key)){
+  const aim=guardian(c,key,floor,spell,time,battle);
+  if(exit&&spell>4.55){
+   c.save();c.globalAlpha=segment(spell,4.55,5.5);
+   portal(c,205,floor,segment(spell,5.15,6.2));c.restore();
+  }
+  return aim;
+ }
+ return machine(c,key,floor,power,walk,rise);
 }
