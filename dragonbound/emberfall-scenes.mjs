@@ -1,3 +1,4 @@
+import {movement} from './enemy-movement.mjs';
 import {emberArtReady,emberProp,emberDoor,emberEnemy} from './emberfall-art.mjs';
 import {groundShadow} from './encounter-art.mjs';
 import {segment} from './frost-mechanisms.mjs';
@@ -29,7 +30,7 @@ function combat(c,key,y,spell,seconds,battle,exit){
  if(down)c.globalAlpha*=1-segment(spell,4.1,5.5);
  groundShadow(c,x,y,drone?14:boss?34:key==='crawler'?24:19,drone?2:4);
  c.translate(x,feet+.5);
- emberEnemy(c,{species:key,kind:boss?'bell':key,hp:down?0:1,cast:attack?1:0,
+ if(down||attack||!movement(c,'emberfall',key,seconds,height)) emberEnemy(c,{species:key,kind:boss?'bell':key,hp:down?0:1,cast:attack?1:0,
   move:battle.cycle===1?'eruption':'strike'},height);
  c.restore();
  if(attack&&(boss||drone)){

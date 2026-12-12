@@ -1,3 +1,4 @@
+import {movement} from './enemy-movement.mjs';
 import {voidProp,voidEnemy} from './voidlands-art.mjs';
 import {groundShadow} from './encounter-art.mjs';
 import {segment} from './frost-mechanisms.mjs';
@@ -17,7 +18,7 @@ function combat(c,key,floor,spell,seconds,battle,exit){
  const boss=key==='riftkeeper',orb=key==='orrery',h=heights[key];
  const strike=spell>1&&spell<3.6;
  const defeated=spell>=3.6&&(!boss||exit);
- const hover=orb?(19+2*Math.sin(seconds*3))*(1-segment(spell,3.6,4.45)):0;
+ const hover=(orb||key==='griffin')?((orb?19:10)+2*Math.sin(seconds*3))*(1-segment(spell,3.6,4.45)):0;
  const x=boss?189:183,y=floor-hover;
  c.save();
  if(defeated)c.globalAlpha*=1-segment(spell,4.15,5.5);
@@ -25,7 +26,7 @@ function combat(c,key,floor,spell,seconds,battle,exit){
  c.translate(x,y+.5);
  // These two attack cells face the opposite way to their idle cells.
  if(strike&&(key==='griffin'||key==='golem'))c.scale(-1,1);
- voidEnemy(c,{species:key,kind:boss?'bell':key,hp:defeated?0:1,cast:strike?1:0,move:battle.cycle?'rift':'claw'},h);
+ if(defeated||strike||!movement(c,'voidlands',key,seconds,h)) voidEnemy(c,{species:key,kind:boss?'bell':key,hp:defeated?0:1,cast:strike?1:0,move:battle.cycle?'rift':'claw'},h);
  c.restore();
  if(boss){
   // Lose one seal on impact. Leave the remaining seals centred between questions.

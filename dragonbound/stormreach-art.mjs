@@ -1,3 +1,4 @@
+import {movement} from './enemy-movement.mjs';
 // Measured painted atlas rectangles: mechanisms 1536×512 (irregular rows),
 // enemies 1254×1254 (3×3), guardian 1024×1536 (three vertical poses).
 import {segment,gearbox,wire,lamp,reservoir} from './frost-mechanisms.mjs';
@@ -122,6 +123,8 @@ export function stormEnemy(c,key,pose,x,y,t){
  const col=pose==='defeat'?2:pose==='hit'?1:0;
  if(key==='bell'){paint(c,boss.im,cuts.boss[col],x,y,104);return}
  const row={cog:0,wraith:1,sentinel:2}[key]??0,w=418,top=[.12,.12,.09][row],bottom=[.79,.87,col===0?.87:col===1?.90:.91][row];
- paint(c,enemy.im,[col*w,row*w+w*top,w,w*(bottom-top)],x,y+(row===2?4:-(12+Math.sin(t*2)*2)),row===2?72:54);
+ const feet=y+(row===2?4:-(12+Math.sin(t*2)*2));
+ if(pose==='idle' && movement(c,'stormreach',key,t,(row===2?72:54)*[249,303,287][row]/418,false,x,feet))return;
+ paint(c,enemy.im,[col*w,row*w+w*top,w,w*(bottom-top)],x,feet,row===2?72:54);
 }
 export function stormAim(key){return key==='bell'?27:key==='sentinel'?23:31}

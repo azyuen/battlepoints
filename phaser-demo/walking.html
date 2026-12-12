@@ -180,7 +180,8 @@ body.embedded:not(.in-combat) #controls button:active::before{background-positio
 <script src="../dragonbound/vendor/phaser.min.js"></script><script type="module">
 import {combatStats,strike,incoming,enemyProfile,enemyHealth} from '../dragonbound/encounter-stats.mjs?v=rpgscale17';
 import {walkingAction,walkingCastTip,config,growthNames,elements,costumeNames,staffNames,bookNames,motion,texturesReady,lootPortrait,eggPortrait} from '../dragonbound/effects.mjs?v=combat15';
-import {towerEnemy} from '../dragonbound/tower-enemies.mjs?v=frostBP2';
+import {movement,canMove} from '../dragonbound/enemy-movement.mjs';
+import {towerEnemy} from '../dragonbound/tower-enemies.mjs?v=frostBP3';
 import {tideEnemy,tideLeviathan} from '../dragonbound/tide-art.mjs';
 import {foundryEnemy,brassColossus} from '../dragonbound/foundry-art.mjs';
 const W=640,H=360,stage=document.querySelector('#stage'),status=document.querySelector('#status');
@@ -492,7 +493,13 @@ function enemyArtFactor(e) {
   if (stormMode()) return stormWidths[e.kind] / (e.kind === "sentinel" ? 65 : 42);
   return 1;
 }
+const movementRealm = voidMode ? 'voidlands' : emberMode ? 'emberfall' :
+  duneMode ? 'dunewatch' : crystalMode ? 'crystaldeep' : 'elderwood';
 function drawEncounterEnemy(c, e, t) {
+  const animate = !reduced.checked && !death && canMove(e);
+  const time = t + (e.anchor || 0) * .003;
+  if (atlasMode && animate && movement(c, movementRealm, e.species, time,
+      realmEnemySizes[e.species] / enemyScale[e.kind], e.stepping)) return true;
   if (atlasMode) {
     drawRealmEnemy(c, e, realmEnemySizes[e.species] / enemyScale[e.kind]);
     return true;
@@ -501,7 +508,7 @@ function drawEncounterEnemy(c, e, t) {
   if (usesFrostArt(e)) {
     const factor = enemyArtFactor(e);
     c.scale(factor, factor);
-    return towerEnemy(c, e.kind, pose, 0, 0, t, e.kind === "bell");
+    return towerEnemy(c, e.kind, pose, 0, 0, t, e.kind === "bell", animate, e.stepping);
   }
   if (encounter.prefix === "storm") {
     if (e.kind === "bell" && stormBoss.naturalWidth) {
@@ -527,6 +534,8 @@ function drawEncounterEnemy(c, e, t) {
       row = { cog: 0, wraith: 1, sentinel: 2 }[e.kind] || 0,
       col = e.hp <= 0 ? 2 : e.cast || e.hit ? 1 : 0,
       size = stormWidths[e.kind];
+    if (animate && movement(c, 'stormreach', e.kind, time,
+        size * [249, 303, 287][row] / 418, e.stepping)) return true;
     // The griffin's talons end at row 351 of 418 in idle and attack.
     // Keep the contact point fixed across poses and rooms.
     const base = row === 2 ? (col === 2 ? 349 : 351) / 418 : [0.79, 0.87][row];
@@ -1157,8 +1166,10 @@ function render(c, now) {
           );
         }
       }
+      const previousX = e.x;
       if (atlasMode) {
         realmStage.ai(e, dt, clock, world, state.jump, realmHurt, battleLog);
+        e.stepping = Math.abs(e.x - previousX) > .001;
         continue;
       }
       if (e.ground > 0) {
@@ -1230,6 +1241,7 @@ function render(c, now) {
           e.patrol?.left ?? e.platform.a + 12,
           Math.min(e.patrol?.right ?? e.platform.b - 12, e.x),
         );
+      e.stepping = Math.abs(e.x - previousX) > .001;
       e.hit = Math.max(0, e.hit - dt);
       e.effectTime = Math.max(0, (e.effectTime || 0) - dt);
       e.pulse = Math.max(0, (e.pulse || 0) - dt);

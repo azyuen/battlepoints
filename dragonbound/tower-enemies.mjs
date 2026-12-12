@@ -1,3 +1,4 @@
+import {movement} from './enemy-movement.mjs';
 // Frozen Clock Tower: hand-aligned source rectangles for the uploaded 1199 x 1312 PNG.
 // Rows: cog construct, frost wraith, sentinel, Bellkeeper. Columns: idle, attack, hit.
 // Coordinates are [left, top, right, bottom, body-centre x, ground/hover anchor y].
@@ -6,7 +7,7 @@ const atlas=typeof Image==='undefined'?null:new Image();
 export const towerEnemiesReady=new Promise(resolve=>{
  if(!atlas){resolve(false);return}
  atlas.onload=()=>resolve(true);atlas.onerror=()=>resolve(false);
- atlas.src=new URL('./frozen-clock-enemies.png',import.meta.url).href;
+ atlas.src=new URL('./assets/frostveil-enemies.png',import.meta.url).href;
 });
 const frames={
  cog:[[95,0,335,277,206,255],[426,0,744,277,603,250],[877,0,1134,277,1007,249]],
@@ -21,11 +22,13 @@ export function towerEnemyAim(kind,x,y,t=0){
  const bodyHeight={cog:21,wraith:25,sentinel:27,bell:47}[kind]??24;
  return {x,y:y-hover-bodyHeight};
 }
-export function towerEnemy(c,kind,pose,x,y,t=0,smooth=false){
+export function towerEnemy(c,kind,pose,x,y,t=0,smooth=false,animate=true,walking=false){
  if(!atlas||!atlas.complete||atlas.naturalWidth!==1199||atlas.naturalHeight!==1312)return false;
  const index=pose==='attack'?1:pose==='hit'?2:0;
  const [l,top,r,b,ax,ay]=frames[kind][index],s=scales[kind];
  const hover=kind==='wraith'?5+Math.sin(t*2.8)*1.7:kind==='cog'?Math.sin(t*3)*1.1:0;
+ if(animate && pose==='idle' && kind!=='bell' &&
+    movement(c,'frostveil',kind,t,s*({cog:226,wraith:260,sentinel:224}[kind]),walking,x,y-hover))return true;
  c.save();c.imageSmoothingEnabled=smooth;
  if(smooth)c.imageSmoothingQuality='high';
  c.drawImage(atlas,l,top,r-l,b-top,Math.round(x+(l-ax)*s),Math.round(y-hover+(top-ay)*s),(r-l)*s,(b-top)*s);

@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 AUDIT = Path(__file__).with_name('visual-audit.py')
-ENEMY = 'frozen-clock-enemies.png'
+ENEMY = 'frostveil-enemies.png'
 WIZARD = 'wizard-walk-atlas-1.webp'
 TERRA = 'terra-atlas.png'
 
@@ -20,7 +20,7 @@ def main():
         ('lesson', 'snowfall-village 0', [(WIZARD, 22.7, 38), (TERRA, 43.3, 39)]),
         ('summon', 'frost-bp 0 --action dragon', [(TERRA, 108, 98)]),
         ('village', 'frost-bp 0', [(ENEMY, 133, 121)]),
-        ('glacier', 'frost-bp 1 --delay 1200', [(ENEMY, 90, 99), (ENEMY, 93, 112)]),
+        ('glacier', 'frost-bp 1 --delay 1200', [('moving cog', 90, 99), ('moving wraith', 93, 112)]),
         ('boss', 'frost-bp 3 --boss --delay 3000 --walk 1100', [(ENEMY, 186, 223)]),
     ]
     for name, command, expected in samples:
@@ -34,6 +34,16 @@ def main():
             expected.append((WIZARD, 58, 95))
         for file, width, height in expected:
             sizes = [b['box'][2:] for b in data['bounds'] if b['file'] == file]
+            if file.startswith('moving '):
+                # Shared ground pivot, different leg widths and cloak lengths per frame.
+                sizes = [b['box'][2:] for b in data['bounds']
+                         if b['file'] == 'frostveil-enemy-movement.webp']
+                poses = ([(103, 100), (88, 99), (95, 101)] if file == 'moving cog'
+                         else [(113, 110), (100, 109), (80, 116)])
+                if not any(abs(w-a) <= tolerance and abs(h-b) <= tolerance
+                           for w, h in sizes for a, b in poses):
+                    failures.append(f'{name}: missing {file}, got {sizes}')
+                continue
             print(name, file, sizes)
             if not any(abs(w-width) <= tolerance and abs(h-height) <= tolerance
                        for w, h in sizes):

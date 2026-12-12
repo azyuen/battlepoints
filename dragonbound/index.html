@@ -15,7 +15,7 @@
  apply();
  let current=document.querySelector('meta[name="build-version"]').content;
  // Direct branch hosting uses the checked-in release fingerprint.
- if(current.startsWith('__')) current='f9c8a5279c93c6ec97441fa735c9c02a166709b1'; // source build
+ if(current.startsWith('__')) current='0b3d4973d7538b9ff1ef48a0541243bac10a9bec'; // source build
  async function boot(){
  const suffix=current.startsWith('__')?'':'?v='+current;
  const build=document.createElement('small');build.textContent=' · Build '+current.slice(0,7);document.querySelector('footer span')?.append(build);
@@ -28,7 +28,7 @@
  const entry=document.createElement('script');entry.type='module';entry.src='./app.mjs'+suffix;document.body.append(entry);
  };
  try{
-   const bytes=Number('__ART_BYTES__')||101937767; // source size
+   const bytes=Number('__ART_BYTES__')||108794101; // source size
    const {setup}=await import('./storage.mjs'+suffix);
    setup(bytes,launch);
  }catch{launchLocal()}
