@@ -185,8 +185,7 @@ import {tideEnemy,tideLeviathan} from '../dragonbound/tide-art.mjs';
 import {foundryEnemy,brassColossus} from '../dragonbound/foundry-art.mjs';
 const W=640,H=360,stage=document.querySelector('#stage'),status=document.querySelector('#status');
 import {ElderStage,counts as elderCounts,enemySize,drawForestEnemy,forestImages,forestAim} from '../dragonbound/elderwood-bp.mjs?v=elderBP2';
-import {CrystalStage,crystalCounts,crystalImages,crystalNames} from '../dragonbound/crystaldeep-bp.mjs';
-import {crystalSize,drawCrystalEnemy} from '../dragonbound/crystaldeep-art.mjs';
+import {CrystalStage,crystalCounts,crystalImages,crystalNames,crystalSize,crystalAim,drawCrystalGuard} from '../dragonbound/crystaldeep-bp.mjs?v=2';
 import {DuneStage,duneCounts,duneHalls,duneNames} from '../dragonbound/dunewatch-bp.mjs';
 import {duneSizes,duneEnemy} from '../dragonbound/dunewatch-art.mjs';
 import {EmberStage,emberCounts,emberHalls,emberNames} from '../dragonbound/emberfall-bp.mjs';
@@ -200,10 +199,11 @@ const crystalMode=new URLSearchParams(location.search).has('crystaldeep');
 const atlasMode=voidMode||emberMode||duneMode||crystalMode||new URLSearchParams(location.search).has('elderwood');
 const StageClass=voidMode?VoidStage:emberMode?EmberStage:duneMode?DuneStage:crystalMode?CrystalStage:ElderStage;
 const realmEnemySizes=voidMode?voidSizes:emberMode?emberSizes:duneMode?duneSizes:crystalMode?crystalSize:enemySize;
-const drawRealmEnemy=voidMode?voidEnemy:emberMode?emberEnemy:duneMode?duneEnemy:crystalMode?drawCrystalEnemy:drawForestEnemy;
+const drawRealmEnemy=voidMode?voidEnemy:emberMode?emberEnemy:duneMode?duneEnemy:crystalMode?drawCrystalGuard:drawForestEnemy;
 const realmEnemyNames=voidMode?voidNames:emberMode?emberNames:duneMode?duneNames:crystalMode?crystalNames:{stump:'Stump Golem',boar:'Thorn Boar',owl:'Forest Owl',moth:'Fairy Moth',elder:'Elder Golem',thornak:'Thornak'};
 const realmHalls=voidMode?voidHalls():emberMode?emberHalls():duneMode?duneHalls():crystalMode?crystalImages():atlasMode?forestImages():[];
 const elderMode=atlasMode&&StageClass===ElderStage;
+const calibratedAtlas=elderMode||StageClass===CrystalStage;
 let realmStage=atlasMode?new StageClass(0):null;
 function realmHurt(raw){
  if(hitCooldown||death||won)return;
@@ -470,7 +470,7 @@ function background(c){if(atlasMode){if(im.naturalWidth)c.drawImage(im,-camera,-
 }
 function levelEnd(){if(atlasMode)return realmStage.width-65;if(platformMode()&&!stormMode())return PW-65;if(stormMode()&&room>=1)return room===2?835:1471;if(encounter.prefix==='storm')return Math.max(575,im.naturalWidth*skywalkScale()-65||575);return im.naturalWidth?Math.max(575,im.naturalWidth*Math.max(W/im.naturalWidth,285/(527*im.naturalHeight/683))-65):575}
 const enemyScale={cog:3.2,wraith:3.0,sentinel:3.1,bell:2.7};
-const targetScreenY=e=>(elderMode?floorY()-forestAim(e):enemyY[e.kind]+groundOffset())-enemyHeight(e);
+const targetScreenY=e=>(crystalMode?floorY()-crystalAim(e):elderMode?floorY()-forestAim(e):enemyY[e.kind]+groundOffset())-enemyHeight(e);
 const enemyY={cog:212,wraith:202,sentinel:202,bell:152};
 // Scale the art around the support point. Keep combat reach and timing unchanged.
 const frostBarHeight = { cog: 112, wraith: 141, sentinel: 135 };
@@ -479,6 +479,7 @@ const stormWidths = { cog: 52, wraith: 51, sentinel: 56 };
 const stormBarHeight = { cog: 111, wraith: 126, sentinel: 135 };
 const usesFrostArt = e => encounter.prefix === "tower" || (stormMode() && e.frost);
 function enemyArtFactor(e) {
+  if (crystalMode) return {warden:1.25,bat:1,prowler:1.68,prism:.88,colossus:1.45}[e.species];
   if (elderMode) return {stump:.84,boar:.98,owl:.75,moth:.67,elder:1,thornak:.92}[e.species];
   if (e.kind === "bell") return 1;
   if (usesFrostArt(e)) return 0.84;
@@ -947,7 +948,7 @@ function visualAttack(){const k=['melee','staff','dragon'].find(k=>attacks.has(k
 function clearAttacks(){attacks.clear();lastInputs.clear();state.attack=null;state.dragonAction=null;state.staffAction=null;}
 const playerBolts=[];
 function render(c, now) {
-  state.usePartyScale = encounter.prefix === 'tower' || stormMode() || elderMode;
+  state.usePartyScale = encounter.prefix === 'tower' || stormMode() || calibratedAtlas;
   if (bpPaused) return;
   const dt = last === null ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
@@ -1048,15 +1049,15 @@ function render(c, now) {
       }
       const u = Math.min(1, Math.max(0, (bossIntro - 0.35) / 0.95));
       world = bossStart + (goal - bossStart) * u;
-      if (elderMode) {
+      if (calibratedAtlas) {
         // Carry the wizard into the throne shot without snapping between floors.
         state.jump = bossStartHeight + (boss.platform.h - bossStartHeight) * u + 48 * Math.sin(Math.PI * u);
         cameraY = Math.max(0, Math.min(realmStage.height - H, realmStage.floor - state.jump - 245));
         groundedPlatform = u === 0 || u === 1;
       }
-      camera = Math.max(0, Math.min(levelEnd() - 575, world - (elderMode ? 220 : 150)));
+      camera = Math.max(0, Math.min(levelEnd() - 575, world - (calibratedAtlas ? 220 : 150)));
       state.x = world - camera;
-      state.face = elderMode && goal < bossStart && u < 1 ? -1 : 1;
+      state.face = calibratedAtlas && goal < bossStart && u < 1 ? -1 : 1;
       state.moving = u > 0 && u < 1;
       state.walkDistance = (state.walkDistance || 0) + dt * 120;
       if (bossIntro >= 1.65) {
@@ -1108,7 +1109,7 @@ function render(c, now) {
       held.clear();
       shots.length = 0;
       clearAttacks();
-      if (!elderMode) state.jump = 0;
+      if (!calibratedAtlas) state.jump = 0;
       groundedPlatform = true;
       vy = 0;
       recoil = 0;
@@ -1616,7 +1617,7 @@ function render(c, now) {
         state.boltFired = true;
         const speed = stats.projectileSpeed;
         playerBolts.push({
-          tip: elderMode ? walkingCastTip(loadout.staff) : null,
+          tip: calibratedAtlas ? walkingCastTip(loadout.staff) : null,
           x: world + state.face * 35,
           h: state.jump + 75,
           dir: state.face,
@@ -1777,13 +1778,13 @@ function render(c, now) {
       shadow(
         c,
         x,
-        floorY() - (elderMode ? e.platform.h : enemyHeight(e)) + 2,
+        floorY() - (calibratedAtlas ? e.platform.h : enemyHeight(e)) + 2,
         { cog: 65, wraith: 65, sentinel: 80, bell: 120 }[e.kind] * enemyArtFactor(e),
         e.kind === "bell" ? 24 : 17 * enemyArtFactor(e),
         e.kind === "wraith" ? 0.32 : 0.48,
       );
     c.translate(x, floorY() - enemyHeight(e));
-    const facing = elderMode && (e.cast > 0 || e.dash > 0 || e.poseTime > 0) ? -e.dir : e.x >= world ? 1 : -1;
+    const facing = calibratedAtlas && (e.cast > 0 || e.dash > 0 || e.poseTime > 0) ? -e.dir : e.x >= world ? 1 : -1;
     c.scale(facing * enemyScale[e.kind], enemyScale[e.kind]);
     if (!drawEncounterEnemy(c, e, clock)) {
       c.fillStyle = "#9bb8cc";
@@ -1861,7 +1862,7 @@ function render(c, now) {
       }
       c.restore();
     }
-    const barHeight = elderMode ? enemySize[e.species] + 8 : usesFrostArt(e) ? frostBarHeight[e.kind] : stormMode() && stormBarHeight[e.kind];
+    const barHeight = calibratedAtlas ? realmEnemySizes[e.species] + 8 : usesFrostArt(e) ? frostBarHeight[e.kind] : stormMode() && stormBarHeight[e.kind];
     const barY = barHeight
       ? floorY() - enemyHeight(e) - barHeight
       : enemyY[e.kind] + groundOffset() - enemyHeight(e) - 45;
@@ -1876,7 +1877,7 @@ function render(c, now) {
       c.fillText(e.effect, x, barY - 8);
       c.restore();
     }
-    if (e.hp > 0 && !e.arrival && !e.dormant && !(elderMode && e.kind === "bell")) {
+    if (e.hp > 0 && !e.arrival && !e.dormant && !(calibratedAtlas && e.kind === "bell")) {
       c.fillStyle = "#342c38";
       c.fillRect(x - 18, barY, 36, 4);
       c.fillStyle = "#d67b83";
@@ -2244,7 +2245,7 @@ function render(c, now) {
   state.airborne = platformMode() ? !groundedPlatform : state.jump > 1;
   state.floorY = floorY();
   c.save();
-  if (elderMode && fade && !switched) {
+  if (calibratedAtlas && fade && !switched) {
     // Finish the last step into the opening during the existing screen fade.
     const u = Math.min(1, fade / .48);
     c.translate((realmStage.exitX - world) * u, 0);

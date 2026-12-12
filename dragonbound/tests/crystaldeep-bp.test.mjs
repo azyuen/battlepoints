@@ -35,3 +35,34 @@ test('Colossus telegraphs all three attacks and spent hazards expire',()=>{
  for(let i=0;i<150;i++){s.ai(boss,.04,i*.04,0,0,()=>{},()=>{});s.tickHazards(.04,0,0,()=>{},()=>{})}
  assert.equal(s.hazards.length,0);
 });
+
+test('Exit guards leave the doorway visible and every portal is within walking reach',()=>{
+ for(let i=0;i<3;i++){
+  const stage=new CrystalStage(i);
+  const guard=stage.spawn(enemyHealth).at(-1);
+  assert.ok(stage.exitX-guard.x>=47+45 || i===1 && stage.exitX-guard.x>=55);
+  assert.ok(stage.exitX+47<=stage.width);
+  stage.open=1;
+  assert.ok(stage.atExit(Math.min(stage.exitX,stage.width-65),guard.platform.h));
+ }
+});
+
+test('Cart pulls up beside the rock and lifts stop level with their landings',()=>{
+ for(const [room,carrier,landing] of [[0,0,3],[0,1,6],[1,1,6],[2,0,15],[3,0,3]]){
+  const stage=new CrystalStage(room),lift=stage.carriers[carrier],ledge=stage.platforms[landing];
+  if(stage.control)stage.control.on=true;
+  let x=lift.x,h=lift.h;
+  const duration=Math.PI/(room===2?.28:.75);
+  for(let i=0;i<480;i++){
+   const move=stage.advance(duration/240,0,x,h,true,false);
+   x+=move.carryX;h+=move.carryH;
+   assert.ok(Math.abs(h-lift.body.h)<.001);
+   assert.ok(Math.abs(x-(lift.body.a+lift.body.b)/2)<.001);
+   if(i===239){
+    assert.ok(Math.abs(h-ledge.h)<.001);
+    if(lift.key==='cart')assert.ok(Math.abs(lift.body.b-ledge.a)<=1);
+   }
+  }
+  assert.ok(Math.abs(x-lift.x)<.001 && Math.abs(h-lift.h)<.001);
+ }
+});

@@ -1,28 +1,42 @@
 import {PlatformRoute} from './platform-route.mjs';
-import {loadCrystalArt,prop,portal,ring} from './crystaldeep-art.mjs';
+import {drawCrystalEnemy,loadCrystalArt,prop,portal,ring} from './crystaldeep-art.mjs';
 // Surface coordinates are measured on the 660-wide panoramas and 340-wide reservoir reference.
 const rooms=[
  {title:'Shimmerstone Mines',file:'shimmerstone-mines',w:660,h:220,floor:176,s:2,
   ledges:[[0,142,84],[132,195,114],[253,356,130],[339,431,94],[414,467,66],[535,620,112],[552,660,58]],
-  enemies:[['warden',0,.27],['bat',3,.6],['prowler',0,.68],['prism',6,.55]],exit:[609,112],
-  control:['lever',178,176],machine:['engine',211,176],moving:[['cart',218,176,65,-45],['lift',523,176,0,-66]],spring:[468,176],
+  enemies:[['warden',0,.39],['bat',3,.6],['prowler',0,.68],['prism',6,.19]],exit:[600,112],
+  control:['lever',169,176],machine:['engine',104,176],moving:[['cart',206,153,26,-23],['lift',494,176,0,-64]],spring:[451,176],
   hint:'Pull the mine lever with Cast to start the ore cart and the exit lift.'},
  {title:'Amethyst Vault',file:'amethyst-vault',w:660,h:220,floor:199,s:2,
-  ledges:[[99,194,169],[115,181,121],[169,273,95],[335,392,167],[410,469,157],[383,474,102],[527,588,142],[558,604,180],[527,644,91]],
-  enemies:[['prowler',0,.25],['prism',1,.44],['bat',4,.5],['warden',0,.75],['prism',8,.55]],exit:[590,180],
-  control:['plate',145,169],machine:['forge',85,199],moving:[['bridge',270,199,64,0],['lift',482,199,0,-98]],spring:[207,199],
+  ledges:[[99,194,169],[115,181,121],[169,273,95],[335,392,167],[410,469,157],[383,474,102],[527,590,142],[558,612,180],[527,644,91]],
+  enemies:[['prowler',0,.25],['prism',1,.8],['bat',4,.5],['warden',0,.75],['prism',8,.12]],exit:[592,180],
+  control:['plate',145,169],machine:['forge',85,199],moving:[['bridge',270,199,64,0],['lift',497,199,0,-97]],spring:[207,199],
   hint:'Climb onto the pressure plate above the vault entrance to energise the crystal bridge.'},
  {title:'Sunken Reservoir',file:'sunken-reservoir',w:340,h:372,floor:344,s:2.7,galleryStop:(344-179)/293,
   ledges:[[0,94,316],[132,169,323],[82,123,291],[213,279,291],[141,204,275],[246,281,241],[62,99,247],[186,232,251],[0,287,179],[6,143,139],[222,275,144],[145,180,130],[200,235,106],[231,281,84],[261,340,51]],
-  enemies:[['warden',0,.38],['bat',4,.78],['prism',6,.5],['prowler',9,.74],['bat',13,.6],['prism',15,.7]],exit:[311,51],
-  control:['lever',66,344],machine:['pump',93,344],moving:[['lift',297,344,0,-293]],spring:[125,344],
+  enemies:[['warden',0,.48],['bat',4,.78],['prism',6,.5],['prowler',9,.74],['bat',13,.6],['prism',15,.17]],exit:[318,51],
+  control:['lever',66,344],machine:['pump',96,344],moving:[['lift',294,344,0,-293]],spring:[145,344],
   hint:'Open the pump valve with Cast. The shaft lift pauses at the gallery and upper tank.'},
  {title:'Obsidian Abyss',file:'obsidian-abyss',w:660,h:220,floor:188,s:2,
   ledges:[[36,139,147],[18,116,105],[134,187,117],[204,257,79],[224,293,125],[277,324,62],[371,650,181]],
   enemies:[['prowler',0,.22],['prism',1,.65],['bat',5,.55],['warden',7,.4],['bat',7,.83]],exit:[592,181],
-  machine:['forge',184,188],moving:[['deck',158,188,0,-72],['bridge',319,176,42,-20]],spring:[263,188],
+  machine:['forge',201,188],moving:[['deck',158,188,0,-71],['bridge',319,176,42,-20]],spring:[263,188],
   hint:'Clear the lava galleries. The Obsidian Colossus guards the arena on the right.'}
 ];
+// Same body sizes as the lesson atlas, converted at 2.5 world units per lesson unit.
+// Use the idle frame scale for every pose, including extended limbs and effects.
+export const crystalSize={bat:87.5,warden:125,prism:100,prowler:107.5,colossus:227.5};
+const aim={bat:45,warden:58,prism:58,prowler:48,colossus:112};
+const reachOffset={prowler:-5,prism:4,warden:1,bat:3};
+export function crystalAim(e){return aim[e.species]}
+export function drawCrystalGuard(c,e,height){
+ const attacking=e.hp>0&&(e.cast>0||e.poseTime>0);
+ const dx=attacking?(reachOffset[e.species]||0):0;
+ const pad=e.species==='prowler'?1.45:e.species==='bat'?.8:1;
+ const unit=2.5*height/crystalSize[e.species];
+ c.save();c.translate(dx*unit,pad*unit);
+ drawCrystalEnemy(c,e,height);c.restore()
+}
 export const crystalCounts=rooms.map(r=>r.enemies.length);
 export const crystalNames={warden:'Geode Warden',bat:'Shardwing',prowler:'Amethyst Prowler',prism:'Prism Sentinel',colossus:'Obsidian Colossus'};
 const classes={warden:'sentinel',bat:'wraith',prowler:'wraith',prism:'cog',colossus:'bell'};
@@ -30,6 +44,7 @@ export function crystalImages(){loadCrystalArt();return rooms.map(r=>{const im=n
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export class CrystalStage extends PlatformRoute{
  constructor(room){super(room,rooms[room])}
+ get exitX(){return this.map.exit[0]*this.map.s}
  get instruction(){return this.open>0?'Enter the glowing amethyst portal.':this.room===3?this.map.hint:this.control.on?'Defeat the remaining guards and enter the portal'+(this.room===2?' on the top balcony.':'.'):this.map.hint}
  spawn(health){
   const list=[...this.map.enemies];if(this.room===3)list.push(['colossus',7,.62]);
@@ -41,11 +56,11 @@ export class CrystalStage extends PlatformRoute{
  }
  draw(c,camera,floor,t){
   const r=this.map,d=this.control,on=!d||d.on,mx=r.machine[1]*r.s-camera,my=floor-(r.floor-r.machine[2])*r.s;
-  prop(c,'pipe',mx+38,my,60);prop(c,on?'flow':'pipe',mx+78,my,32);prop(c,'elbow',mx+99,my,23);
+  prop(c,'pipe',mx+38,my,60);prop(c,on?'flow':'pipe',mx+72,my,32);prop(c,'elbow',mx+89,my,23);
   prop(c,r.machine[0],mx,my,74);prop(c,this.room===2?'tank':'gauge',mx+49,my-5,27);
   if(this.room===0){prop(c,'ore',mx-44,my,30);prop(c,'manifold',mx+86,my-15,34)}
   if(this.room===1){prop(c,'beacon',mx+82,my-7,36);if(on)prop(c,'aura',mx+82,my-23,26)}
-  if(this.room===2){prop(c,'valve',mx+104,my-16,32);prop(c,'piston',mx-40,my,20,on?30+7*Math.sin(t*3):30)}
+  if(this.room===2)prop(c,'valve',mx+84,my-11,28);
   if(this.room===3){prop(c,'tank',mx+54,my,32);prop(c,'sparks',mx,my-36,17+4*Math.sin(t*7))}
   c.save();c.translate(mx+16,my-20);c.rotate(this.time*2);prop(c,'cog',0,10,20);c.restore();
   if(on){c.save();c.globalAlpha=.6;prop(c,this.room===2?'water':'steam',mx,my-39-(t*14)%25,20);c.restore()}
@@ -54,11 +69,18 @@ export class CrystalStage extends PlatformRoute{
   if(this.room===1){
    const edge=264*r.s-camera;
    c.save();c.beginPath();c.rect(edge-22,floor-95,48,96);c.clip();prop(c,'gate',edge,floor+90*this.gate,48,90);c.restore();
-   if(this.gate>0)prop(c,'bridge',edge+74*this.gate,floor+24,148*this.gate,26);
+   // Keep the walkable floor continuous beneath the sliding section.
+   const span=this.carriers[0].body;
+   for(const [a,b] of [[edge,span.a-camera],[span.b-camera,edge+154]]){
+    if(b>a){c.save();c.beginPath();c.rect(a,floor-4,b-a,32);c.clip();
+     prop(c,'bridge',edge+77,floor+25,154,28);c.restore()}
+   }
   }
   for(const v of this.carriers){const xx=(v.body.a+v.body.b)/2-camera,y=floor-v.body.h;
-   if(this.room===2){prop(c,'drum',v.x-camera,floor-822,50);const len=Math.max(0,Math.min(822-v.body.h,822));if(len)prop(c,'cable',xx,y,8,len)}
-   prop(c,v.key,xx,y+(v.key==='cart'?50:25),v.width,v.key==='cart'?53:28)
+   if(this.room===2){const top=floor-this.floor+42;
+    if(y>top)prop(c,'cable',xx,y,8,y-top);
+    prop(c,'drum',xx,top+3,50)}
+   prop(c,v.key,xx,y+(v.key==='cart'?49:25),v.width,v.key==='cart'?53:28)
   }
   if(this.room!==3)portal(c,r.exit[0]*r.s-camera,floor-(r.floor-r.exit[1])*r.s,this.open);
   for(const p of this.hazards){
