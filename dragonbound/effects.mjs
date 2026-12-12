@@ -479,6 +479,17 @@ export function walkingParty(c,loadout,seconds,amount=1,strength=1,atlas=null){
  if(grounded&&n>=4){drawDragon();drawWizard()}else{drawWizard();drawDragon()}
 }
 
+// At release the walking staff has reached its full 30 degree tilt.
+// Return a drawing offset relative to the boots, independent of projectile physics.
+export function walkingCastTip(staff){
+ if(!walkingStaffAtlas.naturalWidth)return null;
+ const p=staffAnchor(staff),angle=Math.PI/6;
+ return {
+  x:partyScale.wizardX*(27+.98*(p.x*Math.cos(angle)-p.y*Math.sin(angle))),
+  y:partyScale.wizardY*(-32+.98*(p.x*Math.sin(angle)+p.y*Math.cos(angle)))
+ };
+}
+
 export function walkingAction(c,loadout,t,atlas,state){
  Object.assign(config,loadout);
  const {x,face,jump,moving,summoned,attack,attackTime,version}=state;

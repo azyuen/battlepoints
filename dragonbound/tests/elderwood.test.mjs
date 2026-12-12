@@ -53,3 +53,37 @@ test('Lesson travel follows opened gates and cleared finales, including only the
  assert.equal(elderExit('thornak',6,false),false);
  assert.equal(elderExit('relay',6,true),false);
 });
+
+test('Labyrinth switch, wall and extending rail follow one simulation clock',()=>{
+ const stage=new ElderStage(2),[lever,plate]=stage.switches;
+ const rail=stage.devices.find(d=>d.kind==='retract');
+ const lift=stage.devices.find(d=>d.kind==='wood');
+ assert.ok(lift.surface.b<plate.x-20);
+ assert.ok(stage.spawn(enemyHealth)[1].x>plate.x+70);
+ assert.ok(!stage.platforms.includes(rail.surface));
+ lever.on=true;
+ for(let i=0;i<20;i++)stage.advance(1/60,i/60,lever.x,0,true,false);
+ assert.ok(Math.abs(stage.walls[0].u-.5)<1e-6);
+ assert.equal(stage.walls[1].u,0);
+ assert.ok(!stage.platforms.includes(rail.surface));
+ for(let i=1;i<=60;i++){
+  stage.advance(1/60,i/60,plate.x,plate.h,true,false);
+  assert.equal(rail.surface.a,rail.x);
+  assert.ok(Math.abs(rail.surface.b-rail.x-100*i/60)<1e-6);
+ }
+ assert.equal(stage.platforms.filter(p=>p===rail.surface).length,1);
+ assert.equal(stage.walls[1].u,1);
+});
+
+test('Worldroot portal and balcony springs sit on their painted ledges',()=>{
+ const stage=new ElderStage(1);
+ const fixed=stage.platforms.slice(0,13);
+ for(const d of stage.devices.filter(d=>d.kind==='spring'&&d.h!==290)){
+  assert.ok(fixed.some(p=>d.x>=p.a&&d.x<=p.b&&Math.abs(d.h-p.h)<1));
+ }
+ const ledge=stage.platforms[11];
+ assert.ok(stage.exitX>ledge.a&&stage.exitX<ledge.b);
+ stage.open=1;
+ assert.ok(stage.atExit(stage.exitX,ledge.h+24));
+ assert.ok(stage.atExit(stage.exitX,ledge.h-24));
+});

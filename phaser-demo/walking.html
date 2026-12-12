@@ -179,12 +179,12 @@ body.embedded:not(.in-combat) #controls button:active::before{background-positio
 <div id="loadout"></div><p id="wallet">Demo balance: 2100 BP · Entry: 100 BP</p><p id="encounterName">Next: Frostveil</p><p id="rewardResult" role="status"></p><button id="startGame" type="button" style="width:100%;margin-top:12px;background:#405f56;color:white">Enter encounter · 100 BP</button><p id="status" role="status">Loading original game sprites…</p><p>Hold Left or Right to explore. Jump and attack together. Summon calls your dragon for one attack. Keyboard: ←/→ move, ↑ jump, A cast/interact, S melee, D dragon, 1 HP potion, 2 MP potion.</p><p><a href="./">Effects Lab</a> · <a href="../dragonbound/">Dragonbound</a></p></main><dialog id="defeatDialog"><h2>Defeated</h2><p>As your strength fades, an ancient protection spell transports you safely back to camp.</p><p id="defeatSummary"></p><button id="defeatReturn">Return to camp</button></dialog><dialog id="victoryDialog"><h2>Victory!</h2><p>Guardian pacified. The corruption is suppressed for now.</p><div class="victoryArt"><canvas id="victoryClosed"></canvas><canvas id="victoryOpen"></canvas><canvas id="victoryPrize"></canvas></div><p id="victoryLabel"></p><button id="victoryAction">Open victory chest</button></dialog>
 <script src="../dragonbound/vendor/phaser.min.js"></script><script type="module">
 import {combatStats,strike,incoming,enemyProfile,enemyHealth} from '../dragonbound/encounter-stats.mjs?v=rpgscale17';
-import {walkingAction,config,growthNames,elements,costumeNames,staffNames,bookNames,motion,texturesReady,lootPortrait,eggPortrait} from '../dragonbound/effects.mjs?v=combat14';
+import {walkingAction,walkingCastTip,config,growthNames,elements,costumeNames,staffNames,bookNames,motion,texturesReady,lootPortrait,eggPortrait} from '../dragonbound/effects.mjs?v=combat15';
 import {towerEnemy} from '../dragonbound/tower-enemies.mjs?v=frostBP2';
 import {tideEnemy,tideLeviathan} from '../dragonbound/tide-art.mjs';
 import {foundryEnemy,brassColossus} from '../dragonbound/foundry-art.mjs';
 const W=640,H=360,stage=document.querySelector('#stage'),status=document.querySelector('#status');
-import {ElderStage,counts as elderCounts,enemySize,drawForestEnemy,forestImages} from '../dragonbound/elderwood-bp.mjs';
+import {ElderStage,counts as elderCounts,enemySize,drawForestEnemy,forestImages,forestAim} from '../dragonbound/elderwood-bp.mjs?v=elderBP2';
 import {CrystalStage,crystalCounts,crystalImages,crystalNames} from '../dragonbound/crystaldeep-bp.mjs';
 import {crystalSize,drawCrystalEnemy} from '../dragonbound/crystaldeep-art.mjs';
 import {DuneStage,duneCounts,duneHalls,duneNames} from '../dragonbound/dunewatch-bp.mjs';
@@ -203,6 +203,7 @@ const realmEnemySizes=voidMode?voidSizes:emberMode?emberSizes:duneMode?duneSizes
 const drawRealmEnemy=voidMode?voidEnemy:emberMode?emberEnemy:duneMode?duneEnemy:crystalMode?drawCrystalEnemy:drawForestEnemy;
 const realmEnemyNames=voidMode?voidNames:emberMode?emberNames:duneMode?duneNames:crystalMode?crystalNames:{stump:'Stump Golem',boar:'Thorn Boar',owl:'Forest Owl',moth:'Fairy Moth',elder:'Elder Golem',thornak:'Thornak'};
 const realmHalls=voidMode?voidHalls():emberMode?emberHalls():duneMode?duneHalls():crystalMode?crystalImages():atlasMode?forestImages():[];
+const elderMode=atlasMode&&StageClass===ElderStage;
 let realmStage=atlasMode?new StageClass(0):null;
 function realmHurt(raw){
  if(hitCooldown||death||won)return;
@@ -469,6 +470,7 @@ function background(c){if(atlasMode){if(im.naturalWidth)c.drawImage(im,-camera,-
 }
 function levelEnd(){if(atlasMode)return realmStage.width-65;if(platformMode()&&!stormMode())return PW-65;if(stormMode()&&room>=1)return room===2?835:1471;if(encounter.prefix==='storm')return Math.max(575,im.naturalWidth*skywalkScale()-65||575);return im.naturalWidth?Math.max(575,im.naturalWidth*Math.max(W/im.naturalWidth,285/(527*im.naturalHeight/683))-65):575}
 const enemyScale={cog:3.2,wraith:3.0,sentinel:3.1,bell:2.7};
+const targetScreenY=e=>(elderMode?floorY()-forestAim(e):enemyY[e.kind]+groundOffset())-enemyHeight(e);
 const enemyY={cog:212,wraith:202,sentinel:202,bell:152};
 // Scale the art around the support point. Keep combat reach and timing unchanged.
 const frostBarHeight = { cog: 112, wraith: 141, sentinel: 135 };
@@ -477,6 +479,7 @@ const stormWidths = { cog: 52, wraith: 51, sentinel: 56 };
 const stormBarHeight = { cog: 111, wraith: 126, sentinel: 135 };
 const usesFrostArt = e => encounter.prefix === "tower" || (stormMode() && e.frost);
 function enemyArtFactor(e) {
+  if (elderMode) return {stump:.84,boar:.98,owl:.75,moth:.67,elder:1,thornak:.92}[e.species];
   if (e.kind === "bell") return 1;
   if (usesFrostArt(e)) return 0.84;
   if (stormMode()) return stormWidths[e.kind] / (e.kind === "sentinel" ? 65 : 42);
@@ -691,6 +694,7 @@ function placeRoomEnemies() {
   placed = true;
 }
 function resetRoom(){potionDrops.length=0;potionPuffs.length=0;fallOrigin=null;fallPeak=null;fanSafeHeight=null;fallDust=[];fanAscent=false;fanCooldown=0;clearAttacks();observatoryOpen=0;damageLabels.length=0;playerBolts.length=0;state.dragonLife=0;world=65;camera=0;cameraY=0;groundedPlatform=true;state.x=65;state.face=1;state.jump=realmStage?.entryHeight||0;vy=0;recoil=0;state.attack=null;state.attackTime=0;state.target=null;state.targetDistance=null;enemies.length=0;shots.length=0;sparks.length=0;spawned=0;spawn=.5;bossSpawned=false;placed=false;mobileQueue=[];}
+let bossStartHeight=0;
 let bossIntro=0,bossStart=0,death=null,totalDealt=0;
 const enemyName=k=>k==='bell'?encounter.boss:({tower:{cog:'Cog crawler',wraith:'Frost wraith',sentinel:'Frozen sentinel'},tide:{cog:'Crab',wraith:'Ray',sentinel:'Jelly'},storm:{cog:'Sky drone',wraith:'Wind spirit',sentinel:'Sky griffin'},foundry:{cog:'Mite',wraith:'Drone',sentinel:'Guard'}}[encounter.prefix]?.[k]||k);
 function battleLog(message,type='neutral'){const list=document.getElementById('battleEntries'),line=document.createElement('div');line.className='log-'+type;line.textContent=message;list.prepend(line);list.scrollTop=0;}
@@ -943,7 +947,7 @@ function visualAttack(){const k=['melee','staff','dragon'].find(k=>attacks.has(k
 function clearAttacks(){attacks.clear();lastInputs.clear();state.attack=null;state.dragonAction=null;state.staffAction=null;}
 const playerBolts=[];
 function render(c, now) {
-  state.usePartyScale = encounter.prefix === 'tower' || stormMode();
+  state.usePartyScale = encounter.prefix === 'tower' || stormMode() || elderMode;
   if (bpPaused) return;
   const dt = last === null ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
@@ -1044,9 +1048,15 @@ function render(c, now) {
       }
       const u = Math.min(1, Math.max(0, (bossIntro - 0.35) / 0.95));
       world = bossStart + (goal - bossStart) * u;
-      camera = Math.max(0, Math.min(levelEnd() - 575, world - 150));
+      if (elderMode) {
+        // Carry the wizard into the throne shot without snapping between floors.
+        state.jump = bossStartHeight + (boss.platform.h - bossStartHeight) * u + 48 * Math.sin(Math.PI * u);
+        cameraY = Math.max(0, Math.min(realmStage.height - H, realmStage.floor - state.jump - 245));
+        groundedPlatform = u === 0 || u === 1;
+      }
+      camera = Math.max(0, Math.min(levelEnd() - 575, world - (elderMode ? 220 : 150)));
       state.x = world - camera;
-      state.face = 1;
+      state.face = elderMode && goal < bossStart && u < 1 ? -1 : 1;
       state.moving = u > 0 && u < 1;
       state.walkDistance = (state.walkDistance || 0) + dt * 120;
       if (bossIntro >= 1.65) {
@@ -1094,10 +1104,11 @@ function render(c, now) {
       bossIntro = 0.01;
       battleLog("The " + encounter.boss + " approaches!", "win");
       bossStart = world;
+      bossStartHeight = state.jump;
       held.clear();
       shots.length = 0;
       clearAttacks();
-      state.jump = 0;
+      if (!elderMode) state.jump = 0;
       groundedPlatform = true;
       vy = 0;
       recoil = 0;
@@ -1582,7 +1593,7 @@ function render(c, now) {
             .sort((a, b) => Math.abs(a.x - origin) - Math.abs(b.x - origin))[0] || null;
         state.targetDistance = state.target ? (state.target.x - world) * state.face : null;
         state.targetY = state.target
-          ? enemyY[state.target.kind] + groundOffset() - enemyHeight(state.target)
+          ? targetScreenY(state.target)
           : null;
       }
       state.attackTime += dt;
@@ -1605,6 +1616,7 @@ function render(c, now) {
         state.boltFired = true;
         const speed = stats.projectileSpeed;
         playerBolts.push({
+          tip: elderMode ? walkingCastTip(loadout.staff) : null,
           x: world + state.face * 35,
           h: state.jump + 75,
           dir: state.face,
@@ -1765,13 +1777,14 @@ function render(c, now) {
       shadow(
         c,
         x,
-        floorY() - enemyHeight(e) + 2,
+        floorY() - (elderMode ? e.platform.h : enemyHeight(e)) + 2,
         { cog: 65, wraith: 65, sentinel: 80, bell: 120 }[e.kind] * enemyArtFactor(e),
         e.kind === "bell" ? 24 : 17 * enemyArtFactor(e),
         e.kind === "wraith" ? 0.32 : 0.48,
       );
     c.translate(x, floorY() - enemyHeight(e));
-    c.scale((e.x >= world ? 1 : -1) * enemyScale[e.kind], enemyScale[e.kind]);
+    const facing = elderMode && (e.cast > 0 || e.dash > 0 || e.poseTime > 0) ? -e.dir : e.x >= world ? 1 : -1;
+    c.scale(facing * enemyScale[e.kind], enemyScale[e.kind]);
     if (!drawEncounterEnemy(c, e, clock)) {
       c.fillStyle = "#9bb8cc";
       c.beginPath();
@@ -1848,7 +1861,7 @@ function render(c, now) {
       }
       c.restore();
     }
-    const barHeight = usesFrostArt(e) ? frostBarHeight[e.kind] : stormMode() && stormBarHeight[e.kind];
+    const barHeight = elderMode ? enemySize[e.species] + 8 : usesFrostArt(e) ? frostBarHeight[e.kind] : stormMode() && stormBarHeight[e.kind];
     const barY = barHeight
       ? floorY() - enemyHeight(e) - barHeight
       : enemyY[e.kind] + groundOffset() - enemyHeight(e) - 45;
@@ -1863,7 +1876,7 @@ function render(c, now) {
       c.fillText(e.effect, x, barY - 8);
       c.restore();
     }
-    if (e.hp > 0 && !e.arrival && !e.dormant) {
+    if (e.hp > 0 && !e.arrival && !e.dormant && !(elderMode && e.kind === "bell")) {
       c.fillStyle = "#342c38";
       c.fillRect(x - 18, barY, 36, 4);
       c.fillStyle = "#d67b83";
@@ -2140,8 +2153,10 @@ function render(c, now) {
     c.restore();
   }
   for (const p of playerBolts) {
-    const x = p.x - camera,
-      y = floorY() - p.h,
+    // Blend from the rendered orb to the existing straight flight path.
+    const launch = p.tip ? Math.max(0, 1 - (stats.range - p.left) / 75) : 0;
+    const x = p.x - camera + (launch ? p.dir * (p.tip.x - 35) * launch : 0),
+      y = floorY() - p.h + (launch ? (p.tip.y + 75) * launch : 0),
       element = stats.staffElement,
       color =
         {
@@ -2164,7 +2179,7 @@ function render(c, now) {
     c.strokeStyle = color;
     c.fillStyle = color;
     const beam = p.mode === "burst" || p.mode === "piercing",
-      tail = beam ? 90 : p.mode === "heavy" ? 32 : 20;
+      tail = Math.min(p.tip ? stats.range - p.left : Infinity, beam ? 90 : p.mode === "heavy" ? 32 : 20);
     const g = c.createLinearGradient(-tail, 0, 0, 0);
     g.addColorStop(0, "transparent");
     g.addColorStop(1, color);
@@ -2228,9 +2243,15 @@ function render(c, now) {
   state.playerHeight = state.jump;
   state.airborne = platformMode() ? !groundedPlatform : state.jump > 1;
   state.floorY = floorY();
-  partyShadows(c);
   c.save();
-  if (hitCooldown > 0 && !reduced.checked && Math.floor(hitCooldown * 12) % 2) c.globalAlpha = 0.28;
+  if (elderMode && fade && !switched) {
+    // Finish the last step into the opening during the existing screen fade.
+    const u = Math.min(1, fade / .48);
+    c.translate((realmStage.exitX - world) * u, 0);
+    c.globalAlpha *= 1 - u * u;
+  }
+  partyShadows(c);
+  if (hitCooldown > 0 && !reduced.checked && Math.floor(hitCooldown * 12) % 2) c.globalAlpha *= 0.28;
   walkingAction(c, loadout, clock, atlases[Math.floor(loadout.costume / 5)], state);
   c.restore();
   drawPotions(c);
@@ -2279,7 +2300,7 @@ const choices=[['growth','Dragon growth',growthNames,1],['element','Dragon type'
 for(const [key,name,opts,offset] of choices){const label=document.createElement('label');label.textContent=name;const select=document.createElement('select');if(key==='book'){const o=new Option('None','-1');select.add(o)}opts.forEach((v,i)=>select.add(new Option(v,String(i+offset))));select.value=String(loadout[key]);select.onchange=()=>{loadout[key]=Number(select.value)};label.append(select);document.querySelector('#loadout').append(label)}
 for(const key of ['left','right']){const b=document.querySelector('#'+key);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held.add(key)};for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>held.delete(key));}
 function jump(){if(playing&&!death&&!fade&&!bossIntro){if(platformMode()){if(groundedPlatform){fanAscent=false;fanSafeHeight=null;fallPeak=state.jump;groundedPlatform=false;vy=292;}}else if(!state.jump&&vy===0)vy=292;}}
-function attack(kind){if(!playing||fade||bossIntro||death||won||attacks.has(kind)||performance.now()-(lastInputs.get(kind)??-Infinity)<100)return;if(kind==='staff'&&!attacks.size&&portalUse()){lastInputs.set(kind,performance.now());return;}const cost=kind==='melee'?0:kind==='dragon'?stats.summonCost:stats.cost;if(mp>=cost){lastInputs.set(kind,performance.now());mp-=cost;state.attack=kind;state.attackTime=0;state.attackRange=kind==='melee'?65:kind==='dragon'?stats.dragonRange:stats.range;state.magicMode=stats.magicMode;state.castWorld=world;state.castFace=state.face;state.castHeight=state.jump;state.boltFired=false;if(kind==='dragon'){state.dragonFace=state.face;state.dragonWorld=world;state.dragonHeight=state.jump;state.dragonVy=0;state.dragonBlocked=0;state.dragonLife=stats.guardianDuration;state.guardianHP=stats.guardianHP;state.dragonBlockLimit=Infinity;}attackHit=false;const range=kind==='dragon'?stats.dragonRange:stats.range;const distances=enemies.filter(e=>e.hp>0&&!e.dormant&&!e.arrival&&nearHeight(e)).map(e=>(e.x-world)*state.face).filter(d=>d>0&&d<=range);state.targetDistance=distances.length?Math.min(...distances):null;state.target=enemies.filter(e=>e.hp>0&&!e.dormant&&!e.arrival&&nearHeight(e)&&(e.x-world)*state.face===state.targetDistance)[0]||null;state.targetY=state.target?enemyY[state.target.kind]+groundOffset()-enemyHeight(state.target):235+groundOffset();attacks.set(kind,storeAttack());visualAttack();updateCombatHud();}}
+function attack(kind){if(!playing||fade||bossIntro||death||won||attacks.has(kind)||performance.now()-(lastInputs.get(kind)??-Infinity)<100)return;if(kind==='staff'&&!attacks.size&&portalUse()){lastInputs.set(kind,performance.now());return;}const cost=kind==='melee'?0:kind==='dragon'?stats.summonCost:stats.cost;if(mp>=cost){lastInputs.set(kind,performance.now());mp-=cost;state.attack=kind;state.attackTime=0;state.attackRange=kind==='melee'?65:kind==='dragon'?stats.dragonRange:stats.range;state.magicMode=stats.magicMode;state.castWorld=world;state.castFace=state.face;state.castHeight=state.jump;state.boltFired=false;if(kind==='dragon'){state.dragonFace=state.face;state.dragonWorld=world;state.dragonHeight=state.jump;state.dragonVy=0;state.dragonBlocked=0;state.dragonLife=stats.guardianDuration;state.guardianHP=stats.guardianHP;state.dragonBlockLimit=Infinity;}attackHit=false;const range=kind==='dragon'?stats.dragonRange:stats.range;const distances=enemies.filter(e=>e.hp>0&&!e.dormant&&!e.arrival&&nearHeight(e)).map(e=>(e.x-world)*state.face).filter(d=>d>0&&d<=range);state.targetDistance=distances.length?Math.min(...distances):null;state.target=enemies.filter(e=>e.hp>0&&!e.dormant&&!e.arrival&&nearHeight(e)&&(e.x-world)*state.face===state.targetDistance)[0]||null;state.targetY=state.target?targetScreenY(state.target):235+groundOffset();attacks.set(kind,storeAttack());visualAttack();updateCombatHud();}}
 function summon(){attack('dragon');}
 const field=document.querySelector('#playfield'),full=document.querySelector('#full');
 let expanded=false;

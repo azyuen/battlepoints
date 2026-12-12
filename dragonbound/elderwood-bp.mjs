@@ -1,28 +1,28 @@
 import {elderFiles,floors,heights,elderTitles} from './elderwood.mjs';
-import {animal,door,object,windmill,logSprite,loadElderArt} from './elderwood-art.mjs';
+import {animal,door,object,drawBalanceParts,windmill,logSprite,loadElderArt} from './elderwood-art.mjs';
 const scale=.75;
 // Walkable tops measured on the original paintings; decorative arches have no bodies.
 const ledges=[
- [[1110,1630,634],[380,863,561],[1010,1450,409],[12,420,440],[312,775,348],[1360,1774,222]],
- [[297,489,1174],[0,314,1026],[735,1086,1060],[263,543,855],[790,1086,788],[0,294,691],[629,824,636],[345,564,509],[809,1086,506],[0,316,423],[694,1086,243],[218,470,202]],
+ [[1110,1630,651],[380,870,570],[1010,1450,409],[12,420,450],[292,785,359],[1360,1774,222]],
+ [[297,489,1174],[0,314,1039],[735,1086,1070],[263,543,855],[790,1086,788],[0,294,710],[629,824,636],[345,564,509],[805,1086,514],[0,316,423],[705,1086,250],[218,470,202]],
  [[1220,1390,632],[1010,1234,534],[530,840,570],[0,357,502],[1325,1740,397],[650,920,403],[905,1300,328],[225,535,390],[45,415,252],[1260,1610,204]],
- [[207,572,540],[645,1203,488],[1225,1550,540],[0,390,390],[1400,1774,390],[540,744,318],[1100,1320,317]]
+ [[207,572,550],[645,1203,496],[1225,1550,550],[0,390,390],[1400,1774,390],[540,744,318],[1100,1320,317]]
 ];
 // Moving mechanisms use world coordinates above the floor. A spring at floor level
 // can be mounted just by walking onto it; airborne landings activate it again.
 const devices=[
  [['spring',350,0],['wood',510,20,0,125],['balance',700,53],['span',880,65,70,0],['plate',1020,0],['wall',1150,0]],
- [['plate',100,0],['mill',235,0],['wood',345,0,52,414],['spring',126,0],['spring',301,110],['span',435,394],['wood',478,367,58,456],['spring',101,222],['spring',505,290],['spring',88,472],['spring',603,609],['balance',350,798]],
- [['lever',136,0],['wall',350,0],['wood',465,0,0,180],['spring',764,0],['plate',483,159],['wall',924,0],['span',905,144,85,0],['balance',840,102],['retract',690,158]],
+ [['plate',100,0],['mill',235,0],['wood',345,0,52,414],['spring',126,0],['spring',301,109.5],['span',435,394],['wood',478,367,58,456],['spring',101,211],['spring',505,290],['spring',88,457.5],['spring',636,604.5],['balance',350,798]],
+ [['lever',136,0],['wall',350,0],['wood',420,0,0,180],['spring',764,0],['plate',500,159],['wall',924,0],['span',852,144,85,0],['balance',840,102],['retract',690,158]],
  [['spring',324,0],['wood',486,20,0,188],['balance',604,110],['spring',1010,0],['wood',894,22,0,190]]
 ];
 const populations=[
  [['stump',0,.24],['boar',0,.58],['owl',1,.53],['stump',1,.83]],
  [['stump',0,.55],['boar',2,.6],['owl',4,.5],['moth',5,.5],['owl',8,.5],['moth',11,.5]],
- [['boar',0,.53],['stump',3,.55],['moth',1,.5],['elder',0,.89]],
+ [['boar',0,.53],['stump',3,.84],['moth',1,.5],['elder',0,.89]],
  [['boar',0,.28],['stump',0,.82],['owl',1,.55],['moth',3,.45],['elder',0,.56]]
 ];
-const exits=[[1230,0],[687,(1320-243)*scale],[1250,0],[665,(760-488)*scale]];
+const exits=[[1230,0],[687,(1320-250)*scale],[1250,0],[665,(760-496)*scale]];
 const classes={stump:'cog',boar:'wraith',owl:'wraith',moth:'cog',elder:'sentinel',thornak:'bell'};
 export const counts=populations.map(a=>a.length);
 export class ElderStage {
@@ -31,10 +31,12 @@ export class ElderStage {
   this.platforms=[{a:0,b:this.width,h:0},...ledges[room].map(([a,b,y])=>({a:a*scale,b:b*scale,h:this.floor-y*scale}))];
   this.devices=devices[room].map(([kind,x,h,dx=0,dy=0])=>{
    const d={kind,x,h,dx,dy,u:0};if(['balance','wood','span','spring','retract'].includes(kind)){
-    const width=kind==='spring'?56:104;d.surface={a:x-width/2,b:x+width/2,h:h+(kind==='spring'?11:0)};this.platforms.push(d.surface)
-   }if(kind==='retract')d.surface.b=d.surface.a=x;return d;
+    const width=kind==='spring'?56:104;d.surface={a:x-width/2,b:x+width/2,h:h+(kind==='spring'?11:0)};if(kind!=='retract')this.platforms.push(d.surface)
+   }return d;
   });
   this.switches=this.devices.filter(d=>d.kind==='plate'||d.kind==='lever');this.hazards=[];this.open=0;
+  this.walls=this.devices.filter(d=>d.kind==='wall');
+  this.walls.forEach((wall,i)=>wall.control=this.switches[i]);
  }
  spawn(health){
   const list=[...populations[this.room]];if(this.room===3)list.push(['thornak',2,.5]);
@@ -42,6 +44,7 @@ export class ElderStage {
    const hp=Math.round(health(kind)*(species==='thornak'?1.75:species==='elder'?1.25:1));return {species,kind,platform,x,anchor:x,hp,maxHp:hp,hit:0,fire:1.8,arrival:.4,dormant:species==='thornak'};
   });
  }
+ get exitX(){return exits[this.room][0]}
  get powered(){return this.switches.every(d=>d.on)}
  get instruction(){
   if(this.open>0)return 'Enter the glowing portal'+(this.room===1?' on the upper canopy.':'.');
@@ -54,7 +57,14 @@ export class ElderStage {
   let carryX=0,carryH=0,launch=false;
   for(const d of this.devices){
    if(d.kind==='plate'&&Math.abs(x-d.x)<42&&Math.abs(h-d.h)<25)d.on=true;
-   if(d.kind==='retract'){d.u=Math.min(1,d.u+(this.powered?dt:0));d.surface.a=d.x;d.surface.b=d.x+100*d.u;continue}
+   if(d.kind==='wall'&&d.control.on)d.u=Math.min(1,d.u+dt*1.5);
+   if(d.kind==='retract'){
+    if(!this.powered||!dt)continue;
+    if(!d.u)this.platforms.push(d.surface);
+    d.u=Math.min(1,d.u+dt);
+    d.surface.a=d.x;d.surface.b=d.x+100*d.u;
+    continue;
+   }
    if(!d.surface)continue;
    const p=d.surface,riding=grounded&&x>=p.a-8&&x<=p.b+8&&Math.abs(h-p.h)<2;
    if(d.kind==='spring'){
@@ -77,22 +87,34 @@ export class ElderStage {
   return {carryX,carryH,launch};
  }
  constrain(x,previous,h){
-  const walls=this.devices.filter(d=>d.kind==='wall');
-  for(const [i,d] of walls.entries())if(previous<d.x&&!this.switches[i]?.on&&h<d.h+65&&Math.abs(x-d.x)<30)return previous<=d.x?d.x-30:d.x+30;
+  for(const d of this.walls)if(previous<d.x&&!d.control.on&&h<d.h+65&&Math.abs(x-d.x)<30)return previous<=d.x?d.x-30:d.x+30;
   return x;
  }
  atExit(x,h){const [px,ph]=exits[this.room];return this.open>=1&&Math.abs(px-x)<34&&Math.abs(ph-h)<25}
  draw(c,camera,floor,t){
-  for(const d of this.devices){const x=(d.surface?(d.surface.a+d.surface.b)/2:d.x)-camera,y=floor-d.h;
-   if(d.kind==='retract'){if(d.u>.01)object(c,'rail',d.x-camera+50*d.u,y+28,100*d.u)}
-   else if(d.kind==='spring'){const pose=d.u>0?1:d.cool>.45?3:0;object(c,'spring'+pose,x,y+6,56)}
-   else if(d.kind==='mill')windmill(c,x,y,77,this.powered?t*3:0);
-   else if(d.kind==='wood'||d.kind==='span')object(c,d.kind,x,floor-d.surface.h+30,104);
-   else if(d.kind==='balance'){c.save();c.translate(x,y);c.rotate(d.angle||0);object(c,'beam',0,33,104);c.restore()}
-   else if(d.kind==='wall'){const index=this.devices.filter(v=>v.kind==='wall').indexOf(d);if(this.switches[index]?.on)d.u=Math.min(1,d.u+.025);c.save();c.beginPath();c.rect(x-40,y-70,80,71);c.clip();object(c,'wall',x,y+62*d.u,80);c.restore()}
-   else object(c,d.kind+(d.on?'1':'0'),x,y+3,46);
+  for(const d of this.devices){const x=(d.surface&&d.kind!=='retract'?(d.surface.a+d.surface.b)/2:d.x)-camera,y=floor-d.h;
+   if(d.kind==='retract'){
+    // Reveal the rail at its full thickness as the walkable portion extends.
+    c.save();c.beginPath();c.rect(x,y-12,100*d.u,48);c.clip();
+    object(c,'rail',x+100*d.u-50,y+28,100);c.restore();
+   }
+   else if(d.kind==='spring'){
+    if(this.room===1&&d.h===290)object(c,'rail',x,y+19,76);
+    // The compressed pad sits flush with the boots. Keep the base fixed on release.
+    const pose=d.u>0?1:d.cool>.64?3:d.cool>.5?2:0;
+    c.save();c.translate(x,y);c.scale(1,[.72,.48,.75,.88][pose]);
+    object(c,'spring'+pose,0,3,56);c.restore();
+   }
+   else if(d.kind==='mill')windmill(c,x,y+2,77,this.powered?t*3:0);
+   else if(d.kind==='wood'||d.kind==='span')object(c,d.kind,x,floor-d.surface.h+(d.kind==='span'?34:30),104);
+   else if(d.kind==='balance'){drawBalanceParts(c,x,y,d.angle||0)}
+   else if(d.kind==='wall'){c.save();c.beginPath();c.rect(x-40,y-70,80,71);c.clip();object(c,'wall',x,y+2+68*d.u,80);c.restore()}
+   else if(d.kind==='plate'&&this.room===1)object(c,'plate'+Number(!!d.on),x-22,y+2,39);
+   else object(c,d.kind+(d.on?'1':'0'),x,y+2,46);
   }
-  const [x,h]=exits[this.room];door(c,x-camera,floor-h,102,this.open);
+  // The final arena goes straight to the chest after Thornak falls.
+  const [x,h]=exits[this.room];
+  if(this.room!==3)door(c,x-camera,floor-h+3,132,this.open);
   for(const p of this.hazards){
    const xx=p.x-camera,yy=floor-p.h;
    if(p.type==='log')logSprite(c,xx,yy,p.age*7,54);
@@ -138,8 +160,17 @@ export class ElderStage {
   });
  }
 }
-export const enemySize={stump:57,boar:65,owl:52,moth:43,elder:100,thornak:215};
+// Match the visible lesson silhouettes at 95 BP units per wizard.
+export const enemySize={stump:105,boar:108,owl:90,moth:88,elder:128,thornak:229};
+const idleHeight={stump:175,boar:154,owl:130,moth:115,elder:230,thornak:498};
+export function forestAim(e){
+ if(e.species==='thornak'&&(e.cast>0||e.poseTime>0))return {slam:93,log:113,whip:98}[e.move];
+ return {stump:50,boar:45,owl:43,moth:40,elder:60,thornak:125}[e.species];
+}
 export function drawForestEnemy(c,e,height){const boss=e.species==='thornak';const pose=e.hp<=0?(boss?4:2):e.cast>0||e.poseTime>0?(boss?{slam:1,log:2,whip:3}[e.move]:1):0;
- c.save();if(boss&&e.hp>0&&e.hp/e.maxHp<.7){c.shadowColor='#a7de72';c.shadowBlur=e.hp/e.maxHp<.35?7:3}c.scale(-1,1);animal(c,e.species,pose,0,0,height);c.restore();
+ c.save();if(boss&&e.hp>0&&e.hp/e.maxHp<.7){c.shadowColor='#a7de72';c.shadowBlur=e.hp/e.maxHp<.35?7:3}c.scale(-1,1);
+ const z=height/idleHeight[e.species];
+ const dx=pose===1?({stump:15,boar:-22.5,owl:7.5}[e.species]||0)*height/enemySize[e.species]:0;
+ animal(c,e.species,pose,dx,(boss?7:6)*z,height);c.restore();
 }
 export function forestImages(){loadElderArt();return elderFiles.map(file=>{const im=new Image();im.src=new URL('./assets/'+file,import.meta.url);return im})}

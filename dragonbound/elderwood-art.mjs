@@ -272,3 +272,12 @@ export function elderScene(c,key,floor,spell,power,time,battle,exit,walk,rise){
  }
  return machine(c,key,floor,power,walk,rise);
 }
+
+// BP balances pivot at the middle of the walkable plank. Keep the base upright.
+export function drawBalanceParts(c,x,y,angle){
+ paint(c,'mechanisms',[591,765,146,70],x,y+32,.31);
+ c.save();c.translate(x,y);c.rotate(angle);
+ paint(c,'mechanisms',[499,722,332,43],0,10,104/332);
+ c.restore();
+ paint(c,'mechanisms',[642,733,45,43],x,y+15,.31);
+}
