@@ -1,139 +1,145 @@
-// An installation only becomes available offline after the complete game is cached.
-const prefix='dragonbound-v2-'+self.registration.scope+'-';
-const cacheName=prefix+'__BUILD_VERSION__';
-const assets=[
-  "./",
-  "./index.html",
-  "./dragonbound/",
-  "./manifest.webmanifest",
-  "./dragonbound/adaptive.mjs",
-  "./dragonbound/app.mjs",
-  "./dragonbound/lore.mjs",
-  "./dragonbound/fracture.mjs",
-  "./dragonbound/apple-touch-icon.png",
-  "./dragonbound/art.mjs",
-  "./dragonbound/bosses.mjs",
-  "./dragonbound/camp.mjs",
-  "./dragonbound/catalogue.mjs",
-  "./dragonbound/choreography.mjs",
-  "./dragonbound/cinema.mjs",
-  "./dragonbound/chronosia-art.mjs",
-  "./dragonbound/hall-backdrops.mjs",
-  "./dragonbound/machinery-art.mjs",
-  "./dragonbound/vendor/phaser.min.js",
-  "./dragonbound/clock.mjs",
-  "./dragonbound/combat-art.mjs",
-  "./dragonbound/combat-view.mjs",
-  "./dragonbound/combat.mjs",
-  "./dragonbound/companion.mjs",
-  "./dragonbound/content.mjs",
-  "./dragonbound/crest.svg",
-  "./dragonbound/dragonbound-icon.png",
-  "./dragonbound/dungeons.mjs",
-  "./dragonbound/effects.mjs",
-  "./dragonbound/dragon-cuts.mjs",
-  "./dragonbound/encounters.mjs",
-  "./dragonbound/fractions.mjs",
-  "./dragonbound/frost-art.mjs",
-  "./dragonbound/frostveil-v3.mjs",
-  "./dragonbound/frost-encounters.mjs",
-  "./dragonbound/elderwood-art.mjs",
-  "./dragonbound/elderwood-bp.mjs",
-  "./dragonbound/crystaldeep.mjs",
-  "./dragonbound/crystaldeep-scenes.mjs",
-  "./dragonbound/voidlands.mjs",
-  "./dragonbound/voidlands-scenes.mjs",
-  "./dragonbound/emberfall.mjs",
-  "./dragonbound/emberfall-scenes.mjs",
-  "./dragonbound/dunewatch.mjs",
-  "./dragonbound/dunewatch-scenes.mjs",
-  "./dragonbound/voidlands-bp.mjs",
-  "./dragonbound/voidlands-art.mjs",
-  "./dragonbound/emberfall-bp.mjs",
-  "./dragonbound/emberfall-art.mjs",
-  "./dragonbound/dunewatch-bp.mjs",
-  "./dragonbound/dunewatch-art.mjs",
-  "./dragonbound/platform-route.mjs",
-  "./dragonbound/crystaldeep-bp.mjs",
-  "./dragonbound/crystaldeep-art.mjs",
-  "./dragonbound/elderwood.mjs",
-  "./dragonbound/assets/elderwood-boss.webp",
-  "./dragonbound/assets/elderwood-elder-guardian.webp",
-  "./dragonbound/assets/elderwood-emerald-labyrinth.webp",
-  "./dragonbound/assets/elderwood-enemies.webp",
-  "./dragonbound/assets/elderwood-forgotten-temple.webp",
-  "./dragonbound/assets/elderwood-mechanisms.webp",
-  "./dragonbound/assets/elderwood-portals.webp",
-  "./dragonbound/assets/elderwood-worldroot-sanctuary.webp",
-  "./dragonbound/windhaven.mjs",
-  "./dragonbound/stormreach-art.mjs",
-  "./dragonbound/frost-mechanisms.mjs",
-  "./dragonbound/encounter-art.mjs",
-  "./dragonbound-3-preview/panorama.mjs",
-  "./dragonbound/assets/stormreach-observatory.webp",
-  "./dragonbound/assets/stormreach-tower.webp",
-  "./dragonbound/assets/stormreach-sky-docks.webp",
-  "./dragonbound/frozen-clock-enemies.png",
-  "./dragonbound/tower-enemies.mjs",
-  "./dragonbound/tide-art.mjs",
-  "./dragonbound/foundry-art.mjs",
-  "./dragonbound/assets/foundry-enemies.webp",
-  "./dragonbound/assets/foundry-machinery.webp",
-  "./dragonbound/guardian-art.mjs",
-  "./dragonbound/index.html",
-  "./dragonbound/instruments.mjs",
-  "./dragonbound/loot.mjs",
-  "./dragonbound/mastery.mjs",
-  "./dragonbound/math.mjs",
-  "./dragonbound/observatory.mjs",
-  "./dragonbound/pixel.mjs",
-  "./dragonbound/practice.mjs",
-  "./dragonbound/reasoning.mjs",
-  "./dragonbound/rpg.mjs",
-  "./dragonbound/scenery.mjs",
-  "./dragonbound/solution-art.mjs",
-  "./dragonbound/spells.mjs",
-  "./dragonbound/state.mjs",
-  "./dragonbound/style.css",
-  "./dragonbound/version.json",
-  "./phaser-demo/abyss-atlas.png",
-  "./phaser-demo/astral-atlas.png",
-  "./phaser-demo/axiom-atlas.png",
-  "./phaser-demo/ember-atlas.png",
-  "./phaser-demo/fae-atlas.png",
-  "./phaser-demo/frost-atlas.png",
-  "./phaser-demo/hydra-atlas.png",
-  "./phaser-demo/runebook-active-atlas.png",
-  "./phaser-demo/runebook-atlas.png",
-  "./phaser-demo/solara-atlas.png",
-  "./phaser-demo/staff-atlas.png",
-  "./phaser-demo/terra-atlas.png",
-  "./phaser-demo/umbra-atlas.png",
-  "./phaser-demo/volt-atlas.png",
-  "./phaser-demo/wizard-atlas.png"
-];
-const optionalArt=['./dragonbound/assets/voidlands-bg-1.webp','./dragonbound/assets/voidlands-bg-2.webp','./dragonbound/assets/voidlands-bg-3.webp','./dragonbound/assets/voidlands-bg-4.webp','./dragonbound/assets/voidlands-boss.webp','./dragonbound/assets/voidlands-enemies.webp','./dragonbound/assets/voidlands-machinery.webp',...['./dragonbound/assets/emberfall-machinery.webp', './dragonbound/assets/emberfall-inferno-crucible.webp', './dragonbound/assets/emberfall-boss.webp', './dragonbound/assets/emberfall-portal.webp', './dragonbound/assets/emberfall-ashen-village.webp', './dragonbound/assets/emberfall-heart-of-the-volcano.webp', './dragonbound/assets/emberfall-traversal.webp', './dragonbound/assets/emberfall-molten-foundry.webp', './dragonbound/assets/emberfall-enemies.webp'],...['./dragonbound/assets/dunewatch-oasis.webp', './dragonbound/assets/dunewatch-observatory.webp', './dragonbound/assets/dunewatch-temple.webp', './dragonbound/assets/dunewatch-sanctum.webp', './dragonbound/assets/dunewatch-platforms.webp', './dragonbound/assets/dunewatch-mechanisms.webp', './dragonbound/assets/dunewatch-portal.webp', './dragonbound/assets/dunewatch-enemies.webp', './dragonbound/assets/dunewatch-boss.webp'],...['./dragonbound/assets/crystaldeep-amethyst-vault.webp', './dragonbound/assets/crystaldeep-boss.webp', './dragonbound/assets/crystaldeep-enemies.webp', './dragonbound/assets/crystaldeep-machinery.webp', './dragonbound/assets/crystaldeep-obsidian-abyss.webp', './dragonbound/assets/crystaldeep-platforms.webp', './dragonbound/assets/crystaldeep-portal.webp', './dragonbound/assets/crystaldeep-shimmerstone-mines.webp', './dragonbound/assets/crystaldeep-sunken-reservoir.webp'],'./dragonbound/assets/chronosia-united.webp','./dragonbound/assets/chronosia-fracture-01.webp','./dragonbound/assets/chronosia-fracture-02.webp',...['skywalk','observatory','tower','sky-docks','mechanisms','enemies','boss'].map(k=>'./dragonbound/assets/stormreach-'+k+'.webp'),...['snowfall','glacier','tower','citadel'].map(id=>'./dragonbound/assets/'+id+'-panorama.webp'),'./dragonbound/assets/frostveil-mechanisms.webp',...['staff-walking-atlas','runebook-atlas','runebook-active-atlas',...[1,2,3,4].map(i=>'wizard-walk-atlas-'+i)].map(id=>'./phaser-demo/'+id+'.webp'),'./dragonbound/assets/character-background.webp','./dragonbound/assets/realm-atlas.webp','./dragonbound/assets/foundry-enemies.webp','./dragonbound/assets/foundry-machinery.webp','./dragonbound/assets/reward-atlas.webp','./dragonbound/assets/tower-machinery.webp','./dragonbound/assets/tide-machinery.webp','./dragonbound/tide-observatory-enemies.png',...['tower','tide','foundry'].flatMap(k=>[1,2,3].map(n=>'./dragonbound/assets/'+k+'-hall-'+n+'.webp'))];
-self.addEventListener('install',event=>{
- event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))).then(async()=>{const cache=await caches.open(cacheName);await Promise.allSettled(optionalArt.map(path=>cache.add(new Request(path,{cache:'reload'}))));return self.skipWaiting()}));
-});
-self.addEventListener('activate',event=>{
- event.waitUntil((async()=>{
-  for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==cacheName)await caches.delete(key);
+// Pages embeds the manifest in the worker so releases switch atomically.
+const {art,shell}=/* generated */{art:{},shell:{}};
+const scope=self.registration.scope;
+const build='__BUILD_VERSION__';
+const prefix='dragonbound-code-'+scope;
+const code=prefix+build, artwork='dragonbound-art-'+scope;
+const legacy='dragonbound-v2-'+scope+'-';
+const entries=Object.keys(art);
+const key=path=>scope+path+'?sha256='+art[path][1];
+
+async function verified(response,hash){
+  if(!response.ok || response.status===206) return false;
+  const bytes=await response.clone().arrayBuffer();
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')===hash;
+}
+async function download(path,hash){
+  const response=await fetch(scope+path+'?v='+hash,{cache:'no-store'});
+  if(!await verified(response,hash)) throw Error('network');
+  return response;
+}
+async function pool(items,count,task){
+  const queue=items.slice();
+  await Promise.all(Array.from({length:count},async()=>{
+    while(queue.length) await task(queue.shift());
+  }));
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  if(!Object.keys(shell).length) throw Error('Missing Pages manifest');
+  const cache=await caches.open(code);
+  await pool(Object.keys(shell),3,async path=>{
+    await cache.put(scope+path,await download(path,shell[path][1]));
+  });
+  await self.skipWaiting();
+})()));
+
+async function oldCaches(){
+  return (await caches.keys()).filter(name=>name.startsWith(legacy));
+}
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
   await self.clients.claim();
- })());
-});
+  for(const name of await caches.keys()) if(name.startsWith(prefix)&&name!==code) await caches.delete(name);
+  const current=new Set(entries.map(key));
+  const cache=await caches.open(artwork);
+  for(const req of await cache.keys()) if(!current.has(req.url)) await cache.delete(req);
+  // Migrate only byte-identical images from the previous all-in-one cache.
+  for(const name of await oldCaches()){
+    const old=await caches.open(name);
+    await pool(entries,1,async path=>{
+      const hit=await old.match(scope+path,{ignoreSearch:true});
+      if(!hit) return;
+      try{
+        if(await verified(hit,art[path][1])) await cache.put(key(path),hit);
+      }catch{} // Low storage must not prevent activation.
+      await old.delete(scope+path,{ignoreSearch:true});
+    });
+    await caches.delete(name);
+  }
+})()));
+
+const pending=new Map(), queue=[];
+let running=0;
+function pump(){
+  while(running<3 && queue.length){
+    running++;
+    const {path,resolve,reject}=queue.shift();
+    load(path).then(resolve,reject).finally(()=>{pending.delete(path);running--;pump()});
+  }
+}
+// Quick start can load images before the first worker takes control.
+// Reuse those HTTP cache entries only after verifying their contents.
+const initialURLs=new Map();
+async function initialImage(path){
+  const url=initialURLs.get(path);
+  if(!url) return;
+  initialURLs.delete(path);
+  try{
+    const hit=await fetch(url,{cache:'force-cache'});
+    if(await verified(hit,art[path][1])) return hit;
+  }catch{}
+}
+async function load(path){
+  let cache;
+  try{
+    cache=await caches.open(artwork);
+    const hit=await cache.match(key(path));
+    if(hit) return {response:hit};
+  }catch{}
+  const response=await initialImage(path)||await download(path,art[path][1]);
+  try{
+    await cache.put(key(path),response.clone());
+    return {response};
+  }catch(e){
+    // An online player can still use the image if persistence fails.
+    return {response,error:e.name==='QuotaExceededError'?'quota':'storage'};
+  }
+}
+function image(path){
+  if(!pending.has(path)) pending.set(path,new Promise((resolve,reject)=>{
+    queue.push({path,resolve,reject});pump();
+  }));
+  return pending.get(path);
+}
 self.addEventListener('fetch',event=>{
- const req=event.request,url=new URL(req.url);
- if(req.method!=='GET'||url.origin!==location.origin||!url.href.startsWith(self.registration.scope))return;
- const path='./'+url.pathname.slice(new URL(self.registration.scope).pathname.length);
- if(!assets.includes(path)&&!optionalArt.includes(path))return;
- event.respondWith((async()=>{
-  const cache=await caches.open(cacheName);
-  if(req.mode==='navigate'||path.endsWith('/version.json')){try{const fresh=await fetch(req,{cache:'no-store'});if(fresh.ok)return fresh;}catch{}}
-  if(url.searchParams.has('v') && !cacheName.endsWith(url.searchParams.get('v'))){return fetch(req,{cache:'no-store'});}
-  const cached=await cache.match(req,{ignoreSearch:true});if(cached)return cached;
-  const response=await fetch(req);if(response.ok&&optionalArt.includes(path))await cache.put(req,response.clone());return response;
- })());
+  const req=event.request;
+  if(req.method!=='GET'||!req.url.startsWith(scope)) return;
+  const url=new URL(req.url);
+  let path=url.pathname.slice(new URL(scope).pathname.length);
+  if(path.endsWith('/')||!path) path+='index.html';
+  if(Object.hasOwn(art,path)){
+    event.respondWith(image(path).then(({response})=>response.clone()));
+  }else if(Object.hasOwn(shell,path)){
+    // The embedded BP page has independent query labels. The active
+    // release already pins all modules, including those in the iframe.
+    if(path.endsWith('version.json')) return;
+    event.respondWith(caches.open(code).then(async cache=>await cache.match(scope+path)||fetch(req)));
+  }
 });
 
-self.addEventListener('message',event=>{if(event.data==='activate-update')event.waitUntil(self.skipWaiting())});
+async function command({action,path,initial=[]}){
+  for(const url of initial){
+    if(!url.startsWith(scope)) continue;
+    const name=url.slice(scope.length).split('?')[0];
+    if(Object.hasOwn(art,name)) initialURLs.set(name,url);
+  }
+  if(action==='clear'){
+    await Promise.allSettled([...pending.values()]);
+    await caches.delete(artwork);
+  }
+  if(action==='get' && Object.hasOwn(art,path)){
+    try{return {error:(await image(path)).error}}catch{return {error:'network'}}
+  }
+  const cache=await caches.open(artwork);
+  const keys=new Set((await cache.keys()).map(req=>req.url));
+  const app=await caches.open(code);
+  const files=new Set((await app.keys()).map(req=>req.url));
+  return {missing:entries.filter(p=>!keys.has(key(p))).map(p=>[p,art[p][0]]),
+    codeReady:Object.keys(shell).every(p=>files.has(scope+p)),
+    codeBytes:Object.entries(shell).reduce((n,[p,[size]])=>n+(files.has(scope+p)?size:0),0)};
+}
+self.addEventListener('message',event=>{
+  if(event.data==='activate-update') return event.waitUntil(self.skipWaiting());
+  const port=event.ports[0];
+  if(port) event.waitUntil(command(event.data).catch(()=>({error:'storage'})).then(result=>port.postMessage(result)));
+});

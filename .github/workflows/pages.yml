@@ -52,6 +52,8 @@ jobs:
           (root / 'version.json').write_text(__import__('json').dumps({'version': version}))
           path.write_text(path.read_text().replace('__BUILD_VERSION__', version))
           PY
+          python3 tools/offline.py
+          node --check service-worker.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload website

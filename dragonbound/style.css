@@ -599,3 +599,17 @@ input[type="range"]{touch-action:pan-y}
  .playing .game>.panel>.room .actions button{min-height:44px}
  .playing .game>.panel>.room .dial{width:clamp(120px,28dvh,215px)}
 }
+
+body.choosing > :is(header,main,footer){display:none}
+#download-gate{display:grid;place-items:center;min-height:100vh;min-height:100svh;padding:20px 16px}
+#download-gate .panel{width:min(100%,420px);text-align:center;padding:clamp(16px,5vw,32px)}
+#download-gate img{border-radius:22%;margin-bottom:12px}
+#download-gate h1{font:700 clamp(32px,9vw,44px)/1.15 var(--serif);margin:4px 0 20px}
+#download-gate button{display:block;width:100%;min-height:48px;font-weight:700;margin:8px 0}
+#download-gate p,.storage-settings p,.usage{font-size:14px;color:var(--muted);margin:6px 0}
+.download-option{padding:16px 0;margin-bottom:18px;border-block:1px solid var(--line)}
+.download-meter{margin-top:12px;font-size:14px}
+.download-meter progress{width:100%;height:14px;accent-color:var(--gold)}
+.download-status{font-weight:700;margin-top:4px}
+.storage-settings{margin-top:16px}
+.storage-settings input{width:18px;height:18px;vertical-align:middle}

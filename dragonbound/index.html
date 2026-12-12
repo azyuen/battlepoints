@@ -30,13 +30,25 @@
  imports['../dragonbound-3-preview/panorama.mjs']='../dragonbound-3-preview/panorama.mjs'+suffix;
  const map=document.createElement('script');map.type='importmap';map.textContent=JSON.stringify({imports});document.head.append(map);
  const css=document.createElement('link');css.rel='stylesheet';css.href='./style.css'+suffix;document.head.append(css);
+ const launch=()=>{
  const entry=document.createElement('script');entry.type='module';entry.src='./app.mjs'+suffix;document.body.append(entry);
+ };
+ try{
+   if(!Number('__ART_BYTES__')) return launchLocal();
+   const {setup}=await import('./storage.mjs'+suffix);
+   setup(Number('__ART_BYTES__')||0,launch);
+ }catch{launchLocal()}
+ function launchLocal(){
+   document.body.classList.remove('choosing');
+   document.querySelector('#download-gate')?.remove();
+   launch();
+ }
  }
  // iOS Safari may ignore viewport zoom restrictions; suppress multi-touch gestures.
  for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
  document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
  addEventListener('DOMContentLoaded',boot,{once:true});
- if('serviceWorker' in navigator){
+ if('serviceWorker' in navigator && !current.startsWith('__')){
  const sw=navigator.serviceWorker;
  let reloading=false;
  const hadController=!!sw.controller;
@@ -54,4 +66,4 @@
  }
 
 })();
-</script></head><body><header><div class="bar"><button class="brand" data-nav="atlas"><img src="./crest.svg" alt=""><span>Dragonbound<small>THE SEVEN REALMS OF CHRONOSIA</small></span></button><nav aria-label="Main navigation"></nav><button data-nav="profile" class="avatar" aria-label="Player profile">♜</button></div></header><main id="app"></main><footer><span>DRAGONBOUND</span><button data-nav="parent">Parent dashboard ↗</button></footer><dialog id="modal"><div id="sheet"></div><button id="close">Close</button></dialog><div id="notice" role="status"></div><section id="rotate-device" aria-label="Portrait orientation required"><svg aria-hidden="true" width="58" height="76" viewBox="0 0 58 76" fill="none" stroke="currentColor" stroke-width="2"><rect x="12" y="3" width="34" height="66" rx="6"/><path d="M24 9h10M26 62h6M5 40V24m0 0-4 5m4-5 4 5M53 36v16m0 0-4-5m4 5 4-5"/></svg><h2>Rotate to portrait</h2><p>Turn your iPhone upright to continue. Landscape is available in fullscreen Battle Point encounters.</p></section></body></html>
+</script></head><body class="choosing"><section id="download-gate" aria-label="Game download"></section><header><div class="bar"><button class="brand" data-nav="atlas"><img src="./crest.svg" alt=""><span>Dragonbound<small>THE SEVEN REALMS OF CHRONOSIA</small></span></button><nav aria-label="Main navigation"></nav><button data-nav="profile" class="avatar" aria-label="Player profile">♜</button></div></header><main id="app"></main><footer><span>DRAGONBOUND</span><button data-nav="parent">Parent dashboard ↗</button></footer><dialog id="modal"><div id="sheet"></div><button id="close">Close</button></dialog><div id="notice" role="status"></div><section id="rotate-device" aria-label="Portrait orientation required"><svg aria-hidden="true" width="58" height="76" viewBox="0 0 58 76" fill="none" stroke="currentColor" stroke-width="2"><rect x="12" y="3" width="34" height="66" rx="6"/><path d="M24 9h10M26 62h6M5 40V24m0 0-4 5m4-5 4 5M53 36v16m0 0-4-5m4 5 4-5"/></svg><h2>Rotate to portrait</h2><p>Turn your iPhone upright to continue. Landscape is available in fullscreen Battle Point encounters.</p></section></body></html>
