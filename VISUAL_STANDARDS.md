@@ -1,12 +1,23 @@
 # Dragonbound visual standards
 
-Reference revision `b70a423` · Frostveil and Stormreach · 12 December 2026
+Approved proportions · Frostveil `cb49751` · 12 December 2026
 
 Use the same mode, costume, dragon, camera and pose for comparisons. **One wizard height (W)** means the visible idle body from hair to boots, including the cape. Exclude the staff, book, glow and shadow. Divide each subject's visible height by W. Compare width too, especially for wings, weapons and bosses. Keep the reference realms intact.
 
-## Approved Frostveil BP pilot
+## Cross-realm character benchmark
 
-The measurements below describe the original reference revision. For new Frostveil BP comparisons, use **95 world units per idle wizard height** with the default costume. The sampled body is 58 × 95, and growth 3 Terra is 108 × 98 during a summon. The older 70 × 105 BP reference still applies to Stormreach. Recalculate enemy ratios using the wizard in the same capture. Frostveil BP now draws basic enemies and their shadows at 84% of the original size, anchored at their support. Measured idle heights are 99 for the cog (1.04 W), 112 for the wraith (1.18 W) and 121 for the sentinel (1.27 W). The Bellkeeper retains its 186 × 223 idle silhouette (2.35 W tall) with image smoothing enabled. Collision geometry remains unchanged.
+Use **Frostveil at `cb49751`** for proportions in all future realm audits. Stormreach remains a reference for composition, platform placement and machinery. Its previous BP character sizes are historical observations. The approved default idle wizard is **58 × 95 BP world units** or **22.7 × 38 lesson units** after excluding transparent padding.
+
+| Frostveil BP reference | Visible width × height | Height in W |
+|---|---:|---:|
+| Wizard | 58 × 95 | 1.00 |
+| Terra summon, growth 3 | 108 × 98 | 1.03 |
+| Ice crawler (cog) | 90 × 99 | 1.04 |
+| Wraith | 93 × 112 | 1.18 |
+| Ice soldier (sentinel) | 133 × 121 | 1.27 |
+| Bellkeeper | 186 × 223 | 2.35 |
+
+Match enemies by role and visual weight. Allow for wings, posture and distinctive boss silhouettes. Frostveil's 0.84 multiplier applies to its original basic enemy artwork and shadows only. Measure each realm independently before adjusting it. Preserve Frostveil's approved jump, walking speed, attack timing, reach, camera and collision geometry. Keep the Bellkeeper's image smoothing enabled.
 
 Use the lesson body's x and y factors (1.08 and 1.22) and the dragon's native drawing scale (1). One logical lesson unit corresponds to 2.5 BP world units for character art. Treat this as a fixed conversion, independent of background dimensions, canvas resolution and camera zoom. The two modes keep separate staging and shadows. Measure the wizard from the same boot anchor and carry the drawing transform through to the staff tip and dragon mouth. Preserve world-space targets.
 
@@ -32,7 +43,13 @@ The Python runner serves local files through Playwright request interception in 
 - Choose a distinct output directory each time. Compare **clean.png** with **overlay.png**. Magenta outlines individual image draws, cyan marks wizard feet, yellow the base floor, green nominal collision spans, red the intended target or estimated physical contact, white a sampled beam origin. Green can cover yellow. A missing target means no aim was available. Check the actual art against the cross.
 - **metrics.json** records logical coordinates from top left, positive y down. Boxes are [left, top, width, height]. Each HTML image draw is replayed alone with its crop and transform, counting alpha ≥32/255. This removes transparent padding and ignores scene fades, occlusion and vector effects. Cached canvas art, masks and composite assemblies need visual review. Edge-clipped boxes give lower bounds. Measure again with the whole sprite in view.
 
-## Measured in Chromium
+## Check the approved proportions
+
+After installing the capture dependencies above, run `python tools/check-frostveil.py --out /tmp/frostveil-check`. This developer-only check compares the default lesson, summon, basic enemies and boss against the table. It allows 3 BP units or 0.7 lesson units per dimension for animation and raster variation. Inspect failed samples for different poses or camera clipping before changing any art.
+
+## Historical Chromium captures at `b70a423`
+
+These pre-approval measurements document the original comparison. Use the approved table above for new BP work.
 
 Default sample uses costume, gender, staff and book index 0, Terra growth 3. Dimensions below are rounded logical units. These are examples for comparable roles, not universal limits. A new creature can have a different silhouette.
 
@@ -87,10 +104,10 @@ These samples do not verify continuous playback, every collision, all loadouts, 
 
 ## BP conventions from source
 
-[Combat renderer and physics](phaser-demo/walking.html) use 640 × 360. The wizard occupies about 29% of height. First entry starts at world x=154, subsequent resets at 65 facing right. Subtract camera x from world x. Vertical contact is floorY() − support height. Draw the wizard at floorY() − jump.
+[Combat renderer and physics](phaser-demo/walking.html) use 640 × 360. First entry starts at world x=154, subsequent resets at 65 facing right. Subtract camera x from world x. Vertical contact is floorY() − support height. Draw the wizard at floorY() − jump.
 
-- Wizard scale is 1.35 with facing applied to x. Walk columns cycle 0,1,2,1 every 23 distance units within the gender group. Airborne uses column 2. Summon scale is 0.78 inside the wizard transform and draws over the wizard at its own world position. Keep it there when the player moves.
-- Enemy outer scales for cog, wraith, sentinel and boss are 3.2, 3.0, 3.1 and 2.7. Frost inner factors are .165, .17, .21 and .205. Storm widths before outer scale are 42, 42, 65 and 88. Recheck idle, attack and hit crops separately. Enemy shadow x radii are 65, 65, 80 and 120 at support +2. Platform player shadow uses 45 × 10 at support +3 and fades over 70 units above support.
+- The outer combat transform uses 1.35 with facing applied to x. Frostveil compensates inside this transform to achieve the approved wizard and dragon scales. Walk columns cycle 0,1,2,1 every 23 distance units within the gender group. Airborne uses column 2. The summon uses a local scale of 1/1.35 in Frostveil and 0.78 in the original Stormreach build. It draws over the wizard at its own world position. Keep it there when the player moves.
+- Enemy outer scales for cog, wraith, sentinel and boss are 3.2, 3.0, 3.1 and 2.7. Frost inner factors are .165, .17, .21 and .205. Storm widths before outer scale are 42, 42, 65 and 88. Recheck idle, attack and hit crops separately. Before the Frostveil adjustment, enemy shadow x radii are 65, 65, 80 and 120 at support +2. Platform player shadow uses 45 × 10 at support +3 and fades over 70 units above support.
 - Glacier art uses 1774 × 887 scaled by .75 with base 581.25. Shelf (210…392,703) becomes x=157.5…294.0 and height=54. Tower coordinates use 1774/1728 × .75, forcing ground height zero. Check the painted walking edge along the entire span. Descending landings allow 9 units beyond each end and choose the highest crossed support.
 - Storm Observatory base is 622. Lifts centre at x=424 and 1112, half-width 57, heights 62…338 in opposite phases. Sky Tower base is 1245, built surfaces scale by 1.5 from y=830 and lift x=565…630 travels 215…642. Docks base is 615. Lift, step and standard platform sprites start 9, 8 and 12 units above collision respectively. Ignore decorative trim when assessing contact. Lift travel uses a cosine at .42 rad/s. Verify both stops, shaft centre and rider movement.
 - Camera x clamps world−220 between 0 and levelEnd−575. Boss approach follows world−150, waits .35 s and moves over .95 s towards boss x−380, bounded below by 65. Activation is at 1.65 s. Vertical follow clamps base−jump−245 to map bounds in tall rooms. Keep camera subtraction identical for art, collision and aim.
