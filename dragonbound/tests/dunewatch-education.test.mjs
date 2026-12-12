@@ -6,6 +6,7 @@ import {fresh,newRun,validate,claim} from '../state.mjs';
 import {openSet,question,submit,advance} from '../mastery.mjs';
 import {matches} from '../content.mjs';
 import {scenes} from '../../dragonbound-3-preview/panorama.mjs';
+import {duneExit,ferryPose} from '../dunewatch-scenes.mjs';
 
 test('Dunewatch opens in order, survives reload between seals and awards each chest once',()=>{
  const s=fresh();s.rpg.dragons.Ember=0;
@@ -49,4 +50,34 @@ test('Without-replacement questions match enumeration of ordered pairs',()=>{
   bag.forEach((colour,i)=>bag.forEach((other,j)=>{if(i!==j){total++;if(colour!==other)different++}}));
   assert.ok(matches(q.fields[0],different+'/'+total));
  }
+});
+
+test('Only the final Dunewatch room plays a departure, after all guardian seals',()=>{
+ for(const id of duneKeys){
+  const steps=scenes[id].steps;
+  assert.equal(steps.length,7);
+  assert.deepEqual(steps.filter((key,i)=>duneExit(key,i,true)),[steps[6]]);
+ }
+ assert.equal(duneExit('forecast',5,true),false);
+ assert.equal(duneExit('sandwarden',6,false),false);
+ assert.equal(duneExit('sandwarden',6,true),true);
+});
+
+test('The ferry waits for boarding and carries the wizard without sliding or clipping',()=>{
+ const start=ferryPose(0);
+ assert.equal(start.offset,0);
+ assert.equal(start.rise,0);
+ let previous=start;
+ for(let i=1;i<=100;i++){
+  const pose=ferryPose(i/100);
+  assert.ok(pose.offset>=previous.offset);
+  if(i<=72)assert.equal(pose.x,start.x);
+  if(i>=72){
+   assert.equal(50+pose.offset,pose.x);
+   assert.equal(pose.rise,16);
+  }
+  assert.ok(pose.x+49/2<256);
+  previous=pose;
+ }
+ assert.ok(previous.x>start.x);
 });

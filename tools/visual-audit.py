@@ -41,7 +41,7 @@ def serve(route):
           draw(duration * window.sample);
           stop();''')
         src = patch(src, '}\n function frame(now){', '''
-          auditFinish(canvas,256,floor,[startX+(endX-startX)*walk,floor-jump],[],
+          auditFinish(canvas,256,floor,[34+shift+offset,floor-jump],[],
             plate||lever ? [controlX,floor-(plate?18-power*4:64*46/256)] :
             [targetX,storm||elder||crystal||dune||ember||voidlands?targetY:floor-targetY]);
           }
