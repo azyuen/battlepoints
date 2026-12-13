@@ -56,7 +56,7 @@ window.addEventListener('storage',event=>{if(event.key===KEY&&event.newValue!==l
 function notify(s){$('#notice').textContent=s;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#notice').textContent='',4000)}
 function tally(){if(activeSince){let ms=Date.now()-activeSince;state.seconds+=Math.floor(ms/1000);activeSince+=Math.floor(ms/1000)*1000;save()}}
 document.addEventListener('visibilitychange',()=>{tally();activeSince=!document.hidden&&page==='game'?Date.now():0});window.addEventListener('pagehide',tally);setInterval(tally,15000);
-function go(to){if(page==='fracture'){openingFilm?.stop();openingFilm=null;}if(to==='collection')to='pack';tally();activeSince=0;film?.stop();film=null;page=to;feedback='';review=null;render();scrollTo(0,0)}
+function go(to){if(!trials.includes(to))selectedPass=null;if(page==='fracture'){openingFilm?.stop();openingFilm=null;}if(to==='collection')to='pack';tally();activeSince=0;film?.stop();film=null;page=to;feedback='';review=null;render();scrollTo(0,0)}
 function button(label,act,cls=''){return '<button class="'+cls+'" data-act="'+act+'">'+label+'</button>'}
 function heading(k,title,sub='',side=''){return '<div class="heading"><div><div class="eyebrow">'+k+'</div><h1>'+title+'</h1><p class="sub">'+sub+'</p></div>'+side+'</div>'}
 let modalScroll=null;
@@ -107,18 +107,80 @@ function battlePointPage(){
  const elder=page==='elder-bp',crystal=page==='crystal-bp',dune=page==='dune-bp',ember=page==='ember-bp',voidlands=page==='void-bp',name=voidlands?'Voidlands':ember?'Emberfall':dune?'Dunewatch':crystal?'Crystaldeep':elder?'Elderwood':'Frostveil';
  if(run()){go('realm');return;}
  encounterTicket=null;
- app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← '+name,'leave-bp','link')+'<span>Battle Point encounter</span></div><iframe title="'+name+' Battle Point encounter" src="../phaser-demo/walking.html?game=1&'+(voidlands?'voidlands=1&':ember?'emberfall=1&':dune?'dunewatch=1&':crystal?'crystaldeep=1&':elder?'elderwood=1&':'')+'v=guardian2" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
- const back=app.querySelector('[data-act=leave-bp]');back.onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm('Leave encounter? Your entry fee will not be refunded.'))return;encounterTicket=null;go(voidlands?'voidlands':ember?'emberfall':dune?'dunewatch':crystal?'crystaldeep':elder?'elderwood':'realm');};
+ app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← '+name,'leave-bp','link')+'<span>Battle Point encounter</span></div><iframe title="'+name+' Battle Point encounter" src="../phaser-demo/walking.html?game=1&'+(voidlands?'voidlands=1&':ember?'emberfall=1&':dune?'dunewatch=1&':crystal?'crystaldeep=1&':elder?'elderwood=1&':'')+'v=trials3" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
+ const back=app.querySelector('[data-act=leave-bp]');back.onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm(leaveMessage()))return;encounterTicket=null;go(voidlands?'voidlands':ember?'emberfall':dune?'dunewatch':crystal?'crystaldeep':elder?'elderwood':'realm');};
 }
 const combatKeys=realm=>({'bp':frostKeys,'elder-bp':elderKeys,'crystal-bp':crystalKeys,'dune-bp':duneKeys,'void-bp':voidKeys,'ember-bp':emberKeys,'storm-bp':[WINDHAVEN,SKYFORGE,CLOUDSPIRE,STORMHEART]})[realm]||[];
 const combatDiscount=realm=>{const keys=combatKeys(realm);return keys.length===4&&keys.every(k=>state.history.some(h=>h.dungeon===k));};
 const combatFee=realm=>developerMode&&devAllowed()?0:combatDiscount(realm)?100:150;
 const combatPriceText=realm=>combatFee(realm)+' BP per entry · win a special reward chest'+(combatDiscount(realm)?' · Education discount earned':combatFee(realm)?'<br><small>Complete all four educational dungeons in this realm to reduce entry to 100 BP.</small>':' · Developer entry');
-window.frostveilEncounter={
- info(){return ['bp','elder-bp','crystal-bp','dune-bp','ember-bp','void-bp'].includes(page)?{bp:state.bp,freeEntry:developerMode&&devAllowed(),entryFee:combatFee(page),loadout:loadout(state)}:null;},
- enter(){const fee=combatFee(page);if(!['bp','elder-bp','crystal-bp','dune-bp','ember-bp','void-bp'].includes(page)||encounterTicket||run()||state.bp<fee||!storageOK)return null;if(fee){state.bp-=fee;save();if(!storageOK){state.bp+=fee;return null;}}encounterTicket={fee};return state.bp;},
- returnToAtlas(){if(['bp','elder-bp','crystal-bp','dune-bp','ember-bp','void-bp'].includes(page)&&!encounterTicket)go('atlas');},
- finish(success,cleared=0){if(!['bp','elder-bp','crystal-bp','dune-bp','ember-bp','void-bp'].includes(page)||!encounterTicket)return null;const recovered=!success&&encounterTicket.fee?10*Math.max(0,Math.min(3,Math.floor(Number(cleared)||0))):0;encounterTicket=null;state.bp+=recovered;const item=success?awardLoot(state,state.history.length+1,Math.random,true):null;save();return {bp:state.bp,item,recovered};}
+const trials=['bp','storm-bp','elder-bp','crystal-bp','dune-bp','ember-bp','void-bp'];
+const trialFor=id=>trials.find(t=>combatKeys(t).includes(id));
+let selectedPass=null;
+function offerTrial(trial,pass=null){
+ if(run()||encounterTicket)return;
+ const single=!!pass;
+ popup('<section class="layers"><h2>'+(single?esc(dungeons[pass.dungeon].title):'Combat trial')+'</h2><p>'+
+  (single?'One free battle in this dungeon. Win a chest or earn 5 BP if defeated.':('Cost '+combatFee(trial)+' BP · Ready?'))+
+  '</p><button class="primary" id="trial-start">'+(single?'Play now':'Yes')+'</button><button id="trial-later">'+(single?'Save for later':'Cancel')+'</button>'+
+  (single?'<small>Saved battles are on this realm’s page.</small>':'')+'</section>');
+ $('#trial-later').onclick=()=>modal.close();
+ $('#trial-start').onclick=()=>{
+  selectedPass=pass;
+  modal.close();
+  go(trial);
+ };
+}
+function savedBattles(trial){
+ const section=document.createElement('section');
+ section.className='panel pad layers';
+ section.innerHTML='<h3>Saved battles</h3>';
+ for(const id of combatKeys(trial)){
+  const passes=state.history.filter(h=>h.dungeon===id&&h.battleReady===true);
+  if(!passes.length)continue;
+  const btn=document.createElement('button');
+  btn.textContent=dungeons[id].title+' · '+passes.length+' free';
+  btn.disabled=!!run();
+  btn.onclick=()=>offerTrial(trial,passes[0]);
+  section.append(btn);
+ }
+ if(section.children.length>1)app.append(section);
+}
+const leaveMessage=()=>encounterTicket.single?'Leave battle? Your free attempt will be used.':'Leave encounter? Your entry fee will not be refunded.';
+window.frostveilEncounter=window.stormreachPreview={
+ info(){
+  if(!trials.includes(page))return null;
+  return {bp:state.bp,freeEntry:developerMode&&devAllowed(),entryFee:selectedPass?0:combatFee(page),
+   singleRoom:selectedPass?combatKeys(page).indexOf(selectedPass.dungeon):null,loadout:loadout(state)};
+ },
+ enter(){
+  const pass=selectedPass,fee=pass?0:combatFee(page);
+  if(!trials.includes(page)||encounterTicket||run()||state.bp<fee||!storageOK)return null;
+  if(pass){
+   if(!pass.battleReady||!state.history.includes(pass)||trialFor(pass.dungeon)!==page)return null;
+   delete pass.battleReady;
+  }
+  state.bp-=fee;
+  save();
+  if(!storageOK||(!unlockBackup&&lastSaved!==JSON.stringify(state))){
+   state.bp+=fee;
+   if(pass)pass.battleReady=true;
+   return null;
+  }
+  encounterTicket={fee,single:!!pass};
+  return state.bp;
+ },
+ returnToAtlas(){if(trials.includes(page)&&!encounterTicket)go('atlas')},
+ finish(success,cleared=0,defeated=false){
+  if(!trials.includes(page)||!encounterTicket)return null;
+  const {single,fee}=encounterTicket;
+  encounterTicket=null;
+  const recovered=single?(defeated&&!success?5:0):!success&&fee?10*Math.max(0,Math.min(3,Math.floor(Number(cleared)||0))):0;
+  state.bp+=recovered;
+  const item=success?awardLoot(state,state.history.length+1,Math.random,!single):null;
+  save();
+  return {bp:state.bp,item,recovered};
+ }
 };
 function emberfallPage(){
  const keys=emberKeys,trial='ember-bp',number='II',cover='emberfall-heart-of-the-volcano',positions=[65,75,48,86];
@@ -131,7 +193,8 @@ function emberfallPage(){
   return '<article class="panel realmstop"><div class="realmthumb"><img src="assets/'+file+'.webp" alt="'+d.title+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:'+('50% '+positions[i]+'%')+'"></div><div class="pad"><div class="kicker">'+status+'</div><h2>'+d.title+'</h2><p>'+d.focus+'</p>'+(!open?'<p class="meta">Requires '+dungeons[d.requires[0]].title+'</p>':'')+'<button class="primary" data-act="dungeon-'+id+'" '+(!open||r&&!active?'disabled':'')+'>'+(active?'Resume expedition →':!open?'Locked':r?'Expedition in progress':'Enter dungeon →')+'</button></div></article>';
  }).join('<div class="trailconnector">◆</div>');
  app.innerHTML=button('← Atlas','pause','link')+heading('Realm '+number+' · '+subject,name,keys.filter(id=>state.history.some(h=>h.dungeon===id)).length+' / 4 dungeons explored')+'<div class="realmtrail">'+cards+'<div class="trailconnector">◆</div><article class="panel" style="overflow:hidden"><div style="min-height:116px;padding:18px;background:linear-gradient(90deg,#142a3bef,#142a3b55),url(assets/'+cover+'.webp) center '+positions[3]+'%/cover;color:#fff5d9"><div class="kicker" style="color:#eed6a0">✦ Battle Point Encounter</div><h2 style="font-size:1.2rem;color:#fffaf0;margin:8px 0">'+name+' combat trial</h2><span style="font-size:.72rem;color:#eed6a0">Four-stage combat challenge</span></div><div class="pad"><p>'+combatPriceText(trial)+'</p><button id="realm-trial" class="primary" style="width:100%;background:'+(short?'#a33b3b':'#945329')+';color:white" '+(short||run()?'disabled':'')+'>'+(short?'Need '+fee+' BP':'Enter combat trial →')+'</button></div></article></div>';
- $('#realm-trial').onclick=()=>go(trial);
+ $('#realm-trial').onclick=()=>offerTrial(trial);
+ savedBattles(trial);
 }
 function dunewatchPage(){
  const fee=combatFee('dune-bp'),short=state.bp<fee;
@@ -142,7 +205,8 @@ function dunewatchPage(){
   return '<article class="panel realmstop"><div class="realmthumb"><img src="assets/dunewatch-'+file+'.webp" alt="'+d.title+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:'+(file==='sanctum'?'80% center':file==='observatory'?'50% 25%':'50% center')+'"></div><div class="pad"><div class="kicker">'+status+'</div><h2>'+d.title+'</h2><p>'+d.focus+'</p>'+(!open?'<p class="meta">Requires '+dungeons[d.requires[0]].title+'</p>':'')+'<button class="primary" data-act="dungeon-'+id+'" '+(!open||r&&!active?'disabled':'')+'>'+(active?'Resume expedition →':!open?'Locked':r?'Expedition in progress':'Enter dungeon →')+'</button></div></article>';
  }).join('<div class="trailconnector">◆</div>');
  app.innerHTML=button('← Atlas','pause','link')+heading('Realm I · Probability & Statistics','Dunewatch',duneKeys.filter(id=>state.history.some(h=>h.dungeon===id)).length+' / 4 dungeons explored')+'<div class="realmtrail">'+cards+'<div class="trailconnector">◆</div><article class="panel" style="overflow:hidden"><div style="min-height:116px;padding:18px;background:linear-gradient(90deg,#142a3bef,#142a3b55),url(assets/dunewatch-sanctum.webp) center 48%/cover;color:#fff5d9"><div class="kicker" style="color:#eed6a0">✦ Battle Point Encounter</div><h2 style="font-size:1.2rem;color:#fffaf0;margin:8px 0">Dunewatch combat trial</h2><span style="font-size:.72rem;color:#eed6a0">Four-stage combat challenge</span></div><div class="pad"><p>'+combatPriceText('dune-bp')+'</p><button id="dune-trial" class="primary" style="width:100%;background:'+(short?'#a33b3b':'#806035')+';color:white" '+(short||run()?'disabled':'')+'>'+(short?'Need '+fee+' BP':'Enter combat trial →')+'</button></div></article></div>';
- $('#dune-trial').onclick=()=>go('dune-bp');
+ $('#dune-trial').onclick=()=>offerTrial('dune-bp');
+ savedBattles('dune-bp');
 }
 function realmPage(){
  const [realm,number,keys,trial,cover]=({
@@ -155,21 +219,16 @@ function realmPage(){
  const card=(kind)=>{const d=dungeons[kind],open=unlocked(state,kind),history=state.history.filter(h=>h.dungeon===kind),active=r?.dungeon===kind,best=history.reduce((n,h)=>Math.max(n,ranks.indexOf(h.mastery||'Bronze')),0);
  return '<article class="panel realmstop '+(!open?'sealed':'')+'"><div class="realmthumb"><canvas class="scenery" data-preview="'+d.art+'" data-dungeon="'+kind+'" aria-label="'+d.title+'"></canvas></div><div class="pad"><div class="kicker">'+(active?'In progress':history.length?ranks[best]+' mastery':open?'Unexplored':'Sealed')+'</div><h2>'+d.title+'</h2><p>'+d.focus+'</p><p class="meta">'+(open?(history.length?'Completed '+history.length+' times':''):'Requires '+d.requires.filter(k=>!state.history.some(h=>h.dungeon===k)).map(k=>dungeons[k].title).join(', '))+'</p><button class="primary" data-act="dungeon-'+kind+'" '+(!open||(r&&!active)?'disabled':'')+'>'+(active?'Resume expedition →':!open?'Locked':r?'Expedition in progress':'Enter dungeon →')+'</button></div></article>';};
  app.innerHTML=button('← Atlas','pause','link')+heading('Realm '+number+' · '+subject,name,keys.filter(k=>state.history.some(h=>h.dungeon===k)).length+' / 4 dungeons explored')+'<div class="realmtrail">'+keys.map(card).join('<div class="trailconnector">◆</div>')+'<div class="trailconnector">◆</div><article class="panel" style="overflow:hidden;border:1px solid #b5a071;background:#fffaf0;box-shadow:0 3px 12px #78602f16"><div style="position:relative;min-height:116px;padding:18px;background:linear-gradient(90deg,#142a3bef,#142a3b55),url(assets/'+cover+') center 48%/cover;color:#fff5d9"><div class="kicker" style="color:#eed6a0">✦ Battle Point Encounter</div><h2 style="font-size:1.2rem;color:#fffaf0;margin:8px 0"> ' +name+' combat trial</h2><span style="font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:#eed6a0">Four-stage combat challenge</span></div><div style="padding:16px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;gap:12px"><div aria-hidden="true" style="flex:none;width:64px;height:64px;background:url(assets/reward-atlas.webp) 40% center/600% 100% no-repeat"></div><p style="margin:0">'+combatPriceText(trial)+'</p></div><button id="bp-enter" style="width:100%;background:'+((state.bp<fee)?'#a33b3b':'#405f56')+';color:#fffaf0" class="primary" '+(r||state.bp<fee?'disabled':'')+'>'+((state.bp<fee)?'Need '+fee+' BP':'Enter combat trial →')+'</button></div></article></div>';
- $('#bp-enter').onclick=()=>go(trial);
+ $('#bp-enter').onclick=()=>offerTrial(trial);
+ savedBattles(trial);
  document.querySelectorAll('[data-preview]').forEach(canvas=>{const scene=scenes[canvas.dataset.dungeon];if(!scene)return;const im=new Image();im.onload=()=>{if(!canvas.isConnected)return;canvas.width=512;canvas.height=isVoid(canvas.dataset.dungeon)?Math.round(512*im.naturalHeight/im.naturalWidth):280;const c=canvas.getContext('2d');c.drawImage(im,0,0,canvas.width,canvas.height)};im.src=new URL('./assets/'+scene.file,import.meta.url).href;});
 }
 function stormBattlePage(){
  if(run()){go('stormreach');return;}
  encounterTicket=null;
- app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Stormreach','storm-back','link')+'<span>Battle Point encounter</span></div><iframe title="Stormreach Battle Point encounter" src="../phaser-demo/walking.html?game=1&stormreach=1&v=guardian2" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
- app.querySelector('[data-act=storm-back]').onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm('Leave encounter? Your entry fee will not be refunded.'))return;encounterTicket=null;go('stormreach');};
+ app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Stormreach','storm-back','link')+'<span>Battle Point encounter</span></div><iframe title="Stormreach Battle Point encounter" src="../phaser-demo/walking.html?game=1&stormreach=1&v=trials3" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
+ app.querySelector('[data-act=storm-back]').onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm(leaveMessage()))return;encounterTicket=null;go('stormreach');};
 }
-window.stormreachPreview={
- info(){return page==='storm-bp'?{bp:state.bp,freeEntry:developerMode&&devAllowed(),entryFee:combatFee(page),loadout:loadout(state)}:null;},
- enter(){const fee=combatFee(page);if(page!=='storm-bp'||encounterTicket||run()||state.bp<fee||!storageOK)return null;if(fee){state.bp-=fee;save();if(!storageOK){state.bp+=fee;return null;}}encounterTicket={fee};return state.bp;},
- finish(success,cleared=0){if(page!=='storm-bp'||!encounterTicket)return null;const recovered=!success&&encounterTicket.fee?10*Math.max(0,Math.min(3,Math.floor(Number(cleared)||0))):0;encounterTicket=null;state.bp+=recovered;const item=success?awardLoot(state,state.history.length+1,Math.random,true):null;save();return {bp:state.bp,item,recovered};},
- returnToAtlas(){if(page==='storm-bp'&&!encounterTicket)go('atlas');}
-};
 let stormDungeon=0;
 function stormreachPage(){
  const fee=combatFee('storm-bp');
@@ -181,6 +240,7 @@ function stormreachPage(){
  '<div class="realmtrail">'+cards+'<div class="trailconnector">◆</div><article class="panel" style="overflow:hidden;border:1px solid #b5a071;background:var(--panel);box-shadow:0 3px 12px #78602f16">'+
  '<div style="position:relative;min-height:116px;padding:18px;background:linear-gradient(90deg,#142a3bef,#142a3b55),url(assets/stormreach-sky-docks.webp) center 48%/cover,url(assets/windhaven-panorama.webp) center 48%/cover;color:#fff5d9"><div class="kicker" style="color:#eed6a0">✦ Battle Point Encounter</div><h2 style="font-size:1.2rem;color:#fffaf0;margin:8px 0">Stormreach combat trial</h2><span style="font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:#eed6a0">Four-stage combat challenge</span></div>'+
  '<div style="padding:16px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;gap:12px"><div aria-hidden="true" style="flex:none;width:64px;height:64px;background:url(assets/reward-atlas.webp) 40% center/600% 100% no-repeat"></div><p style="margin:0">'+combatPriceText('storm-bp')+'</p></div><button style="width:100%;background:'+((state.bp<fee)?'#a33b3b':'#405f56')+';color:#fffaf0" class="primary" data-act="storm-preview" '+(run()||state.bp<fee?'disabled':'')+'>'+((state.bp<fee)?'Need '+fee+' BP':'Enter combat trial →')+'</button></div></article></div>';
+ savedBattles('storm-bp');
 }
 function journal(){
  const r=run(),groups={Voidlands:voidKeys,Emberfall:emberKeys,Dunewatch:duneKeys,Frostveil:frostKeys,Elderwood:elderKeys,Crystaldeep:crystalKeys,Stormreach:[WINDHAVEN,SKYFORGE,CLOUDSPIRE,STORMHEART]};
@@ -342,7 +402,10 @@ function evolutionScreen(d){
  $('#evolution-skip').onclick=()=>scene.classList.add('evolution-complete');
 }
 function collectTreasure(r){
- tally();if(!claim(state))return;save();go('atlas');
+ tally();if(!claim(state))return;
+ const pass=state.history.at(-1),trial=trialFor(pass.dungeon);
+ if(trial)pass.battleReady=true;
+ save();go('atlas');
  const h=state.history.at(-1),d=h.dragon,item=h.loot;const bpRows=(h.reward.bpBreakdown||[['Dungeon earnings',h.reward.bp]]).filter(([,n])=>n!==0);if(item.duplicate)bpRows.push(['Duplicate loot',15]);if(item.kind==='bp')bpRows.push(['Chest bonus',item.amount]);const bpSummary='<div style="text-align:left;margin:12px auto;max-width:320px"><h3 style="margin:0 0 8px">Battle Points earned</h3>'+bpRows.map(([label,n])=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0"><span>'+esc(label)+'</span><b>'+(n>=0?'+':'')+n+'</b></div>').join('')+'<div style="display:flex;justify-content:space-between;border-top:1px solid currentColor;margin-top:6px;padding-top:6px"><b>Total earned</b><b>+'+(h.reward.bp+(item.duplicate?15:0)+(item.kind==='bp'?item.amount:0))+' BP</b></div><small>Balance: '+state.bp+' BP</small></div>';
  const hue=({Common:0,Uncommon:75,Rare:175,Epic:245,Legendary:20})[item.rarity]||0;
  popup('<section class="reveal reward-stage"><div class="kicker">'+dungeons[r.dungeon].title+' cleared</div><div class="reward-display"><div class="loot-reveal" hidden><canvas id="loot-item" aria-label="Reward item"></canvas></div><canvas id="reward-chest" aria-label="Closed treasure chest"></canvas><canvas id="reward-chest-open" aria-label="Open treasure chest"></canvas></div><div id="reward-details" hidden><h2>'+esc(item.rarity+' · '+item.name)+'</h2><p>'+(item.duplicate?'Duplicate converted to 15 Battle Points':item.kind==='egg'?'Hatch your egg in Character → Dragon':item.amount?'Bonus added to your progress':'Added to your collection')+'</p><p>+'+d.xp+' dragon XP · +'+h.reward.bp+' BP · +'+h.reward.xp+' Dragonbound XP</p>'+bpSummary+'</div><button id="reward-open" class="primary">Open chest</button><button id="reward-continue" class="primary" hidden>Collect reward →</button></section>');
@@ -357,7 +420,13 @@ function collectTreasure(r){
  const draw=()=>{frame(chest,2,hue);frame(openChest,3,hue);if(atlas.naturalWidth){const bounds=target=>{const d=target.getContext('2d').getImageData(0,0,256,256).data;let l=256,r=0,b=0;for(let y=0;y<256;y++)for(let x=0;x<256;x++)if(d[(y*256+x)*4+3]>40){l=Math.min(l,x);r=Math.max(r,x);b=Math.max(b,y)}return {l,r,b}};for(const target of [chest,openChest]){const z=bounds(target);if(z.r<=z.l)continue;const copy=document.createElement('canvas');copy.width=copy.height=256;copy.getContext('2d').drawImage(target,0,0);const c=target.getContext('2d'),scale=172/(z.r-z.l+1);c.clearRect(0,0,256,256);c.drawImage(copy,128-(z.l+z.r)/2*scale,224-z.b*scale,256*scale,256*scale)}}if(item.kind==='egg')eggPortrait(canvas,item.name);else if(canvas?.isConnected){if(item.amount){canvas.width=canvas.height=256;const c=canvas.getContext('2d');c.fillStyle='#e5c477';c.font='bold 64px Georgia';c.textAlign='center';c.fillText('+'+item.amount,128,125);c.font='bold 24px Georgia';c.fillText(item.kind==='bp'?'BP':item.kind==='xp'?'Dragonbound XP':'Dragon XP',128,165);}else lootPortrait(canvas,item.kind,item.id,state.rpg.gender)}};
  atlas.onload=draw;atlas.src=new URL('./assets/reward-atlas.webp',import.meta.url).href;draw();texturesReady.then(draw);
  let pending=d.evolved;
- const next=()=>{if(!pending)return;pending=false;evolutionScreen(d)};
+ const offer=()=>{if(trial&&pass.battleReady)offerTrial(trial,pass)};
+ const next=()=>{
+  if(!pending){offer();return}
+  pending=false;
+  evolutionScreen(d);
+  modal.addEventListener('close',offer,{once:true});
+ };
  modal.addEventListener('close',next,{once:true});
  $('#reward-open').onclick=()=>{if(opened)return;opened=true;const display=chest.parentElement;canvas.parentElement.hidden=false;display.classList.add('reward-opening');$('#reward-open').hidden=true;setTimeout(()=>{if(!chest.isConnected)return;$('#reward-details').hidden=false;$('#reward-continue').hidden=false},matchMedia('(prefers-reduced-motion: reduce)').matches?0:5000)};
  $('#reward-continue').onclick=()=>{if(pending){modal.removeEventListener('close',next);next()}else modal.close()};
@@ -415,7 +484,7 @@ document.addEventListener('click',e=>{
  if(el.dataset.realm!==undefined){const i=+el.dataset.realm,open=[0,1,2,3,4,5,6].includes(i),banner=$('#realm-selection');if(!banner||!realms[i])return;document.querySelectorAll('.maplabel').forEach(b=>{const selected=+b.dataset.realm===i;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));b.querySelector('.realm-diamond').textContent=selected&&open?'◆':'◇'});banner.hidden=false;banner.innerHTML='<div><b>'+esc(realms[i][0])+'</b><small>'+esc(realms[i][1])+'</small></div>'+(open?'<button class="realm-enter" data-enter-realm="'+i+'">Enter realm →</button>':'<span class="realm-sealed-note">Sealed</span>');return}
  if(el.dataset.enterRealm!==undefined){const dest={0:'dunewatch',1:'emberfall',2:'frostveil',3:'elderwood',4:'crystaldeep',5:'stormreach',6:'voidlands'}[+el.dataset.enterRealm];if(dest)go(dest);return}
  if(el.dataset.start){if(run()||!unlocked(state,el.dataset.start))return;state.run=newRun(state,el.dataset.start);state.run.hardMode=false;if(dungeonIntroductions[el.dataset.start])state.run.introPending=true;pendingDeparture=null;save();modal.close();go('game');return}
- let a=el.dataset.act;if(!a)return;if(a.startsWith('storm-education-')){stormDungeon=Number(a.slice(-1));const key=[WINDHAVEN,SKYFORGE,CLOUDSPIRE,STORMHEART][stormDungeon];if(key)begin(key);return}if(a==='storm-preview'){go('storm-bp');return}if(a==='storm-back'){go('stormreach');return}
+ let a=el.dataset.act;if(!a)return;if(a.startsWith('storm-education-')){stormDungeon=Number(a.slice(-1));const key=[WINDHAVEN,SKYFORGE,CLOUDSPIRE,STORMHEART][stormDungeon];if(key)begin(key);return}if(a==='storm-preview'){offerTrial('storm-bp');return}if(a==='storm-back'){go('stormreach');return}
  if(a==='village-intro'){delete run().introPending;save();fadeTravel(()=>game());return}if(a==='departure-gear'){modal.close();go('pack')}else if(a==='return-departure'){if(pendingDeparture)begin(pendingDeparture)}else if(a.startsWith('dungeon-')){begin(a.slice(8))}else if(a==='continue'){go(run()?'game':'realm')}else if(a==='coast'){if(state.history.length&&(!run()||run().dungeon==='observatory'))begin('observatory')}else if(a==='enter'){modal.close();go('frostveil')}else if(a==='quit'){if(run())popup('<h2>Abandon expedition?</h2><p>Current dungeon progress and unclaimed treasure will be lost. Your learning records and previously earned rewards are kept.</p>'+button('Abandon dungeon','confirm-quit','primary')+button('Keep playing','cancel-quit'));}else if(a==='cancel-quit'){modal.close()}else if(a==='confirm-quit'){const dest=isVoid(run()?.dungeon)?'voidlands':isEmber(run()?.dungeon)?'emberfall':isDune(run()?.dungeon)?'dunewatch':isCrystal(run()?.dungeon)?'crystaldeep':isElder(run()?.dungeon)?'elderwood':isStormEducation(run()?.dungeon)?'stormreach':'frostveil';tally();state.run=null;save();modal.close();go(dest)}else if(a==='pause')go('atlas');else if(a==='notes')popup(journal());else if(a==='dev-unlock'&&devAllowed()){if(unlockBackup){state=unlockBackup;unlockBackup=null;developerMode=false;render();notify('Normal progress restored');return}if(run()){notify('Finish or abandon your expedition before enabling unlock-all.');return}unlockBackup=state;state=structuredClone(state);for(const k of ['costume','staff','book'])state.rpg.owned[k]=names[k].map((_,i)=>i);for(const n of species)state.rpg.dragons[n]??=0;state.rpg.eggs=[];if(!species.includes(state.dragon))state.dragon=species[0];developerMode=true;render();notify('Sandbox enabled · changes are not saved')}else if(a==='dev-toggle'&&devAllowed()){developerMode=!developerMode;render()}else if(a==='dev-fill'&&developerMode&&devAllowed()&&run()&&!run().cleared){const r=run(),q=current(),d={};q.fields.forEach((f,i)=>{d[i]=f.type==='time'?time(f.value):f.type==='dial'?mod(f.value,720):f.value});if(q.plan){const p=allPlans(q.planStart).find(p=>q.validate(d,p.order,p.lift,p.route));if(!p){msg('Developer fill: no valid rescue plan found.');return}Object.assign(d,{order:p.order,lift:p.lift,route:p.route})}if(!assist(r,'developer'))return;r.draft=d;r.devFilled=true;r.devProgress=true;if(!submit(state,q)){msg('Developer progression could not submit this question.');return}advance(state,baseRoom());feedback='';save();game()}else if(a==='answer')answer();else if(a==='next-question'){
  const r=run();if(advance(state,baseRoom())){
  if(!isVoid(r.dungeon)&&!isEmber(r.dungeon)&&!isDune(r.dungeon)&&!isCrystal(r.dungeon)&&!isElder(r.dungeon)&&!isStormEducation(r.dungeon)&&r.cleared&&r.step<7&&r.reviewId===undefined&&[1,4].includes(r.step)&&(state.priority.length||state.history.length)&&!r.set.answers.some(v=>v.developer)){
