@@ -38,8 +38,11 @@ test('Riftkeeper waits for the plaza guards, then alternates three attacks',()=>
  const step=()=>stage.ai(boss,.05,0,boss.x-160,boss.platform.h,()=>{},()=>{});
  step();
  assert.equal(boss.fire,1.4);
- boss.dormant=false;
+ // The game loop completes the entrance before combat AI runs.
+ boss.arrival=0;boss.dormant=false;
  for(const [type,n] of [['wave',2],['nova',3],['rift',3]]){
+  for(let i=0;i<10&&boss.poseTime>0;i++)step();
+  assert.equal(boss.poseTime,0);
   boss.fire=0;step();
   assert.equal(stage.hazards.length,0);
   for(let i=0;i<18;i++)step();

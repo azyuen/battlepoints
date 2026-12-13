@@ -42,7 +42,8 @@ test('Portal objectives, switch latching, spring timing, carrying and irreversib
  for(let i=0;i<30;i++)stage.advance(.05,3+i*.05,1230,0,true,true);
  assert.ok(stage.atExit(1230,0));
  const arena=new ElderStage(3),boss=arena.spawn(enemyHealth).at(-1);assert.equal(boss.platform,arena.platforms[2]);assert.ok(boss.dormant);assert.equal(boss.hp,525);
- boss.dormant=false;const moves=new Set();for(let i=0;i<400;i++){
+ // The game loop completes the entrance before combat AI runs.
+ boss.arrival=0;boss.dormant=false;const moves=new Set();for(let i=0;i<400;i++){
   arena.ai(boss,.05,i*.05,boss.x+95,boss.platform.h,()=>{},()=>{});if(boss.move)moves.add(boss.move);
  }assert.deepEqual(moves,new Set(['slam','log','whip']));boss.hp=0;arena.hazards=[];for(let i=0;i<100;i++)arena.ai(boss,.05,i*.05,0,0,()=>{},()=>{});assert.equal(arena.hazards.length,0);
 });

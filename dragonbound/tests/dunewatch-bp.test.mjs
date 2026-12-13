@@ -34,7 +34,8 @@ test('Sandwarden signals its three attack patterns and stops casting in dormancy
  const stage=new DuneStage(3),boss=stage.spawn(enemyHealth).at(-1),seen=new Set();
  const tick=()=>stage.ai(boss,.05,0,boss.x-120,0,()=>{},()=>seen.add(boss.move));
  for(let i=0;i<100;i++)tick();assert.equal(seen.size,0);
- boss.dormant=false;for(let i=0;i<330;i++)tick();
+ // The game loop completes the entrance before combat AI runs.
+ boss.arrival=0;boss.dormant=false;for(let i=0;i<330;i++)tick();
  assert.deepEqual(seen,new Set(['bolt','vortex','sunfall']));
  assert.ok(stage.hazards.some(p=>p.type==='mark'));boss.hp=0;stage.hazards=[];
  for(let i=0;i<90;i++)tick();assert.deepEqual(stage.hazards,[]);

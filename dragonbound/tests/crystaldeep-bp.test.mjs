@@ -29,7 +29,8 @@ test('Reservoir pump carries a rider from the floor to the upper gallery and bac
 test('Colossus telegraphs all three attacks and spent hazards expire',()=>{
  const s=new CrystalStage(3),boss=s.spawn(enemyHealth).at(-1),calls=[];
  assert.equal(boss.kind,'bell');assert.equal(boss.dormant,true);assert.ok(boss.x>s.width*.7);
- boss.dormant=false;
+ // The game loop completes the entrance before combat AI runs.
+ boss.arrival=0;boss.dormant=false;
  for(let i=0;i<450;i++){s.ai(boss,.04,i*.04,boss.x-100,boss.platform.h,()=>{},msg=>calls.push(msg));s.tickHazards(.04,0,0,()=>{},()=>{})}
  assert.equal(new Set(calls).size,3);boss.hp=0;
  for(let i=0;i<150;i++){s.ai(boss,.04,i*.04,0,0,()=>{},()=>{});s.tickHazards(.04,0,0,()=>{},()=>{})}

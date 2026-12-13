@@ -33,7 +33,8 @@ test('Forgewarden telegraphs all three attacks, vents have a safe wind-up, dorma
  const stage=new EmberStage(3),boss=stage.spawn(enemyHealth).at(-1),moves=new Set();
  const tick=()=>stage.ai(boss,.05,0,boss.x-120,0,()=>{},()=>moves.add(boss.move));
  for(let i=0;i<100;i++)tick();assert.equal(moves.size,0);
- boss.dormant=false;for(let i=0;i<320;i++)tick();
+ // The game loop completes the entrance before combat AI runs.
+ boss.arrival=0;boss.dormant=false;for(let i=0;i<320;i++)tick();
  assert.deepEqual(moves,new Set(['slam','slag','eruption']));
  const vent=stage.hazards.find(p=>p.type==='vent');stage.hazards=[vent];let hits=0;
  stage.tickHazards(.8,vent.x,0,()=>hits++,()=>{});assert.equal(hits,0);
