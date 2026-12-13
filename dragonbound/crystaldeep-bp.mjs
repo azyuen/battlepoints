@@ -1,3 +1,4 @@
+import {battleDeck} from './crystaldeep-art.mjs';
 import {PlatformRoute} from './platform-route.mjs';
 import {drawCrystalEnemy,loadCrystalArt,prop,portal,ring} from './crystaldeep-art.mjs';
 // Surface coordinates are measured on the 660-wide panoramas and 340-wide reservoir reference.
@@ -91,7 +92,7 @@ export class CrystalStage extends PlatformRoute{
    if(this.room===2){const top=floor-this.floor+42;
     if(y>top)prop(c,'cable',xx,y,8,y-top);
     prop(c,'drum',xx,top+3,50)}
-   prop(c,v.key,xx,y+(v.key==='cart'?49:25),v.width,v.key==='cart'?53:28)
+   battleDeck(c,v.key,v.body,camera,floor,v.key==='cart'?75:38,3)
   }
   if(this.room!==3)portal(c,r.exit[0]*r.s-camera,floor-(r.floor-r.exit[1])*r.s,this.open);
   for(const p of this.hazards){

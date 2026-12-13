@@ -1,3 +1,4 @@
+import {drawDeck} from './platform-art.mjs';
 // Columns are species, rows are poses. The lion has its own 2×2 sheet.
 const frames={
  fox:[[107,170,257,232],[67,589,343,262],[102,1077,284,226]],
@@ -49,4 +50,8 @@ export function voidReady(){
   const im=image(key);
   return im.complete&&im.naturalWidth?im:im.decode();
  }));
+}
+
+export function battleDeck(c,key,p,camera,floor,depth,inset=2){
+ drawDeck(c,image('machinery'),parts[key],p.a-camera,floor-p.h-(p.contact||0),p.b-p.a,depth,inset);
 }

@@ -1,3 +1,4 @@
+import {drawDeck} from './platform-art.mjs';
 // Source-pixel bounds. Keep the drone's loose fireball separate from its attack pose.
 const enemyFrames={
  crawler:[[103,78,253,170],[460,78,273,172],[853,39,271,211]],
@@ -56,4 +57,8 @@ export function emberArtReady(){
   if(im.complete&&im.naturalWidth)return im;
   return im.decode();
  }));
+}
+
+export function battleDeck(c,key,p,camera,floor,depth,inset=2){
+ drawDeck(c,image('traversal'),tools[key],p.a-camera,floor-p.h-(p.contact||0),p.b-p.a,depth,inset);
 }

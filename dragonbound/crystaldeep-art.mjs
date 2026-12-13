@@ -1,3 +1,4 @@
+import {drawDeck} from './platform-art.mjs';
 // Atlas rectangles are in source pixels. Irregular attack effects share the idle body's scale.
 const cuts={
  platforms:{
@@ -50,4 +51,8 @@ export function drawCrystalEnemy(c,e,height){
  const boss=e.kind==='bell',frames=boss?cuts.boss.colossus:cuts.enemies[e.species];
  const pose=e.hp<=0?frames.length-1:e.cast>0||e.poseTime>0?(boss&&e.move!=='throw'?2:1):0,r=frames[pose],scale=height/frames[0][3];
  c.save();c.scale(-1,1);stamp(c,boss?'boss':'enemies',r,0,0,r[2]*scale,r[3]*scale,pose===1&&['prism','colossus','warden'].includes(e.species)?.39:.5);c.restore()
+}
+
+export function battleDeck(c,key,p,camera,floor,depth,inset=2){
+ drawDeck(c,images.platforms,cuts.platforms[key],p.a-camera,floor-p.h-(p.contact||0),p.b-p.a,depth,inset);
 }

@@ -1,3 +1,4 @@
+import {drawDeck} from './platform-art.mjs';
 // Tight bounds in the supplied transparent atlases, including detached attack and rubble pieces.
 const props={
  ferry:[34,60,323,142],bridge:[1385,62,286,118],lift:[661,322,255,90],
@@ -29,4 +30,8 @@ export function duneEnemy(c,e,height){
  const pose=e.hp<=0?frames.length-1:e.cast>0||e.poseTime>0?(boss&&e.move==='vortex'?2:1):0;
  const r=frames[pose],scale=height/frames[0][3];
  c.save();c.scale(-1,1);stamp(c,boss?'boss':'enemies',r,0,0,r[2]*scale,r[3]*scale);c.restore()
+}
+
+export function battleDeck(c,key,p,camera,floor,depth,inset=2){
+ drawDeck(c,imageFor('platforms'),props[key],p.a-camera,floor-p.h-(p.contact||0),p.b-p.a,depth,inset);
 }

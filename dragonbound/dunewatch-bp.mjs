@@ -1,3 +1,4 @@
+import {battleDeck} from './dunewatch-art.mjs';
 import {PlatformRoute} from './platform-route.mjs';
 import {duneImages,duneProp,duneDoor,duneEnemy} from './dunewatch-art.mjs';
 
@@ -116,7 +117,7 @@ export class DuneStage extends PlatformRoute{
   // Draw the same spans that the landing solver and enemy patrols use.
   if(this.room===0){
    for(const p of this.platforms.slice(1,1+r.ledges.length)){
-    duneProp(c,'bridge',(p.a+p.b)/2-camera,floor-p.h+31,p.b-p.a,34);
+    battleDeck(c,'bridge',p,camera,floor,44,3);
    }
   }
   const size=[57,44,54,56][this.room];
@@ -128,9 +129,8 @@ export class DuneStage extends PlatformRoute{
   const spring=this.spring,burst=spring.delay<=0&&spring.cool>.4;
   duneProp(c,burst?'launch':'launcher',spring.x-camera,floor-spring.h+4,42,spring.delay>0?6:burst?37:12);
   for(const {body,key,width} of this.carriers){
-   const cx=(body.a+body.b)/2-camera,top=floor-body.h;
    const h=key==='ferry'?width*.44:key==='bridge'?36:28;
-   duneProp(c,key,cx,top+h-3,width,h);
+   battleDeck(c,key,body,camera,floor,Math.max(h,40),3);
   }
   if(this.room<3)duneDoor(c,this.exitX-camera,floor-(r.floor-r.exit[1])*s+2,this.open);
  }

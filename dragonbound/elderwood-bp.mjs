@@ -104,7 +104,7 @@ export class ElderStage {
  }
  atExit(x,h){const [px,ph]=this.exitPoint;return this.open>=1&&Math.abs(px-x)<34&&Math.abs(ph-h)<25}
  draw(c,camera,floor,t){
-  for(const d of this.devices){const x=(d.surface&&d.kind!=='retract'?(d.surface.a+d.surface.b)/2:d.x)-camera,y=floor-d.h;
+  for(const d of this.devices){const x=(d.surface&&d.kind!=='retract'?(d.surface.a+d.surface.b)/2:d.x)-camera,y=floor-d.h-(d.surface?.contact||0);
    if(d.kind==='retract'){
     // Reveal the rail at its full thickness as the walkable portion extends.
     c.save();c.beginPath();c.rect(x,y-12,100*d.u,48);c.clip();
@@ -118,7 +118,7 @@ export class ElderStage {
     object(c,'spring'+pose,0,3,56);c.restore();
    }
    else if(d.kind==='mill')windmill(c,x,y+2,77,this.powered?t*3:0);
-   else if(d.kind==='wood'||d.kind==='span')object(c,d.kind,x,floor-d.surface.h+(d.kind==='span'?34:30),104);
+   else if(d.kind==='wood'||d.kind==='span')object(c,d.kind,x,floor-d.surface.h-(d.surface.contact||0)+(d.kind==='span'?34:30),104);
    else if(d.kind==='balance'){drawBalanceParts(c,x,y,d.angle||0)}
    else if(d.kind==='wall'){c.save();c.beginPath();c.rect(x-40,y-70,80,71);c.clip();object(c,'wall',x,y+2+68*d.u,80);c.restore()}
    else if(d.kind==='plate'&&this.room===1)object(c,'plate'+Number(!!d.on),x-22,y+2,39);

@@ -42,8 +42,8 @@ function valid(d){
  const num=v=>Number.isFinite(v)&&Math.abs(v)<10000
  return xs.length<3000&&xs.every(a=>a&&num(a.x)&&typeof a.id==='string')&&new Set(xs.map(a=>a.id)).size===xs.length&&
  d.start.id==='S'&&num(d.start.y)&&d.platforms[0]?.id==='P0'&&
- d.platforms.every(a=>/^P\d+$/.test(a.id)&&[a.w,a.y,a.dx,a.dy].every(num)&&a.w>0)&&
- d.enemies.every(a=>/^(E\d+|B)$/.test(a.id)&&Object.hasOwn(api.icons,a.type)&&api.icons[a.type].boss===(a.id==='B')&&d.platforms.some(p=>p.id===a.p))&&
+ d.platforms.every(a=>/^P\d+$/.test(a.id)&&[a.w,a.y,a.dx,a.dy].every(num)&&a.w>0&&num(a.contact??0))&&
+ d.enemies.every(a=>num(a.footX??0)&&num(a.footY??0)&&/^(E\d+|B)$/.test(a.id)&&Object.hasOwn(api.icons,a.type)&&api.icons[a.type].boss===(a.id==='B')&&d.platforms.some(p=>p.id===a.p))&&
  d.enemies.some(a=>a.id==='B')===api.data.enemies.some(a=>a.id==='B')&&
  d.devices.length===api.data.devices.length&&d.devices.every((a,i)=>a.id===api.data.devices[i].id&&num(a.y))
 }
@@ -108,7 +108,7 @@ function draw(){
   for(let y=0;y<api.height;y+=25)c.fillRect(0,y,api.width,1/zoom)
  }
  if(layers.Enemies)for(const a of layout.enemies){
-  const i=api.icons[a.type],x=a.x+i.left,y=find(a.p).y+i.top
+  const i=api.icons[a.type],x=a.x+i.left-(a.footX||0),y=find(a.p).y+i.top-(a.footY||0)
   c.drawImage(i.img,x,y)
   if(layers.Hitboxes){
    const bx=a.x-i.reach,by=find(a.p).y-i.hover-i.body
@@ -167,12 +167,96 @@ function bindItem(b,k){
  b.ondragstart=e=>{e.dataTransfer.setData('text/plain',k);e.dataTransfer.effectAllowed='copy'}
 }
 function select(id,center=false){
+ if(selected!==id)$('inspector').parentElement.scrollTop=0
  selected=id;setTool('pick')
  if(center&&find(id)){
   const [x,y]=point(find(id));zoom=Math.max(.8,zoom);left=canvas.clientWidth/2-x*zoom;top=canvas.clientHeight/2-y*zoom
  }
  refresh()
 }
+// Separating the contact point from the bitmap lets designers adjust one
+// without moving the world spawn, hitbox or texture with the pointer.
+function setContact(a,value){
+ const origin=a.y-(a.contact||0)
+ a.contact=clamp(round(value),Math.max(-80,10-origin),Math.min(80,api.floor-origin))
+ a.y=origin+a.contact
+}
+function setFoot(a,x,y){
+ a.footX=clamp(round(x),-160,160)
+ a.footY=clamp(round(y),-200,100)
+}
+function anchorPanel(a,box,field,note){
+ const icon=a.type?api.icons[a.type]:null
+ const preview=document.createElement('canvas')
+ preview.id='contact';preview.width=420;preview.height=300
+ preview.title=icon?'Click the sprite where the feet should touch':'Drag the walkable line on the platform'
+ const c=preview.getContext('2d'),z=icon?Math.min(350/icon.w,200/icon.h):Math.min(4,360/a.w)
+ const mid=210,base=icon?240-(icon.h+icon.top+icon.hover)*z:110
+ const origin=a.y-(a.contact||0)
+ function renderPin(){
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,420,300)
+  c.save()
+  if(icon)c.drawImage(icon.img,mid+icon.left*z,base+(icon.top+icon.hover)*z,icon.w*z,icon.h*z)
+  else{
+   c.translate(mid,base);c.scale(z,z);c.translate(-a.x,-origin)
+   api.paint(c,layout)
+  }
+  c.restore()
+  const x=mid+(a.footX||0)*z,y=base+(icon?a.footY||0:a.contact||0)*z
+  c.strokeStyle='#0a1322';c.lineWidth=7;c.beginPath();c.moveTo(0,y);c.lineTo(420,y);c.stroke()
+  c.lineWidth=3;c.strokeStyle='#78ffde';c.stroke()
+  c.beginPath();c.arc(x,y,10,0,2*Math.PI);c.fillStyle='#0a1322';c.fill();c.stroke()
+  c.fillStyle='#78ffde';c.fillRect(x-3,y-3,6,6)
+ }
+ box.append(preview);renderPin()
+ if(icon){
+  note('Click or drag the dot to the feet. Flying enemies keep their hover.')
+  field('footX','Foot X',a.footX||0);field('footY','Foot Y',a.footY||0)
+ }else{
+  note('Drag the mint line here to set the landing surface without moving the artwork.')
+  field('contact','Line offset',a.contact||0)
+ }
+ const reset=document.createElement('button')
+ reset.className='wide';reset.textContent=icon?'Reset foot point':'Reset landing line'
+ reset.onclick=()=>{
+  const before=copy(layout)
+  if(icon)setFoot(a,0,0);else setContact(a,0)
+  commit(before)
+ }
+ box.append(reset)
+ if(icon&&!icon.boss){
+  const same=layout.enemies.filter(e=>e.type===a.type&&e!==a)
+  if(same.length){
+   const apply=document.createElement('button')
+   apply.className='wide';apply.style.marginTop='6px'
+   apply.textContent='Apply to all '+(same.length+1)+' on this stage'
+   apply.onclick=()=>{
+    const before=copy(layout)
+    for(const e of same)setFoot(e,a.footX||0,a.footY||0)
+    commit(before);say('Updated matching enemies on this stage.')
+   }
+   box.append(apply)
+  }
+ }
+ let start
+ function update(e){
+  const r=preview.getBoundingClientRect()
+  const x=((e.clientX-r.left)*420/r.width-mid)/z,y=((e.clientY-r.top)*300/r.height-base)/z
+  if(icon)setFoot(a,x,y);else setContact(a,y)
+  for(const input of box.querySelectorAll('input'))if(input.name in a)input.value=round(a[input.name])
+  draw();renderPin()
+ }
+ preview.onpointerdown=e=>{
+  if(e.button!==0)return
+  e.preventDefault();start=copy(layout);preview.setPointerCapture(e.pointerId);update(e)
+ }
+ preview.onpointermove=e=>{if(start)update(e)}
+ preview.onlostpointercapture=preview.onpointerup=preview.onpointercancel=()=>{
+  if(!start)return
+  const before=start;start=null;commit(before)
+ }
+}
+
 function refresh(){
  if(!api)return
  const a=find(selected),box=$('inspector'),list=$('objects')
@@ -181,18 +265,20 @@ function refresh(){
  $('remove').disabled=!a||a.fixed||a.name||a.device||a.lift||['B','S'].includes(a.id)
  box.replaceChildren()
  function note(s){const p=document.createElement('p');p.textContent=s;box.append(p)}
- if(!a)note(layout.enemies.length+' placed enemies · '+layout.platforms.length+' surfaces. Select a sprite or a line to edit it.')
+ if(!a)note(layout.enemies.length+' placed enemies · '+layout.platforms.length+' surfaces. Select an enemy or platform to adjust its contact point here.')
  else{
   const title=document.createElement('strong');title.textContent=a.id+' · '+label(a);box.append(title)
   function field(k,name,value,options){
    const line=document.createElement('label'),input=document.createElement(options?'select':'input')
    if(options)for(const item of options)input.add(new Option(item,item))
    else{input.type='number';input.step='any'}
-   input.value=options?value:round(value)
+   input.name=k;input.value=options?value:round(value)
    input.onchange=()=>{
     const before=copy(layout),v=options?input.value:Number(input.value)
     if(!options&&(!Number.isFinite(v)||!input.value))return refresh()
-    if(k==='p'){a.p=v;attach(a,find(v))}
+    if(k==='footX'||k==='footY')setFoot(a,k==='footX'?v:a.footX||0,k==='footY'?v:a.footY||0)
+    else if(k==='contact')setContact(a,v)
+    else if(k==='p'){a.p=v;attach(a,find(v))}
     else if(k==='w'){a.w=clamp(v,30,api.width);move(a,a.x,a.y)}
     else if(k==='dx'||k==='dy')end(a,k==='dx'?v:a.dx,k==='dy'?v:a.dy)
     else move(a,k==='x'?v:a.x,k==='y'?v:point(a)[1],true)
@@ -210,8 +296,9 @@ function refresh(){
     if(!a.lift)field('dx','Travel X',a.dx)
     field('dy','Travel Y',a.dy)
    }
-   if(a.w)note('Drag the ends to resize. Painted scenery stays in the background.')
-   if(a.type)note('Drag to another surface to move this spawn.')
+   if(a.type||a.w)anchorPanel(a,box,field,note)
+   if(a.w)note('Option-drag the line on the map to adjust contact. Drag the ends to resize.')
+   if(a.type)note('Option-drag the sprite on the map to adjust the artwork around its anchor.')
   }
  }
  const scroll=list.scrollTop;list.replaceChildren()
@@ -251,7 +338,7 @@ function nextId(prefix){
 function enable(k){
  layers[k]=true;$('layers').querySelectorAll('input')[Object.keys(layers).indexOf(k)].checked=true
 }
-function add(k,x,y,w=130,p=null){
+function add(k,x,y,w=130,p=null,source=null){
  if(!api||x<0||y<0||x>api.width||y>api.height)return say('Place inside the map.')
  const before=copy(layout)
  let a
@@ -259,7 +346,7 @@ function add(k,x,y,w=130,p=null){
   a={id:nextId('P'),x,y,w,dx:0,dy:0};layout.platforms.push(a);enable('Platforms')
  }else{
   if(!Object.hasOwn(api.icons,k)||api.icons[k].boss)return
-  a={id:nextId('E'),type:k,x,p};layout.enemies.push(a);enable('Enemies')
+  a={id:nextId('E'),type:k,x,p,footX:source?.footX||0,footY:source?.footY||0};layout.enemies.push(a);enable('Enemies')
  }
  move(a,x,y,!!p);selected=a.id;commit(before)
 }
@@ -269,7 +356,7 @@ function duplicate(){
  if(a.w)add('deck',a.x,Math.max(16,a.y-58),a.w)
  else{
   const p=find(a.p),offset=Math.min(80,p.w/2-12)
-  add(a.type,a.x+(a.x>=p.x?-offset:offset),p.y,0,a.p)
+  add(a.type,a.x+(a.x>=p.x?-offset:offset),p.y,0,a.p,a)
  }
 }
 function remove(){
@@ -298,8 +385,8 @@ function hit(x,y){
  if(layers.Mechanisms)for(const a of layout.devices)if(near(a.x,a.y-32/zoom,25)||near(a.x,a.y))return [a]
  for(const a of ps)if(!a.fixed&&((Math.abs(a.x-x)<=a.w/2&&Math.abs(a.y-y)*zoom<5)||near(a.x,a.y+14/zoom,12)))return [a]
  if(layers.Enemies)for(const a of [...layout.enemies].reverse()){
-  const icon=api.icons[a.type],v=find(a.p).y
-  if(near(a.x,v-14/zoom,12)||(x>=a.x+icon.left&&x<=a.x+icon.left+icon.w&&y>=v+icon.top&&y<=v+icon.top+icon.h))return [a]
+  const icon=api.icons[a.type],v=find(a.p).y,ix=a.x+icon.left-(a.footX||0),iy=v+icon.top-(a.footY||0)
+  if(near(a.x,v-14/zoom,12)||(x>=ix&&x<=ix+icon.w&&y>=iy&&y<=iy+icon.h))return [a]
  }
  return []
 }
@@ -313,9 +400,10 @@ canvas.onpointerdown=e=>{
  else if(tool!=='pick')return add(tool,x,y)
  else{
   const [a,mode]=hit(x,y)
+  if(e.altKey&&a?.type)enable('Enemies')
   select(a?.id)
   if(!a||a.fixed)return
-  drag={a,mode,x,y,before:copy(layout),orig:copy(a)}
+  drag={a,mode:e.altKey&&a.w?'line':e.altKey&&a.type?'foot':mode,x,y,before:copy(layout),orig:copy(a)}
  }
  canvas.setPointerCapture(e.pointerId)
 }
@@ -329,6 +417,8 @@ canvas.onpointermove=e=>{
  }
  const {a,orig:o,mode}=drag
  if(drag.pan){left=e.clientX-drag.x;top=e.clientY-drag.y}
+ else if(mode==='foot')setFoot(a,(o.footX||0)+drag.x-x,(o.footY||0)+drag.y-y)
+ else if(mode==='line')setContact(a,(o.contact||0)+y-drag.y)
  else if(mode==='end')end(a,round(x-a.x),round(y-a.y))
  else if(mode){
   const l=o.x-o.w/2,r=o.x+o.w/2

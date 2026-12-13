@@ -1,3 +1,4 @@
+import {battleDeck} from './voidlands-art.mjs';
 import {PlatformRoute} from './platform-route.mjs';
 import {voidProp,voidEnemy} from './voidlands-art.mjs';
 
@@ -145,7 +146,7 @@ export class VoidStage extends PlatformRoute{
   // The painted bevel starts just inside each crop. Keep the top on the one-way surface.
   const deck=(p,key)=>{
    const height=key==='lift'?36:32;
-   voidProp(c,key,(p.a+p.b)/2-camera,floor-p.h+height-2,p.b-p.a+3,height);
+   battleDeck(c,key,p,camera,floor,height+10);
   };
   if(this.room===2)for(let i=0;i<6;i++)deck({a:(138+i*57.5)*s,b:(196+i*57.5)*s,h:0},'bridge');
   for(const i of r.decks||[])deck(this.platforms[i],'bridge');
