@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "6b3ebd05ba3b1cec9bbb69c8d2611c3fc8780ccb",
+ "build": "c6224f3c9a62e646192889b5c3b099aa8681eaf2",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -248,6 +248,42 @@ self.sourceRelease={
   "dragonbound/assets/frostveil-mechanisms.webp": [
    587450,
    "8fdb83a707376d5fe2cbf472ba76b16e7409a24eb2dbe259402760e4cf8b80ae"
+  ],
+  "dragonbound/assets/frostveil-quest-02.webp": [
+   2394494,
+   "1d03d932511dce7cc218ea85144ff429dcecc8d9aa94a034794d7d2d63bc5c2b"
+  ],
+  "dragonbound/assets/frostveil-quest-03.webp": [
+   2777562,
+   "17d813ac07bf1fc731bb23c754f941aaca3d44d161edbdf4d879cc2505481e22"
+  ],
+  "dragonbound/assets/frostveil-quest-04.webp": [
+   2293916,
+   "34720992f53c4b7e693c235941f9efb7e4b4f6ef6c8146dfb2de1d23744cb2ff"
+  ],
+  "dragonbound/assets/frostveil-quest-06.webp": [
+   2173226,
+   "705749064285019ab00b6e3df65804f5aea53f41099e8b60e8d8d70e6f385b62"
+  ],
+  "dragonbound/assets/frostveil-quest-07.webp": [
+   2442578,
+   "33915b7245f550c0b24aa2f6505a1288bf13661ac56ba67c6e060f08e0a8b5ca"
+  ],
+  "dragonbound/assets/frostveil-quest-08.webp": [
+   2455560,
+   "91fd4e09ad13834d2f0d2285c1641e1530275f649a2ccc25454433f4c8f31cbc"
+  ],
+  "dragonbound/assets/frostveil-quest-10.webp": [
+   2485912,
+   "c76b346a8c2550e57b57be4d4867c8ad80a1dbbde2ea9c4a7e4198230919f096"
+  ],
+  "dragonbound/assets/frostveil-quest-11.webp": [
+   2507928,
+   "e55ed832ba18addfa42043b25ec30cd24956835116efea7aab70f9e367e80c6a"
+  ],
+  "dragonbound/assets/frostveil-quest-12.webp": [
+   2595698,
+   "9780cd81d2e2bf67e0bb16a365a67c76676af3181c53d01f0223b5915cd861b8"
   ],
   "dragonbound/assets/glacier-bp-platforms.webp": [
    504416,
@@ -508,8 +544,8 @@ self.sourceRelease={
    "ef7c400ca21ec77bbd3c2c39288e22fd00e43374371973c05944a81bef2f6213"
   ],
   "phaser-demo/walking.html": [
-   173330,
-   "5235e3ee6a73c2966c47b29184717bf7bcb047f6881bb6ffc28091c9db0652dd"
+   176547,
+   "ec7f59632056b93590924e1074410dec5b5e5f944f5f054aa215f71977ed756e"
   ],
   "stormreach-demo/index.html": [
    14584,
@@ -524,8 +560,8 @@ self.sourceRelease={
    "ff149db14843729e4e4c889fe992b0c9617264b1cae61cbe5ebdfff1ce3eda42"
   ],
   "dragonbound/app.mjs": [
-   82240,
-   "8bdf11f1aaa68f5108aeda3bb91f346640d438a3e932494e770763ab06a8d2ae"
+   83553,
+   "a15041deda450e30d46ec583a1dcf7a79238d0abbc8eecabc6fdc1ab9c5c8363"
   ],
   "dragonbound/art.mjs": [
    12516,
@@ -707,6 +743,10 @@ self.sourceRelease={
    5890,
    "63fd7a675b5f98f5a569a0d1a8003ef0ec5cfb299faf713009178ce945c20e01"
   ],
+  "dragonbound/frostveil-quest.mjs": [
+   5275,
+   "380d3cf8db7dac4866b2df0df7aab48de0d7db71eda0aaea6d37c1c695a4aeea"
+  ],
   "dragonbound/frostveil-v3.mjs": [
    14363,
    "3292464081a988e8cf1b45b6ab146430d87b7650c1683071a2315072f2e514b9"
@@ -721,7 +761,7 @@ self.sourceRelease={
   ],
   "dragonbound/index.html": [
    6294,
-   "b2844e62e923ce507de89b35ec4d3fe532dff129ab9925210780c09fb505a95e"
+   "185b107a717e00a333333e7ef67018acd6ce3dcbb1cdc0e6ea7fff1443ab3bf4"
   ],
   "dragonbound/instruments.mjs": [
    9240,

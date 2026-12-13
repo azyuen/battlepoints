@@ -249,7 +249,38 @@ function studioDecks(c){
  }
 }
 const bridge=!studio&&new URLSearchParams(location.search).has('game')&&parent!==window?(new URLSearchParams(location.search).has('stormreach')?parent.stormreachPreview:parent.frostveilEncounter):null;
+import {questMaps,questEnemies,atQuestExit,paintQuest} from '../dragonbound/frostveil-quest.mjs?v=1';
 const gameInfo=bridge?.info();
+const quest=!!gameInfo?.quest;
+const lastRoom=quest?questMaps.length-1:3;
+let map=questMaps[0],airJump=true;
+const questImages=new Map();
+function questImage(i){
+ if(!questImages.has(i)){
+  const image=new Image();
+  const url='../dragonbound/assets/'+questMaps[i].file;
+  image.onerror=()=>setTimeout(()=>{
+   if(questImages.get(i)===image&&playing)image.src=url+'?retry='+Date.now();
+  },3000);
+  image.src=url;
+  questImages.set(i,image);
+ }
+ return questImages.get(i);
+}
+function questHint(){
+ if(!im.naturalWidth)return im.complete?'Reconnecting to Frostveil…':'Loading '+map.title+'…';
+ if(!placed)return 'Map '+(room+1)+' of 13 · '+map.title;
+ const live=enemies.filter(e=>e.hp>0&&!e.dormant);
+ const distance=e=>Math.hypot(e.x-world,enemyHeight(e)-state.jump);
+ const target=live.reduce((a,b)=>!a||distance(b)<distance(a)?b:a,null);
+ const point=target?{x:target.x,h:enemyHeight(target)}:map.exit;
+ if(!point)return 'The Bellkeeper approaches…';
+ const dx=point.x-world,dy=point.h-state.jump;
+ const arrow=(dy>45?'↑':dy< -45?'↓':'')+(dx>45?'→':dx< -45?'←':'');
+ if(!target)return 'Portal open '+arrow;
+ const tip=room===9?'Descend to the bridge':!map.exit?'Defeat the Bellkeeper':map.platforms.length===1?'Clear the path':'Jump again in midair';
+ return live.length+' left '+arrow+' · '+tip;
+}
 const singleRoom=gameInfo?.singleRoom??null;
 const stormPreview=new URLSearchParams(location.search).has('stormreach');
 const entryFee=(!gameInfo&&stormPreview)||gameInfo?.freeEntry?0:(gameInfo?.entryFee??100);
@@ -275,7 +306,7 @@ const version=document.querySelector('#version');
 const halls=Object.fromEntries(['tower','tide','foundry'].map(p=>[p,[1,2,3].map(n=>{const a=new Image();a.src='../dragonbound/assets/'+p+'-hall-'+n+'.webp';return a;})]));
 let clearedStages=0;
 let room=0,fade=0,switched=false;
-const roomArt=[0,1,2,1],frostNames=['Snowfall Village','Glacier Caverns','Frozen Clocktower','Winter Citadel'],frostHalls=['snowfall','glacier','tower','citadel'].map(p=>{const a=new Image();a.src='../dragonbound/assets/'+p+'-panorama.webp';return a;});
+const roomArt=[0,1,2,1],frostNames=quest?questMaps.map(m=>m.title):['Snowfall Village','Glacier Caverns','Frozen Clocktower','Winter Citadel'],frostHalls=['snowfall','glacier','tower','citadel'].map(p=>{const a=new Image();a.src='../dragonbound/assets/'+p+'-panorama.webp';return a;});
 const tallGlacier=new Image();
 tallGlacier.src='../dragonbound/assets/glacier-bp-platforms.webp?v=3';
 const tallTower=new Image();
@@ -293,8 +324,15 @@ stormBoss.src='../dragonbound/assets/stormreach-boss.webp';
 const stormNames=['Skywalk','Astral Observatory','Sky Tower','Sky Docks'];
 const stormEnemies=new Image();
 stormEnemies.src='../dragonbound/assets/stormreach-enemies.webp';
-let im=atlasMode?realmHalls[0]:stormPreview?stormSky:frostHalls[0];
-function selectRoom(){if(atlasMode){realmStage=new StageClass(room);im=realmHalls[room];platforms=realmStage.platforms;return}im=encounter.prefix==='storm'?(room===3?stormDocks:room===2?stormTower:room===1?stormObservatory:stormSky):encounter.prefix==='tower'?(room===1&&tallGlacier.naturalWidth? tallGlacier:room===2&&tallTower.naturalWidth?tallTower:frostHalls[room]):halls[encounter.prefix][roomArt[room]];platforms=stormMode()?stormPlatforms():towerMode()?towerPlatforms:glacierPlatforms;portalSide=-1;leverPose=0;portalFlash=0;}
+let im=quest?questImage(0):atlasMode?realmHalls[0]:stormPreview?stormSky:frostHalls[0];
+function selectRoom(){
+ if(quest){
+  map=questMaps[room];im=questImage(room);platforms=map.platforms;airJump=true;
+  questImages.delete(room-1);
+  if(room<lastRoom)questImage(room+1);
+  return;
+ }
+ if(atlasMode){realmStage=new StageClass(room);im=realmHalls[room];platforms=realmStage.platforms;return}im=encounter.prefix==='storm'?(room===3?stormDocks:room===2?stormTower:room===1?stormObservatory:stormSky):encounter.prefix==='tower'?(room===1&&tallGlacier.naturalWidth? tallGlacier:room===2&&tallTower.naturalWidth?tallTower:frostHalls[room]):halls[encounter.prefix][roomArt[room]];platforms=stormMode()?stormPlatforms():towerMode()?towerPlatforms:glacierPlatforms;portalSide=-1;leverPose=0;portalFlash=0;}
 const towerMode=()=>encounter.prefix==='tower'&&room===2&&im===tallTower;
 const stormMode=()=>encounter.prefix==='storm';
 // Frostveil-only balance pass; other realms retain existing tuning.
@@ -302,13 +340,13 @@ const frostBP=()=>!atlasMode&&encounter.prefix==='tower';
 const frostBalance={cog:{speed:54,step:12,contact:5,reach:48,body:43,recovery:.85},wraith:{speed:64,contact:6,reach:48,body:58,recovery:.95},sentinel:{speed:18,step:10,contact:13,reach:60,body:72,recovery:1.3,spell:11},bell:{contact:15,reach:65,body:90,recovery:1.3}};
 // Stormreach: quick flyers trade strength for mobility; the griffin is a heavy ground guard.
 const stormBalance={cog:{speed:67,contact:4,reach:46,body:60,recovery:.9,spell:4,cast:.58,interval:2.8,shotSpeed:235},wraith:{speed:58,contact:6,reach:46,body:66,recovery:1,spell:6,cast:.72,interval:3.4,shotSpeed:185},sentinel:{speed:22,step:14,contact:12,reach:61,body:82,recovery:1.3,spell:11,cast:1.15,interval:4.8,shotSpeed:160},bell:{contact:16,reach:72,body:115,recovery:1.4}};
-const platformMode=()=>atlasMode||stormMode()||towerMode()||encounter.prefix==='tower'&&room===1&&im===tallGlacier;
+const platformMode=()=>quest||atlasMode||stormMode()||towerMode()||encounter.prefix==='tower'&&room===1&&im===tallGlacier;
 const S=.75, PW=1774*S, PH=887*S, BASE=775*S;
 let cameraY=0, groundedPlatform=true;
 // Coordinates in the source artwork, scaled into world space. One-way surfaces.
 const glacierPlatforms=[[0,1774,775],[210,392,703],[317,505,615],[466,667,553],[647,839,498],[825,1039,444],[1025,1227,390],[1196,1412,329],[1389,1556,361],[1462,1665,262],[823,1065,706],[1054,1240,647],[1224,1468,614],[1530,1663,441],[231,496,426],[513,619,447],[0,231,426],[1519,1612,570],[1694,1774,513]].map(([a,b,y])=>({a:a*S,b:b*S,h:BASE-y*S}));
 const towerPlatforms=[[0,1728,755],[0,490,345],[1250,1728,345],[600,1128,355],[115,1610,580],[1125,1320,512]].map(([a,b,y],i)=>({a:a*1774/1728*S,b:b*1774/1728*S,h:i===0?0:BASE-y*1774/1728*S}));
-let platforms=atlasMode?realmStage.platforms:stormPreview?[]:glacierPlatforms;
+let platforms=quest?map.platforms:atlasMode?realmStage.platforms:stormPreview?[]:glacierPlatforms;
 let portalSide=-1,portalFlash=0;
 const mechanismAtlas=new Image();
 mechanismAtlas.src='../dragonbound/assets/frostveil-mechanisms.webp';
@@ -472,7 +510,8 @@ function platformStep(dt) {
       groundedPlatform = true;
     }
   }
-  cameraY = atlasMode
+  if(quest&&groundedPlatform)airJump=true;
+  cameraY = quest?questCamera():atlasMode
     ? atlasCameraY()
     : stormMode()
       ? room >= 1
@@ -493,7 +532,11 @@ const sc=scenery.getContext('2d');
 let loaded=false;
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 const skywalkScale=()=>Math.max(W/(im.naturalWidth||W),H/(im.naturalHeight||H));
-function floorY(){if(atlasMode)return realmStage.floor-cameraY;if(stormMode())return room>=1?(room===2?1245:room===1?622:615)-cameraY:H-.16*(im.naturalHeight||H)*skywalkScale();if(platformMode())return BASE-cameraY;if(encounter.prefix!=='tower')return 277;const h=im.naturalHeight,w=im.naturalWidth;if(!h||!w)return 277;return [570,600,535,535][room]/724*h*Math.max(W/w,285/(527*h/683));}
+function questCamera(){
+ const feet=room===9?H*.46:H*.71;
+ return Math.max(0,Math.min(map.height-H,map.floor-state.jump-feet));
+}
+function floorY(){if(quest)return map.floor-cameraY;if(atlasMode)return realmStage.floor-cameraY;if(stormMode())return room>=1?(room===2?1245:room===1?622:615)-cameraY:H-.16*(im.naturalHeight||H)*skywalkScale();if(platformMode())return BASE-cameraY;if(encounter.prefix!=='tower')return 277;const h=im.naturalHeight,w=im.naturalWidth;if(!h||!w)return 277;return [570,600,535,535][room]/724*h*Math.max(W/w,285/(527*h/683));}
 // Raise actors without altering platform or portal collision geometry.
 function actorFloorY(){return floorY()-(frostBP()||stormMode()||elderMode||crystalMode||duneMode||emberMode||voidMode?4:0);}
 function groundOffset(){return actorFloorY()-277;}
@@ -512,12 +555,14 @@ function drawObservatoryDoor(c){
  if(u<.05){c.fillStyle='#d7ad5e';c.beginPath();c.arc(0,-63,10,0,Math.PI*2);c.fill();c.fillStyle='#182b4c';c.fillRect(-2,-65,4,8);}
  c.restore();
 }
-function background(c){if(atlasMode){if(im.naturalWidth)c.drawImage(im,-camera,-cameraY,realmStage.width,realmStage.height);realmStage.draw(c,camera,floorY(),clock);return}if(stormMode()&&room>=1&&im.naturalWidth){c.drawImage(im,-camera,-cameraY,room===2?900:1536,room===2?1350:724);drawStormPlatforms(c);if(towerStorm())drawStormTowerMechanisms(c);if(observatoryStorm()||towerStorm())drawObservatoryDoor(c);return;}if(platformMode()&&!stormMode()){c.drawImage(im,-camera,-cameraY,PW,PH);return;}const iw=im.naturalWidth,ih=im.naturalHeight;if(!iw||!ih){c.fillStyle='#172638';c.fillRect(0,0,W,H);return}
+function background(c){
+ if(quest){paintQuest(c,map,im,camera,cameraY,placed&&stormClear(),clock);return}
+ if(atlasMode){if(im.naturalWidth)c.drawImage(im,-camera,-cameraY,realmStage.width,realmStage.height);realmStage.draw(c,camera,floorY(),clock);return}if(stormMode()&&room>=1&&im.naturalWidth){c.drawImage(im,-camera,-cameraY,room===2?900:1536,room===2?1350:724);drawStormPlatforms(c);if(towerStorm())drawStormTowerMechanisms(c);if(observatoryStorm()||towerStorm())drawObservatoryDoor(c);return;}if(platformMode()&&!stormMode()){c.drawImage(im,-camera,-cameraY,PW,PH);return;}const iw=im.naturalWidth,ih=im.naturalHeight;if(!iw||!ih){c.fillStyle='#172638';c.fillRect(0,0,W,H);return}
  const scale=encounter.prefix==='storm'?skywalkScale():Math.max(W/iw,285/(527*ih/683)),dw=iw*scale,dh=ih*scale,max=Math.max(0,dw-W),offset=Math.min(max,camera);
  c.imageSmoothingEnabled=true;c.drawImage(im,0,0,iw,ih,-offset,stormMode()?H-dh:0,dw,dh);
  if(dh<H){c.fillStyle='#263443';c.fillRect(0,dh,W,H-dh)}drawStormPlatforms(c);
 }
-function levelEnd(){if(atlasMode)return realmStage.width-65;if(platformMode()&&!stormMode())return PW-65;if(stormMode()&&room>=1)return room===2?835:1471;if(encounter.prefix==='storm')return Math.max(575,im.naturalWidth*skywalkScale()-65||575);return im.naturalWidth?Math.max(575,im.naturalWidth*Math.max(W/im.naturalWidth,285/(527*im.naturalHeight/683))-65):575}
+function levelEnd(){if(quest)return map.width-65;if(atlasMode)return realmStage.width-65;if(platformMode()&&!stormMode())return PW-65;if(stormMode()&&room>=1)return room===2?835:1471;if(encounter.prefix==='storm')return Math.max(575,im.naturalWidth*skywalkScale()-65||575);return im.naturalWidth?Math.max(575,im.naturalWidth*Math.max(W/im.naturalWidth,285/(527*im.naturalHeight/683))-65):575}
 const enemyScale={cog:3.2,wraith:3.0,sentinel:3.1,bell:2.7};
 const targetScreenY=e=>(emberMode?actorFloorY()-emberSizes[e.species]*.5:voidMode?floorY()-voidAim(e):duneMode?floorY()-duneAim(e):crystalMode?floorY()-crystalAim(e):elderMode?floorY()-forestAim(e):enemyY[e.kind]+groundOffset())-enemyHeight(e);
 const enemyY={cog:212,wraith:202,sentinel:202,bell:152};
@@ -686,11 +731,16 @@ function drawEncounterEnemy(c, e, t) {
   foundryEnemy(c, { cog: "mite", wraith: "drone", sentinel: "guard" }[e.kind], pose, 0, 0, t);
   return true;
 }
-const roomCounts=voidMode?voidCounts:emberMode?emberCounts:duneMode?duneCounts:crystalMode?crystalCounts:atlasMode?elderCounts:stormPreview?[8,14,16,14]:[8,10,12,6];
+const roomCounts=quest?questMaps.map(m=>m.guards.length):voidMode?voidCounts:emberMode?emberCounts:duneMode?duneCounts:crystalMode?crystalCounts:atlasMode?elderCounts:stormPreview?[8,14,16,14]:[8,10,12,6];
 let placed=false,mobileQueue=[];
 function roomOrder(){if(atlasMode)return Array(roomCounts[room]);if(stormMode()&&room===3)return ['sentinel','cog','wraith','cog','sentinel','wraith','cog','wraith','sentinel','cog','wraith','cog','sentinel','wraith'];if(stormMode()&&room===2)return ['sentinel','cog','wraith','cog','wraith','cog','wraith','sentinel','cog','wraith','cog','wraith','cog','wraith','sentinel','cog'];if(stormMode()&&room===1)return ['sentinel','cog','wraith','cog','wraith','cog','sentinel','wraith','cog','wraith','cog','sentinel','cog','wraith'];return Array.from({length:roomCounts[room]},(_,i)=>encounter.order[(i+room*3)%encounter.order.length]);}
 function placeRoomEnemies() {
-  if (room === 3) loadBoss(bossRealm());
+  if (room === lastRoom) loadBoss(bossRealm());
+  if(quest){
+    enemies.push(...questEnemies(map,enemyHealth));
+    spawned=map.guards.length;placed=true;bossSpawned=!map.exit;
+    return;
+  }
   if (atlasMode) {
     enemies.push(...realmStage.spawn(enemyHealth));
     spawned = roomCounts[room];
@@ -839,7 +889,7 @@ function placeRoomEnemies() {
   }
   placed = true;
 }
-function resetRoom(){potionDrops.length=0;potionPuffs.length=0;fallOrigin=null;fallPeak=null;fanSafeHeight=null;fallDust=[];fanAscent=false;fanCooldown=0;clearAttacks();observatoryOpen=0;damageLabels.length=0;playerBolts.length=0;state.dragonLife=0;world=65;camera=0;cameraY=0;groundedPlatform=true;state.x=65;state.face=1;state.jump=realmStage?.entryHeight||0;vy=0;recoil=0;state.attack=null;state.attackTime=0;state.target=null;state.targetDistance=null;enemies.length=0;shots.length=0;sparks.length=0;spawned=0;spawn=.5;bossSpawned=false;placed=false;mobileQueue=[];}
+function resetRoom(){potionDrops.length=0;potionPuffs.length=0;fallOrigin=null;fallPeak=null;fanSafeHeight=null;fallDust=[];fanAscent=false;fanCooldown=0;clearAttacks();observatoryOpen=0;damageLabels.length=0;playerBolts.length=0;state.dragonLife=0;world=65;camera=0;cameraY=0;groundedPlatform=true;state.x=65;state.face=1;state.jump=quest?map.entryHeight:realmStage?.entryHeight||0;if(quest)cameraY=questCamera();vy=0;recoil=0;state.attack=null;state.attackTime=0;state.target=null;state.targetDistance=null;enemies.length=0;shots.length=0;sparks.length=0;spawned=0;spawn=.5;bossSpawned=false;placed=false;mobileQueue=[];}
 let bossStartHeight=0;
 let bossIntro=0,bossStart=0,death=null,totalDealt=0;
 const enemyName=k=>k==='bell'?encounter.boss:({tower:{cog:'Cog crawler',wraith:'Frost wraith',sentinel:'Frozen sentinel'},tide:{cog:'Crab',wraith:'Ray',sentinel:'Jelly'},storm:{cog:'Sky drone',wraith:'Wind spirit',sentinel:'Sky griffin'},foundry:{cog:'Mite',wraith:'Drone',sentinel:'Guard'}}[encounter.prefix]?.[k]||k);
@@ -847,7 +897,7 @@ function battleLog(message,type='neutral'){const list=document.getElementById('b
 const dmg=n=>Number(n.toFixed(2));
 const rewardAtlas=new Image();
 rewardAtlas.src='../dragonbound/assets/reward-atlas.webp';
-function victoryPopup(item){const d=document.getElementById('victoryDialog'),closed=d.querySelector('#victoryClosed'),open=d.querySelector('#victoryOpen'),prize=d.querySelector('#victoryPrize'),btn=d.querySelector('#victoryAction'),label=d.querySelector('#victoryLabel');d.classList.remove('opening','revealed');label.textContent=singleRoom!==null?'Dungeon battle won!':'A special treasure awaits.';btn.textContent='Open victory chest';btn.disabled=false;const paint=()=>{if(!rewardAtlas.naturalWidth)return;for(const [cv,i] of [[closed,2],[open,3]]){cv.width=cv.height=256;const c=cv.getContext('2d'),w=rewardAtlas.naturalWidth/6;c.drawImage(rewardAtlas,i*w,0,w,rewardAtlas.naturalHeight,0,0,256,256);}};paint();rewardAtlas.addEventListener('load',paint,{once:true});prize.width=prize.height=256;const draw=()=>{if(item?.amount){const c=prize.getContext('2d');c.fillStyle='#da9e34';c.font='bold 70px Georgia';c.textAlign='center';c.fillText('+'+item.amount,128,150)}else if(item?.kind==='egg')eggPortrait(prize,item.name);else if(item?.kind)lootPortrait(prize,item.kind,item.id,loadout.gender);};draw();texturesReady.then(draw);d.oncancel=e=>e.preventDefault();d.showModal();btn.onclick=()=>{btn.disabled=true;d.classList.add('opening');setTimeout(()=>{d.classList.add('revealed');label.textContent=item?item.rarity+' · '+item.name+(item.amount?'':item.duplicate?' · +15 BP':' · Added to collection'):reward+' reward (demo)';btn.textContent=gameInfo?'Collect reward · Return to atlas':'Continue';btn.disabled=false;btn.onclick=()=>{d.close();if(gameInfo)bridge.returnToAtlas();};},reduced.checked?0:3200);};}
+function victoryPopup(item){const d=document.getElementById('victoryDialog'),closed=d.querySelector('#victoryClosed'),open=d.querySelector('#victoryOpen'),prize=d.querySelector('#victoryPrize'),btn=d.querySelector('#victoryAction'),label=d.querySelector('#victoryLabel');d.classList.remove('opening','revealed');label.textContent=quest?'Frostveil complete · 13/13 maps!':singleRoom!==null?'Dungeon battle won!':'A special treasure awaits.';btn.textContent='Open victory chest';btn.disabled=false;const paint=()=>{if(!rewardAtlas.naturalWidth)return;for(const [cv,i] of [[closed,2],[open,3]]){cv.width=cv.height=256;const c=cv.getContext('2d'),w=rewardAtlas.naturalWidth/6;c.drawImage(rewardAtlas,i*w,0,w,rewardAtlas.naturalHeight,0,0,256,256);}};paint();rewardAtlas.addEventListener('load',paint,{once:true});prize.width=prize.height=256;const draw=()=>{if(item?.amount){const c=prize.getContext('2d');c.fillStyle='#da9e34';c.font='bold 70px Georgia';c.textAlign='center';c.fillText('+'+item.amount,128,150)}else if(item?.kind==='egg')eggPortrait(prize,item.name);else if(item?.kind)lootPortrait(prize,item.kind,item.id,loadout.gender);};draw();texturesReady.then(draw);d.oncancel=e=>e.preventDefault();d.showModal();btn.onclick=()=>{btn.disabled=true;d.classList.add('opening');setTimeout(()=>{d.classList.add('revealed');label.textContent=item?item.rarity+' · '+item.name+(item.amount?'':item.duplicate?' · +15 BP':' · Added to collection'):reward+' reward (demo)';btn.textContent=gameInfo?'Collect reward · Return to atlas':'Continue';btn.disabled=false;btn.onclick=()=>{d.close();if(gameInfo)bridge.returnToAtlas();};},reduced.checked?0:3200);};}
 function bossDeathFrame(c,dt){death.t+=dt;const t=death.t,x=death.x-camera,y=floorY()-(atlasMode?enemyHeight(death.enemy):0)-100;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);background(c);partyShadows(c);walkingAction(c,loadout,clock,atlases[Math.floor(loadout.costume/5)],state);if(t<1.35){c.save();c.translate(x,actorFloorY()-(atlasMode?enemyHeight(death.enemy):0));c.scale(((stormMode()||atlasMode)&&death.x<world?-1:1)*enemyScale.bell,enemyScale.bell);c.globalAlpha=1-Math.max(0,t-1)*2.8;c.filter='saturate('+Math.max(.15,1-t*.65)+') brightness('+(1+Math.min(t,1)*.5)+')';drawEncounterEnemy(c,death.enemy,clock);c.restore();}const p=Math.max(0,t-1.05);if(p>0){c.save();c.globalAlpha=Math.max(0,1-p/1.3);c.strokeStyle='#ffe4a0';c.lineWidth=4;c.beginPath();c.arc(x,y,12+p*155,0,Math.PI*2);c.stroke();for(let i=0;i<48;i++){const a=i*2.39996,dist=Math.max(0,1-p/1.45)*(35+i%7*9);c.fillStyle=i%2?'#fff5d0':'#bde9dc';c.beginPath();c.arc(x+Math.cos(a)*dist,y+Math.sin(a)*dist-p*65,Math.max(1,4-p*2),0,Math.PI*2);c.fill();}c.restore();}if(t>=2.5){death=null;finishEncounter(true);}}
 
 function updateCombatHud() {
@@ -864,7 +914,7 @@ function updateCombatHud() {
           : "Cast";
   cast.dataset.label = label;
   cast.setAttribute("aria-label", label);
-  const instruction = !playing
+  const instruction = quest&&playing?questHint():!playing
     ? ""
     : atlasMode
       ? realmStage.instruction
@@ -902,7 +952,7 @@ function updateCombatHud() {
   hint.hidden = !instruction;
   document.getElementById("battleTotals").textContent =
     "Dealt " + dmg(totalDealt) + " · Taken " + damageTaken;
-  document.getElementById("sceneHeading").textContent = atlasMode
+  document.getElementById("sceneHeading").textContent = quest?(room+1)+"/13 · "+map.title:atlasMode
     ? realmStage.title
     : encounter.prefix === "tower"
       ? frostNames[room]
@@ -1133,6 +1183,13 @@ function render(c, now) {
     last=now;c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.clearRect(0,0,W,H);background(c);state.floorY=actorFloorY();partyShadows(c);walkingAction(c,loadout,clock,atlases[Math.floor(loadout.costume/5)],state);return;
   }
   if (bpPaused||rotationBlocked) {last=now;return;}
+  if(quest&&playing&&!im.naturalWidth){
+    last=now;
+    c.fillStyle='#112339';c.fillRect(0,0,W,H);
+    c.save();c.fillStyle='white';c.font='18px Georgia';c.textAlign='center';
+    c.fillText(questHint(),W/2,H/2);c.restore();
+    return;
+  }
   const dt = last === null ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
   clock += dt;
@@ -1169,6 +1226,10 @@ function render(c, now) {
     if (fade >= 0.6 && !switched) {
       if(studio){studioPlaying=false;parent.postMessage("stage-tested",location.origin);return}
       if(singleRoom!==null){fade=0;finishEncounter(true);return}
+      if(quest){
+        hp=Math.min(stats.hp,hp+20);mp=stats.mp;
+        battleLog('Map cleared · Restored up to 20 HP and full MP.','win');
+      }
       clearedStages++;
       room++;
       selectRoom();
@@ -1202,7 +1263,7 @@ function render(c, now) {
       65,
       Math.min(
         levelEnd(),
-        world + dir * stats.speed * (platformMode() && !atlasMode && !stormMode() ? 1.65 : 1) * dt,
+        world + dir * stats.speed * (quest?2.2:platformMode() && !atlasMode && !stormMode() ? 1.65 : 1) * dt,
       ),
     );
   }
@@ -1303,6 +1364,7 @@ function render(c, now) {
 
     for (const e of enemies) {
       if (e.hp <= 0) continue;
+      if(quest&&e.kind!=="bell"&&!e.hit&&!e.burn&&(Math.abs(e.x-world)>425||Math.abs(enemyHeight(e)-state.jump)>185))continue;
       if (
         stormMode() &&
         e.kind !== "bell" &&
@@ -1772,7 +1834,7 @@ function render(c, now) {
           hitCooldown = 1.2;
         }
         shots.splice(i, 1);
-      } else if (p.x < camera - 100 || p.x > camera + 740 || p.age > 7 || p.y > (stormMode()?floorY()+cameraY:PH) + 100)
+      } else if (p.x < camera - 100 || p.x > camera + 740 || p.age > 7 || p.y > (quest?map.height:stormMode()?floorY()+cameraY:PH) + 100)
         shots.splice(i, 1);
     }
     if (state.dragonLife > 0) {
@@ -1962,8 +2024,8 @@ function render(c, now) {
     }
     if (
       playing &&
-      room < 3 &&
-      (atlasMode
+      room < lastRoom && !fade &&
+      (quest?atQuestExit(map,world,state.jump,groundedPlatform,placed&&stormClear()):atlasMode
         ? realmStage.atExit(world, state.jump)
         : observatoryStorm()
           ? observatoryExit() && dir !== 0
@@ -2505,7 +2567,7 @@ function render(c, now) {
     playing &&
     !fade &&
     !bossIntro &&
-    room < 3 &&
+    room < lastRoom &&
     spawned === roomOrder().length &&
     !enemies.some((e) => e.hp > 0)
   ) {
@@ -2513,7 +2575,7 @@ function render(c, now) {
     c.font = "20px Georgia, serif";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    const label = voidMode ? "Enter the violet portal" : emberMode ? "Enter the furnace portal" : duneMode ? "Enter the golden portal" : crystalMode ? "Enter the amethyst portal" : atlasMode ? "Enter the emerald portal" : "Walk right to continue →",
+    const label = quest?questHint():voidMode ? "Enter the violet portal" : emberMode ? "Enter the furnace portal" : duneMode ? "Enter the golden portal" : crystalMode ? "Enter the amethyst portal" : atlasMode ? "Enter the emerald portal" : "Walk right to continue →",
       bw = c.measureText(label).width + 36;
     c.fillStyle = "rgba(12,20,32,.78)";
     c.fillRect(W - bw - 12, H - 50, bw, 38);
@@ -2529,7 +2591,7 @@ function render(c, now) {
 const choices=[['growth','Dragon growth',growthNames,1],['element','Dragon type',elements.map(e=>e[0]),0],['gender','Character',['Male','Female'],0],['costume','Costume',costumeNames,0],['staff','Staff',staffNames,0],['book','Rune book',bookNames,0]];
 for(const [key,name,opts,offset] of choices){const label=document.createElement('label');label.textContent=name;const select=document.createElement('select');if(key==='book'){const o=new Option('None','-1');select.add(o)}opts.forEach((v,i)=>select.add(new Option(v,String(i+offset))));select.value=String(loadout[key]);select.onchange=()=>{loadout[key]=Number(select.value)};label.append(select);document.querySelector('#loadout').append(label)}
 for(const key of ['left','right']){const b=document.querySelector('#'+key);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!entryCountdown&&!bpPaused&&!rotationBlocked)held.add(key)};for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>held.delete(key));}
-function jump(){if(!entryCountdown&&!bpPaused&&!rotationBlocked&&playing&&!death&&!fade&&!bossIntro){if(platformMode()||studioFlat){if(groundedPlatform){fanAscent=false;fanSafeHeight=null;fallPeak=state.jump;groundedPlatform=false;vy=292;}}else if(!state.jump&&vy===0)vy=292;}}
+function jump(){if(!entryCountdown&&!bpPaused&&!rotationBlocked&&playing&&!death&&!fade&&!bossIntro){if(platformMode()||studioFlat){if(groundedPlatform||(quest&&airJump)){if(quest)airJump=groundedPlatform;fanAscent=false;fanSafeHeight=null;fallPeak=state.jump;groundedPlatform=false;vy=quest?375:292;}}else if(!state.jump&&vy===0)vy=292;}}
 function attack(kind){if(entryCountdown||bpPaused||rotationBlocked||!playing||fade||bossIntro||death||won||attacks.has(kind)||performance.now()-(lastInputs.get(kind)??-Infinity)<100)return;if(kind==='staff'&&!attacks.size&&portalUse()){lastInputs.set(kind,performance.now());return;}const cost=kind==='melee'?0:kind==='dragon'?stats.summonCost:stats.cost;if(mp>=cost){lastInputs.set(kind,performance.now());mp-=cost;state.attack=kind;state.attackTime=0;state.attackRange=kind==='melee'?65:kind==='dragon'?stats.dragonRange:stats.range;state.magicMode=stats.magicMode;state.castWorld=world;state.castFace=state.face;state.castHeight=state.jump;state.boltFired=false;if(kind==='dragon'){state.dragonFace=state.face;state.dragonWorld=world;state.dragonHeight=state.jump;state.dragonVy=0;state.dragonBlocked=0;state.dragonLife=stats.guardianDuration;state.guardianHP=stats.guardianHP;state.dragonBlockLimit=Infinity;}attackHit=false;const range=kind==='dragon'?stats.dragonRange:stats.range;const distances=enemies.filter(e=>e.hp>0&&!e.dormant&&!e.arrival&&nearHeight(e)).map(e=>(e.x-world)*state.face).filter(d=>d>0&&d<=range);state.targetDistance=distances.length?Math.min(...distances):null;state.target=enemies.filter(e=>e.hp>0&&!e.dormant&&!e.arrival&&nearHeight(e)&&(e.x-world)*state.face===state.targetDistance)[0]||null;state.targetY=state.target?targetScreenY(state.target):235+groundOffset();attacks.set(kind,storeAttack());visualAttack();updateCombatHud();}}
 function summon(){attack('dragon');}
 const field=document.querySelector('#playfield'),full=document.querySelector('#full');
@@ -2570,15 +2632,15 @@ const startGame=document.querySelector('#startGame');
 const kit=document.querySelector('#loadout');
 function setPlaying(value){potionDrops.length=0;potionPuffs.length=0;fallOrigin=null;fallPeak=null;fanSafeHeight=null;fallDust=[];fanAscent=false;fanCooldown=0;clearAttacks();damageLabels.length=0;playerBolts.length=0;state.dragonLife=0;playing=value;if(value){bpActiveSeconds=0;bpReportedSeconds=0;bpTimingLast=null;}bossHud.hidden=true;death=null;document.body.classList.toggle('in-combat',value);bossIntro=0;held.clear();kit.querySelectorAll('select').forEach(el=>el.disabled=value);version.disabled=value;startGame.textContent=value?'End encounter':'Enter encounter · '+entryFee+' BP';if(value){clearedStages=0;totalDealt=0;document.getElementById('battleEntries').replaceChildren();battleLog('Your expedition begins.','neutral');state.walkDistance=0;room=0;fade=0;switched=false;selectRoom();stats=combatStats(loadout);hp=stats.hp;mp=stats.mp;damageTaken=0;score=0;recoil=0;hitCooldown=0;world=154;camera=0;cameraY=0;groundedPlatform=true;state.x=154;state.face=1;state.jump=0;vy=0;state.attack=null;state.target=null;state.targetDistance=null;state.moving=false;enemies.length=0;shots.length=0;bossSpawned=false;won=false;spawn=2;spawned=0;placed=false;mobileQueue=[];sparks.length=0;}else{state.attack=null;state.jump=0;state.moving=false;state.x=154;camera=0;cameraY=0;}}
 const wallet=document.querySelector('#wallet'),encounterName=document.querySelector('#encounterName'),rewardResult=document.querySelector('#rewardResult');
-function updateWallet(){const skip=document.getElementById('devSkip');skip.hidden=!(singleRoom===null&&gameInfo?.freeEntry&&playing&&room<(3));skip.style.display=skip.hidden?'none':'block';wallet.textContent=(gameInfo?'Balance: ':'Demo balance: ')+bp+' BP · Entry: '+(entryFee?entryFee+' BP':'Free (DEV)');encounterName.textContent=(playing?'Encounter: ':'Next: ')+(playing?encounter.name+' · '+(encounter.prefix==='tower'?frostNames[room]+' · ':'')+'Stage '+(room+1)+'/'+(4):encounters[Number(version.value)].name+' · '+(4)+' stages');startGame.disabled=!playing&&bp<entryFee;if(!playing&&stormPreview&&!gameInfo)startGame.textContent='Enter Stormreach · Free preview';else if(!playing)startGame.textContent=entryFee?'Enter encounter · '+entryFee+' BP':'Enter encounter · Free (DEV)';}
+function updateWallet(){const skip=document.getElementById('devSkip');skip.hidden=!(singleRoom===null&&gameInfo?.freeEntry&&playing&&room<lastRoom);skip.style.display=skip.hidden?'none':'block';wallet.textContent=(gameInfo?'Balance: ':'Demo balance: ')+bp+' BP · Entry: '+(entryFee?entryFee+' BP':'Free (DEV)');encounterName.textContent=(playing?'Encounter: ':'Next: ')+(playing?encounter.name+' · '+(encounter.prefix==='tower'?frostNames[room]+' · ':'')+'Stage '+(room+1)+'/'+(lastRoom+1):encounters[Number(version.value)].name+' · '+(lastRoom+1)+' stages');startGame.disabled=!playing&&bp<entryFee;if(!playing&&stormPreview&&!gameInfo)startGame.textContent='Enter Stormreach · Free preview';else if(!playing)startGame.textContent=entryFee?'Enter encounter · '+entryFee+' BP':'Enter encounter · Free (DEV)';}
 function playerDefeatFrame(c,dt){death.t+=dt;const t=death.t,x=state.x,y=floorY()-state.jump;c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.clearRect(0,0,W,H);background(c);for(const e of enemies){if(e.hp<=0||e.dormant)continue;c.save();c.translate(e.x-camera,actorFloorY()-enemyHeight(e));c.scale((e.x>=world?1:-1)*enemyScale[e.kind],enemyScale[e.kind]);drawEncounterEnemy(c,e,clock);c.restore();}c.save();c.globalAlpha=t<.8?(reduced.checked?1:.45+.55*Math.sin(t*19)**2):Math.max(0,1-(t-.8)*2.5);state.floorY=actorFloorY();walkingAction(c,loadout,clock,atlases[Math.floor(loadout.costume/5)],state);c.restore();if(t>.5&&t<1.8){const u=(t-.5)/1.3;c.save();c.globalAlpha=1-u;c.fillStyle='#d8f5ff';c.shadowColor='#8edfff';c.shadowBlur=12;for(let i=0;i<35;i++){const a=i*2.39996;c.fillRect(x+Math.cos(a)*u*(20+i%5*8),y-45+Math.sin(a)*u*35-u*55,3,3);}c.restore();}c.fillStyle='rgba(8,13,23,'+Math.max(0,Math.min(1,(t-1.3)/.7))+')';c.fillRect(0,0,W,H);if(t>=2.1){death=null;finishEncounter(false,true);}}
-function defeatPopup(recovered){const d=document.getElementById('defeatDialog');document.getElementById('defeatSummary').textContent=singleRoom!==null?'Battle reward · +'+recovered+' BP':'Creatures defeated: '+score+' / '+(roomCounts.reduce((a,b)=>a+b,0)+1)+' · Stages cleared: '+clearedStages+' / 4 · BP recovered: +'+recovered;d.oncancel=e=>e.preventDefault();d.showModal();document.getElementById('defeatReturn').onclick=()=>{d.close();if(gameInfo)bridge.returnToAtlas();};}
+function defeatPopup(recovered){const d=document.getElementById('defeatDialog');document.getElementById('defeatSummary').textContent=singleRoom!==null?'Battle reward · +'+recovered+' BP':'Creatures defeated: '+score+' / '+(roomCounts.reduce((a,b)=>a+b,0)+1)+' · Stages cleared: '+clearedStages+' / '+(lastRoom+1)+' · BP recovered: +'+recovered;d.oncancel=e=>e.preventDefault();d.showModal();document.getElementById('defeatReturn').onclick=()=>{d.close();if(gameInfo)bridge.returnToAtlas();};}
 function finishEncounter(success,defeated=false){if(!playing||death)return;reportBPTime();let victoryItem=null,recovered=0;result=success?'Victory':'Defeat';if(gameInfo){const receipt=bridge.finish(success,defeated?clearedStages:0,defeated);if(receipt){bp=receipt.bp;victoryItem=receipt.item;recovered=receipt.recovered||0;rewardResult.textContent=success&&receipt.item?'Victory! '+receipt.item.rarity+' · '+receipt.item.name+(receipt.item.duplicate?' · Duplicate converted to 15 BP':' · Added to collection'):(entryFee?'Defeat — entry fee spent.':'Defeat — free developer entry.');}else rewardResult.textContent='Encounter settlement unavailable.';}else if(success){const roll=Math.random()*100;reward=roll<40?'Common':roll<70?'Uncommon':roll<90?'Rare':roll<98?'Epic':'Legendary';rewardResult.textContent='Victory! Special chest: '+reward+' reward (demo).';}else rewardResult.textContent=(entryFee?'Defeat — entry fee spent.':'Defeat — free developer entry.');setPlaying(false);if(expanded)expand(false);updateWallet();if(success&&stormPreview&&!gameInfo){rewardResult.textContent='Stormreach cleared! Preview complete — no BP or loot awarded.';alert('Stormreach stages 1–4 cleared!');bridge?.returnToAtlas();}else if(success)victoryPopup(victoryItem);else if(defeated)defeatPopup(recovered);else if(gameInfo)bridge.returnToAtlas();}
 const devSkip=document.getElementById('devSkip');
-function skipStage(){if(entryCountdown||bpPaused||rotationBlocked||singleRoom!==null||!gameInfo?.freeEntry||!playing||room>=3||death||won)return;held.clear();state.moving=false;state.attack=null;state.summoned=false;fade=0;switched=false;room++;selectRoom();resetRoom();bossIntro=0;hitCooldown=0;battleLog('DEV: Entered '+(atlasMode?realmStage.title:encounter.prefix==='tower'?frostNames[room]:'stage '+(room+1))+'.','neutral');updateWallet();}
+function skipStage(){if(entryCountdown||bpPaused||rotationBlocked||singleRoom!==null||!gameInfo?.freeEntry||!playing||room>=lastRoom||death||won)return;held.clear();state.moving=false;state.attack=null;state.summoned=false;fade=0;switched=false;room++;selectRoom();resetRoom();bossIntro=0;hitCooldown=0;battleLog('DEV: Entered '+(atlasMode?realmStage.title:encounter.prefix==='tower'?frostNames[room]:'stage '+(room+1))+'.','neutral');updateWallet();}
 devSkip.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();skipStage();});
 devSkip.addEventListener('click',e=>{if(e.detail===0)skipStage();});
-startGame.onclick=()=>{if(playing){if(!gameInfo||confirm(singleRoom!==null?"End battle and use this attempt?":"End encounter? Your entry fee will not be refunded."))finishEncounter(false);return;}if(bp<entryFee)return;if(gameInfo){const remaining=bridge.enter();if(remaining===null)return;bp=remaining;}else bp-=entryFee;encounter=encounters[Number(version.value)];run++;room=0;selectRoom();rewardResult.textContent='';setPlaying(true);if(singleRoom!==null){room=singleRoom;selectRoom();resetRoom()}updateWallet();};
+startGame.onclick=()=>{if(playing){if(!gameInfo||confirm(singleRoom!==null?"End battle and use this attempt?":"End encounter? Your entry fee will not be refunded."))finishEncounter(false);return;}if(bp<entryFee)return;if(gameInfo){const remaining=bridge.enter();if(remaining===null)return;bp=remaining;}else bp-=entryFee;encounter=encounters[Number(version.value)];run++;room=0;selectRoom();rewardResult.textContent='';setPlaying(true);if(quest)resetRoom();if(singleRoom!==null){room=singleRoom;selectRoom();resetRoom()}updateWallet();};
 version.onchange=()=>{if(!playing){encounter=encounters[Number(version.value)];room=0;selectRoom();updateWallet();}};
 if(gameInfo){document.body.classList.add('embedded');kit.hidden=true;kit.style.display='none';version.closest('label').hidden=true;document.querySelectorAll('main > p a').forEach(a=>a.hidden=true);}
 hp=stats.hp;
@@ -2601,8 +2663,8 @@ const legacyIPad=ipadDevice&&Number((navigator.userAgent.match(/Version\/(\d+)/)
 function viewportSize(){
  if(!expanded)return [640,360];
  const ratio=Math.max(.35,stage.clientWidth/Math.max(1,stage.clientHeight));
- const maxWidth=atlasMode?realmStage.width:stormMode()&&room>=1?(room===2?900:1536):platformMode()?PW:Infinity;
- const maxHeight=atlasMode?realmStage.height:stormMode()&&room>=1?(room===2?1350:724):platformMode()?PH:360;
+ const maxWidth=quest?Math.floor(map.width):atlasMode?realmStage.width:stormMode()&&room>=1?(room===2?900:1536):platformMode()?PW:Infinity;
+ const maxHeight=quest?Math.floor(map.height):atlasMode?realmStage.height:stormMode()&&room>=1?(room===2?1350:724):platformMode()?PH:360;
  let h=Math.min(maxHeight,Math.max(360,640/ratio)),w=h*ratio;
  if(w>maxWidth){w=maxWidth;h=w/ratio}
  return [Math.max(1,Math.round(w)),Math.max(1,Math.round(h))];
