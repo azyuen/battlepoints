@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Level editor · Dragonbound</title>
+<link rel="icon" href="./dragonbound-icon.png">
+<link rel="stylesheet" href="./editor.css">
+<body>
+<header>
+ <img src="./dragonbound-icon.png" width="38" height="38" alt="">
+ <div class="brand">Dragonbound<small>BP LEVEL EDITOR</small></div>
+ <select id="realm" aria-label="Realm"></select>
+ <select id="stage" aria-label="Stage"></select>
+ <span class="space"></span>
+ <span id="save" role="status"></span>
+ <button id="import">Import</button><input hidden id="file" type="file" accept=".json">
+ <button id="export">Export ↓</button>
+ <button class="primary" id="play">▶ &nbsp; Test play</button>
+</header>
+<main>
+ <aside>
+  <h2>Enemy palette</h2>
+  <p>Drag onto the map, or click a sprite and then click to place.</p>
+  <div id="palette"></div>
+  <h2>Terrain</h2>
+  <button class="wide" draggable="true" id="add">＋ &nbsp; Add platform</button>
+  <h2>Map layers</h2>
+  <div id="layers"></div>
+  <details><summary>Keyboard shortcuts</summary>
+  <p>Space + drag to pan<br>Scroll to zoom<br>Arrow keys to nudge<br>Shift for 10 units<br>⌘D to duplicate<br>Delete to remove<br>⌘Z to undo<br>⇧⌘Z to redo<br>Esc to deselect<br>F to fit</p></details>
+ </aside>
+ <section>
+  <nav>
+   <button id="pick" class="active" title="Select and move">↖ &nbsp; Select</button>
+   <button id="pan" title="Pan (Space)">✥ &nbsp; Pan</button>
+   <span class="bar"></span>
+   <button id="undo" title="Undo (⌘Z)">↶</button><button id="redo" title="Redo (⇧⌘Z)">↷</button>
+   <span class="space"></span>
+   <button id="minus">−</button><output id="scale">100%</output><button id="plus">+</button><button id="fit">Fit</button>
+  </nav>
+  <div id="view"><canvas id="scene"></canvas><div id="notice" role="status"></div></div>
+  <footer><span id="coords"></span><span class="space"></span><span id="hint"></span></footer>
+ </section>
+ <aside>
+  <h2>Inspector</h2><div id="inspector"></div>
+  <div id="actions"><button id="copy">Duplicate</button> <button id="remove">Delete</button></div>
+  <h2>Stage objects</h2><div id="objects"></div>
+  <p id="waves"></p>
+  <button class="wide" id="reset">Restore original stage</button>
+ </aside>
+</main>
+<div id="testing"><div><strong>Test play</strong> &nbsp; · &nbsp; Temporary run &nbsp; · &nbsp; No BP spent <span class="space"></span><button id="stop" class="primary">Return to editor</button></div><iframe id="engine" title="Test encounter"></iframe></div>
+<script type="module" src="./editor.mjs"></script>
+</body></html>

@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "ccea986e7c520f1cdab61bd8d4e26070bc3176be",
+ "build": "13f2580b2888302ebaf36221fb7511275a25d481",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -508,8 +508,8 @@ self.sourceRelease={
    "ef7c400ca21ec77bbd3c2c39288e22fd00e43374371973c05944a81bef2f6213"
   ],
   "phaser-demo/walking.html": [
-   156919,
-   "63ec5c30125dbe9b5b7fc478969be248a7bc605e5146b5538237c46256c00229"
+   164227,
+   "79818552bbea5beefb55bcbbb4ff28707bbd757d29025e88bba838fd963b03fd"
   ],
   "stormreach-demo/index.html": [
    14584,
@@ -524,8 +524,8 @@ self.sourceRelease={
    "ff149db14843729e4e4c889fe992b0c9617264b1cae61cbe5ebdfff1ce3eda42"
   ],
   "dragonbound/app.mjs": [
-   78293,
-   "6fe3f0f37478441f6eeb18b0dc0e493a127f17949cdaf96758886da55c2c53bc"
+   78423,
+   "05cb4b3356cd9daed576d575e446133d90e3c77d3fe57fe647dcb107d38ccbea"
   ],
   "dragonbound/art.mjs": [
    12516,
@@ -623,6 +623,18 @@ self.sourceRelease={
    4644,
    "13295eb10e6c25b964c623b0b2caba40529697df3b58ee45e29e68f10b5054af"
   ],
+  "dragonbound/editor.css": [
+   3942,
+   "d88e478d7c0a64673f82d68a45bdde14e8d4d4b8f233578b08eeda73b4f64af3"
+  ],
+  "dragonbound/editor.html": [
+   2655,
+   "9335f5151da94db19f9c0c0ba4131cc2b7d73ba3cc49065931a4d4955594e102"
+  ],
+  "dragonbound/editor.mjs": [
+   18505,
+   "bd0d4d6d4a26a351add1bd99bb5ba133081b5a6314dd6349ae9537831bf5e6e2"
+  ],
   "dragonbound/effects.mjs": [
    69236,
    "5ebd589cab3055b8a8aed103f823c2d01680170f47f01da551c94a71567cd5fd"
@@ -632,8 +644,8 @@ self.sourceRelease={
    "a74c888def9145b216bb310f31eb4b211096e15dc741c06ff19d59f0e33659bc"
   ],
   "dragonbound/elderwood-bp.mjs": [
-   13819,
-   "0d016c17a237ccd0da6fb510320270b6338750602d43a1e2f552c3faa77937cd"
+   13845,
+   "077e18927ad5f03f8db4ea9fb9a1a2d80106067e3421c1d488a529ebe5dda638"
   ],
   "dragonbound/elderwood.mjs": [
    14537,
@@ -709,7 +721,7 @@ self.sourceRelease={
   ],
   "dragonbound/index.html": [
    6294,
-   "cc423baadf9ab13970b95835d04a9864066edb2eb1dfafde7f1690d9b2d69a5b"
+   "9a890b65322a6ad287132ec71f7a232d545f43e5ad8a484b1ff63fd926efabd2"
   ],
   "dragonbound/instruments.mjs": [
    9240,

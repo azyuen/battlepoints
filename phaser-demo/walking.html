@@ -212,7 +212,18 @@ function realmHurt(raw,species=null,recovery=1){
  hp-=lost;damageTaken+=lost;hitCooldown=elderMode||crystalMode||duneMode||emberMode||voidMode?recovery:1;damageLabels.push({x:world,h:state.jump+65,t:.8,label:'−'+dmg(lost),color:'#ff9c9c'});
  if((elderMode||crystalMode||duneMode||emberMode||voidMode)&&species){battleLog((realmEnemyNames[species]||species)+' hits you for '+dmg(lost)+' damage.','hurt');if(lost){const source=enemies.filter(e=>e.species===species&&e.hp>0).sort((a,b)=>Math.abs(a.x-world)-Math.abs(b.x-world))[0];if(source)recoil=(world>=source.x?1:-1)*(raw>=9?220:150);}}
 }
-const bridge=new URLSearchParams(location.search).has('game')&&parent!==window?(new URLSearchParams(location.search).has('stormreach')?parent.stormreachPreview:parent.frostveilEncounter):null;
+const studio=parent!==window&&new URLSearchParams(location.search).has('studio');
+let studioPlaying=false,studioFlat=false,studioCount=0;
+function studioDecks(c){
+ for(const p of platforms)if(p.custom){
+  const x=p.a-camera,y=floorY()-p.h,w=p.b-p.a;
+  c.save();c.fillStyle='#37283a';c.fillRect(x,y,w,13);c.fillStyle='#a56839';c.fillRect(x+2,y+2,w-4,8);
+  c.fillStyle='#ffe093';c.fillRect(x,y,w,3);
+  for(let i=6;i<w;i+=18)c.fillRect(x+i,y+6,3,3);
+  c.restore();
+ }
+}
+const bridge=!studio&&new URLSearchParams(location.search).has('game')&&parent!==window?(new URLSearchParams(location.search).has('stormreach')?parent.stormreachPreview:parent.frostveilEncounter):null;
 const gameInfo=bridge?.info();
 const stormPreview=new URLSearchParams(location.search).has('stormreach');
 const entryFee=(!gameInfo&&stormPreview)||gameInfo?.freeEntry?0:(gameInfo?.entryFee??100);
@@ -276,16 +287,20 @@ let portalSide=-1,portalFlash=0;
 const mechanismAtlas=new Image();
 mechanismAtlas.src='../dragonbound/assets/frostveil-mechanisms.webp';
 let leverPose=0;
-const portalPoints=()=>[{x:1190,h:0},{x:165,h:towerPlatforms[1].h},{x:1160,h:towerPlatforms[2].h}];
+const frostSwitch={x:1115,h:0};
+const stormDoors=[null,{x:1378,h:338},{x:450,h:903}];
+const stormFans=[[330,82.5,345],[750,195,424.5],[330,345,597],[480,642,903]];
+const frostDoors=[{x:1190,h:0},{x:165,h:towerPlatforms[1].h},{x:1160,h:towerPlatforms[2].h}];
+const portalPoints=()=>frostDoors;
 const towerStorm=()=>stormMode()&&room===2;
 const observatoryStorm=()=>stormMode()&&room===1;
 let observatoryOpen=0;
-const observatoryExit=()=>observatoryStorm()&&stormClear()&&observatoryOpen>=1&&groundedPlatform&&Math.abs(state.jump-338)<3&&Math.abs(world-1378)<32;
+const observatoryExit=()=>observatoryStorm()&&stormClear()&&observatoryOpen>=1&&groundedPlatform&&Math.abs(state.jump-stormDoors[1].h)<3&&Math.abs(world-stormDoors[1].x)<32;
 let stormLever=false,fanCooldown=0,fanAscent=false;
 const stormClear=()=>spawned===roomOrder().length&&!enemies.some(e=>e.hp>0);
 const atStorm=(x,h,r=45)=>Math.abs(world-x)<r&&Math.abs(state.jump-h)<35;
-const nearLever=()=>!towerStorm()&&towerMode()&&Math.abs(world-1115)<34&&state.jump<18;
-const nearPortal=()=>towerStorm()?(stormClear()&&observatoryOpen>=1&&atStorm(450,903)):towerMode()&&Math.abs(world-1190)<52&&state.jump<18;
+const nearLever=()=>!towerStorm()&&towerMode()&&Math.abs(world-frostSwitch.x)<34&&Math.abs(state.jump-frostSwitch.h)<18;
+const nearPortal=()=>towerStorm()?(stormClear()&&observatoryOpen>=1&&atStorm(stormDoors[2].x,stormDoors[2].h)):towerMode()&&Math.abs(world-frostDoors[0].x)<52&&Math.abs(state.jump-frostDoors[0].h)<18;
 function portalUse() {
   if (atlasMode) {
     const lever = realmStage.leverAt(world, state.jump);
@@ -297,7 +312,7 @@ function portalUse() {
     return false;
   }
   if (towerStorm()) {
-    if (stormClear() && observatoryOpen >= 1 && atStorm(450, 903)) {
+    if (stormClear() && observatoryOpen >= 1 && atStorm(stormDoors[2].x,stormDoors[2].h)) {
       fade = 0.001;
       switched = false;
       state.moving = false;
@@ -316,8 +331,8 @@ function portalUse() {
     fade ||
     portalFlash > 0 ||
     state.attack ||
-    Math.abs(world - 1190) >= 52 ||
-    state.jump >= 18
+    Math.abs(world - frostDoors[0].x) >= 52 ||
+    Math.abs(state.jump-frostDoors[0].h) >= 18
   )
     return false;
   const dest = portalPoints()[portalSide < 0 ? 1 : 2];
@@ -334,13 +349,13 @@ function portalUse() {
   portalFlash = 0.65;
   return true;
 }
-function drawPortals(c){if(!towerMode()||!mechanismAtlas.naturalWidth)return;const sprite=(i,x,y,size)=>c.drawImage(mechanismAtlas,i%6*256,Math.floor(i/6)*256,256,256,x-size/2,y-size*240/256,size,size);for(const p of portalPoints()){const x=p.x-camera,y=floorY()-p.h; c.save();c.translate(x,y);c.scale(170/256,170/256);c.beginPath();c.moveTo(-65,0);c.lineTo(-65,-122);c.bezierCurveTo(-65,-189,65,-189,65,-122);c.lineTo(65,0);c.closePath();c.clip();const light=c.createRadialGradient(0,-90,5,0,-90,106);light.addColorStop(0,'#fffdf0');light.addColorStop(.58,'#91eaff');light.addColorStop(1,'#527dc7');c.globalAlpha=.8+.15*Math.sin(clock*4);c.fillStyle=light;c.fillRect(-68,-185,136,185);c.restore();sprite(31,x,y,170);if(p.h===0){c.save();c.font='bold 24px Georgia';c.textAlign='center';c.fillStyle='#ffe5a0';c.fillText(portalSide<0?'←':'→',x,y-132);c.restore();}}c.save();c.translate(1115-camera,floorY());c.scale(110/256,110/256);c.translate(-128,-240);const sx=1024,sy=256;c.drawImage(mechanismAtlas,sx+44,sy+131,167,110,44,131,167,110);c.drawImage(mechanismAtlas,sx+107,sy+131,15,38,123,131,15,38);c.translate(132,176);c.rotate(-.68+1.38*leverPose);c.drawImage(mechanismAtlas,sx+114,sy+80,38,34,-18,-96,38,34);c.drawImage(mechanismAtlas,sx+125,sy+111,15,65,-7,-65,15,65);c.restore();}
+function drawPortals(c){if(!towerMode()||!mechanismAtlas.naturalWidth)return;const sprite=(i,x,y,size)=>c.drawImage(mechanismAtlas,i%6*256,Math.floor(i/6)*256,256,256,x-size/2,y-size*240/256,size,size);for(const p of portalPoints()){const x=p.x-camera,y=floorY()-p.h; c.save();c.translate(x,y);c.scale(170/256,170/256);c.beginPath();c.moveTo(-65,0);c.lineTo(-65,-122);c.bezierCurveTo(-65,-189,65,-189,65,-122);c.lineTo(65,0);c.closePath();c.clip();const light=c.createRadialGradient(0,-90,5,0,-90,106);light.addColorStop(0,'#fffdf0');light.addColorStop(.58,'#91eaff');light.addColorStop(1,'#527dc7');c.globalAlpha=.8+.15*Math.sin(clock*4);c.fillStyle=light;c.fillRect(-68,-185,136,185);c.restore();sprite(31,x,y,170);if(p===frostDoors[0]){c.save();c.font='bold 24px Georgia';c.textAlign='center';c.fillStyle='#ffe5a0';c.fillText(portalSide<0?'←':'→',x,y-132);c.restore();}}c.save();c.translate(frostSwitch.x-camera,floorY()-frostSwitch.h);c.scale(110/256,110/256);c.translate(-128,-240);const sx=1024,sy=256;c.drawImage(mechanismAtlas,sx+44,sy+131,167,110,44,131,167,110);c.drawImage(mechanismAtlas,sx+107,sy+131,15,38,123,131,15,38);c.translate(132,176);c.rotate(-.68+1.38*leverPose);c.drawImage(mechanismAtlas,sx+114,sy+80,38,34,-18,-96,38,34);c.drawImage(mechanismAtlas,sx+125,sy+111,15,65,-7,-65,15,65);c.restore();}
 const surfaceAt=(x,h)=>platforms.find(p=>x>=p.a-9&&x<=p.b+9&&Math.abs(p.h-h)<2);
 const stormMechanisms=new Image();
 stormMechanisms.src='../dragonbound/assets/stormreach-mechanisms.webp';
 function stormPlatforms(){const end=levelEnd();if(room===3)return [{a:0,b:1536,h:0,built:true},...[[430,560],[760,890],[1100,1230]].map(([a,b],i)=>({a,b,h:35,lift:true,low:35,high:190+i*20,phase:i*2})),...[[260,415,155],[575,745,190],[905,1085,210],[1245,1450,230]].map(([a,b,h])=>({a,b,h}))];if(room===2)return [{a:0,b:900,h:0,built:true},...[[16,290,775],[280,594,700],[8,214,624],[151,365,600],[445,594,547],[8,171,475],[114,305,432],[279,365,402],[416,580,400],[30,225,267],[188,577,228]].map(([a,b,y])=>({a:a*1.5,b:b*1.5,h:(830-y)*1.5,built:true})),{a:565,b:630,h:215,lift:true,low:215,high:642,phase:0},{a:90,b:205,h:40,step:true}];if(room===1)return [{a:0,b:1536,h:0,built:true},...[[0,390,166],[1146,1536,166],[0,390,338],[1146,1536,338]].map(([a,b,h])=>({a,b,h,built:true})),...[[545,685,117],[695,835,172],[845,985,227],[695,835,282],[545,685,337],[395,535,282]].map(([a,b,h])=>({a,b,h})),...[[424,0],[1112,Math.PI]].map(([x,phase])=>({a:x-57,b:x+57,h:phase?338:62,lift:true,low:62,high:338,phase}))];return [{a:0,b:end+65,h:0},...[[.36,58],[.48,112],[.60,58],[.72,112],[.81,58]].map(([x,h])=>({a:end*x-65,b:end*x+65,h}))];}
 function drawStormPlatforms(c){if(!stormMode())return;if(!playing)platforms=stormPlatforms();for(const p of platforms.slice(1)){if(p.built)continue;const x=p.a-camera,y=floorY()-p.h;if(p.lift){c.save();c.strokeStyle='#8cecff88';c.setLineDash([5,9]);c.beginPath();c.moveTo(x+(p.b-p.a)/2,floorY()-p.low);c.lineTo(x+(p.b-p.a)/2,floorY()-p.high);c.stroke();c.restore();}if(stormMechanisms.naturalWidth){const w=stormMechanisms.naturalWidth,h=stormMechanisms.naturalHeight;p.lift?c.drawImage(stormMechanisms,w*.88,h*.10,w*.115,h*.22,x,y-9,p.b-p.a,35):p.step?c.drawImage(stormMechanisms,w*405/1536,h*22/512,w*218/1536,h*145/512,x,y-8,p.b-p.a,48):c.drawImage(stormMechanisms,w*.012,h*.025,w*.24,h*.31,x,y-12,p.b-p.a,57);}else{c.fillStyle='#c7a76b';c.fillRect(x,y,p.b-p.a,12);}}}
-function drawStormTowerMechanisms(c){for(const [x,h] of [[330,82.5],[750,195],[330,345],[480,642]]){c.save();c.translate(x-camera,floorY()-h);c.fillStyle='#405b78';c.fillRect(-30,-9,60,9);c.strokeStyle='#e6c47a';c.lineWidth=2;c.strokeRect(-30,-9,60,9);if(stormMechanisms.naturalWidth){const w=stormMechanisms.naturalWidth,h=stormMechanisms.naturalHeight;c.save();c.translate(0,-9);c.scale(1,.38);c.rotate(reduced.checked?0:clock*15);c.drawImage(stormMechanisms,w*818/1536,h*194/512,w*122/1536,h*122/512,-32,-32,64,64);c.restore();}for(let j=0;j<12;j++){const t=(clock*1.15+j/12)%1;c.globalAlpha=(1-t)*.85;c.strokeStyle='#a8efff';c.lineWidth=2;c.beginPath();const xx=Math.sin(j*2.4+t*5)* (12+t*18);c.moveTo(xx,-15-t*105);c.quadraticCurveTo(xx+7,-24-t*105,xx+3,-38-t*105);c.stroke();}c.restore();}}
+function drawStormTowerMechanisms(c){for(const [x,h] of stormFans){c.save();c.translate(x-camera,floorY()-h);c.fillStyle='#405b78';c.fillRect(-30,-9,60,9);c.strokeStyle='#e6c47a';c.lineWidth=2;c.strokeRect(-30,-9,60,9);if(stormMechanisms.naturalWidth){const w=stormMechanisms.naturalWidth,h=stormMechanisms.naturalHeight;c.save();c.translate(0,-9);c.scale(1,.38);c.rotate(reduced.checked?0:clock*15);c.drawImage(stormMechanisms,w*818/1536,h*194/512,w*122/1536,h*122/512,-32,-32,64,64);c.restore();}for(let j=0;j<12;j++){const t=(clock*1.15+j/12)%1;c.globalAlpha=(1-t)*.85;c.strokeStyle='#a8efff';c.lineWidth=2;c.beginPath();const xx=Math.sin(j*2.4+t*5)* (12+t*18);c.moveTo(xx,-15-t*105);c.quadraticCurveTo(xx+7,-24-t*105,xx+3,-38-t*105);c.stroke();}c.restore();}}
 const enemyHeight=e=>atlasMode?(e.platform?.h||0)+(e.hover||0):(e.platform?.h||0)+(stormMode()&&e.kind==='cog'&&!e.frost?24:0);
 const nearHeight=(e,limit=85)=>!platformMode()||Math.abs(enemyHeight(e)-state.jump)<=limit;
 let fallOrigin=null,fallPeak=null,fanSafeHeight=null,fallDust=[];
@@ -363,13 +378,7 @@ function platformStep(dt) {
     }
   }
   const fan = towerStorm()
-    ? [
-        [330, 82.5, 345],
-        [750, 195, 424.5],
-        [330, 345, 597],
-        [480, 642, 903],
-      ]
-        .filter(
+    ? stormFans.filter(
           ([x, h, top]) => Math.abs(world - x) <= 32 && state.jump >= h - 12 && state.jump <= top + 12,
         )
         .sort((a, b) => b[1] - a[1])[0]
@@ -465,7 +474,7 @@ function groundOffset(){return actorFloorY()-277;}
 function shadow(c,x,y,rx,ry,alpha=.72){c.save();c.globalAlpha*=alpha;c.translate(x,y);c.scale(1,ry/rx);const q=c.createRadialGradient(0,0,0,0,0,rx);q.addColorStop(0,'#101b32');q.addColorStop(.48,'#101b32');q.addColorStop(.76,'#101b3299');q.addColorStop(1,'#101b3200');c.fillStyle=q;c.beginPath();c.arc(0,0,rx,0,Math.PI*2);c.fill();c.restore();}
 function partyShadows(c){if(platformMode()){const support=(x,h)=>platforms.filter(p=>x>=p.a&&x<=p.b&&p.h<=h+1&&h-p.h<=70).sort((a,b)=>b.h-a.h)[0];const p=support(world,state.jump);if(p)shadow(c,state.x,actorFloorY()-p.h+3,45,10,.4*Math.max(0,1-(state.jump-p.h)/70));if(state.attack==='dragon'){const d=support(state.dragonWorld,state.jump);if(d)shadow(c,state.dragonWorld-camera,actorFloorY()-d.h+3,45,10,.35*Math.max(0,1-(state.jump-d.h)/70));}return;}shadow(c,state.x,actorFloorY()+3,60*(1-state.jump/220),15,.48*(1-state.jump/160));if(state.attack==='dragon'){const size=[60,82,112,158,190][loadout.growth-1],a=Math.min(1,state.attackTime/.32,Math.max(0,(1.35-state.attackTime)/.4));shadow(c,state.dragonWorld-camera,actorFloorY()+2,size*.76,Math.max(15,size*.10),.48*a);}}
 function drawObservatoryDoor(c){
- const x=(towerStorm()?450:1378)-camera,y=towerStorm()?floorY()-903:284-cameraY,u=observatoryOpen;
+ const x=stormDoors[room].x-camera,y=floorY()-stormDoors[room].h,u=observatoryOpen;
  c.save();c.translate(x,y);
  if(towerStorm()&&stormMechanisms.naturalWidth){const w=stormMechanisms.naturalWidth,h=stormMechanisms.naturalHeight;const frame=u<.15?0:u<.8?1:2;const crops=[[665,330,145,150],[810,330,140,150],[950,330,157,150]];const [sx,sy,sw,sh]=crops[frame];if(u>.15){const g=c.createRadialGradient(0,-70,5,0,-70,70);g.addColorStop(0,'#eaffff');g.addColorStop(.5,'#46c9ef');g.addColorStop(1,'#17365b');c.fillStyle=g;c.beginPath();c.ellipse(0,-72,47,61,0,0,Math.PI*2);c.fill();}c.drawImage(stormMechanisms,w*sx/1536,h*sy/512,w*sw/1536,h*sh/512,-72,-150,144,150);c.restore();return;}
  if(towerStorm()){c.save();c.beginPath();c.moveTo(-57,2);c.lineTo(-57,-87);c.bezierCurveTo(-57,-124,-28,-147,0,-147);c.bezierCurveTo(28,-147,57,-124,57,-87);c.lineTo(57,2);c.closePath();c.fillStyle='#25364b';c.fill();c.strokeStyle='#c6a66a';c.lineWidth=5;c.stroke();c.restore();}
@@ -872,11 +881,11 @@ function updateCombatHud() {
       id.toUpperCase() + " " + Math.floor(value) + " / " + max;
   }
   document.getElementById("combatCount").textContent =
-    score + " / " + (roomCounts.reduce((a, b) => a + b, 0) + 1);
+    score + " / " + (studio?studioCount:roomCounts.reduce((a, b) => a + b, 0) + 1);
 }
 const potionDrops=[], potionPuffs=[], potionStock={hp:0,mp:0};
 try{const saved=JSON.parse(localStorage.getItem('dragonbound.bpPotions')||'{}');for(const k of ['hp','mp'])potionStock[k]=Math.max(0,Math.min(3,Math.floor(Number(saved[k])||0)));}catch{}
-function savePotions(){try{localStorage.setItem('dragonbound.bpPotions',JSON.stringify(potionStock));}catch{}}
+function savePotions(){if(studio)return;try{localStorage.setItem('dragonbound.bpPotions',JSON.stringify(potionStock));}catch{}}
 const potionImage=new Image();
 potionImage.src='../dragonbound/assets/bp-potion-drops.webp';
 function dropPotion(e){if(e.kind==='bell')return;const r=Math.random(),h=hp/stats.hp<.3?.08:.04,m=mp/stats.mp<.3?.06:.03;const k=r<h?'hp':r<h+m?'mp':null;if(k)potionDrops.push({k,x:e.x,h:e.platform?.h??0,platform:e.platform,t:0});}
@@ -1078,6 +1087,7 @@ function stormTouch(e){
   hitCooldown=p.recovery;
 }
 function render(c, now) {
+  if(studio&&!studioPlaying)return;
   state.usePartyScale = encounter.prefix === 'tower' || stormMode() || calibratedAtlas;
   if (bpPaused) return;
   const dt = last === null ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000));
@@ -1114,6 +1124,7 @@ function render(c, now) {
   if (fade > 0) {
     fade = Math.min(1.2, fade + dt);
     if (fade >= 0.6 && !switched) {
+      if(studio){studioPlaying=false;parent.postMessage("stage-tested",location.origin);return}
       clearedStages++;
       room++;
       selectRoom();
@@ -1155,8 +1166,8 @@ function render(c, now) {
   if (atlasMode) world = realmStage.constrain(world, previousWorld, state.jump);
   state.walkDistance = (state.walkDistance || 0) + Math.abs(world - previousWorld);
   state.moving = Math.abs(world - previousWorld) > 0.01;
-  if (platformMode()) {
-    platformStep(dt);
+  if (platformMode()||studioFlat) {
+    platformStep(dt);if(studioFlat)cameraY=0;
   } else if (state.jump > 0 || vy > 0) {
     state.jump = Math.max(0, state.jump + vy * dt);
     vy -= 650 * dt;
@@ -1930,6 +1941,7 @@ function render(c, now) {
     c.translate(Math.sin(clock * 75) * 5, Math.cos(clock * 91) * 3);
   background(c);
   drawPortals(c);
+  if(studio)studioDecks(c);
   for (const e of enemies) {
     if (e.dormant) continue;
     const x = e.x - camera;
@@ -2471,7 +2483,7 @@ function render(c, now) {
 const choices=[['growth','Dragon growth',growthNames,1],['element','Dragon type',elements.map(e=>e[0]),0],['gender','Character',['Male','Female'],0],['costume','Costume',costumeNames,0],['staff','Staff',staffNames,0],['book','Rune book',bookNames,0]];
 for(const [key,name,opts,offset] of choices){const label=document.createElement('label');label.textContent=name;const select=document.createElement('select');if(key==='book'){const o=new Option('None','-1');select.add(o)}opts.forEach((v,i)=>select.add(new Option(v,String(i+offset))));select.value=String(loadout[key]);select.onchange=()=>{loadout[key]=Number(select.value)};label.append(select);document.querySelector('#loadout').append(label)}
 for(const key of ['left','right']){const b=document.querySelector('#'+key);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held.add(key)};for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>held.delete(key));}
-function jump(){if(playing&&!death&&!fade&&!bossIntro){if(platformMode()){if(groundedPlatform){fanAscent=false;fanSafeHeight=null;fallPeak=state.jump;groundedPlatform=false;vy=292;}}else if(!state.jump&&vy===0)vy=292;}}
+function jump(){if(playing&&!death&&!fade&&!bossIntro){if(platformMode()||studioFlat){if(groundedPlatform){fanAscent=false;fanSafeHeight=null;fallPeak=state.jump;groundedPlatform=false;vy=292;}}else if(!state.jump&&vy===0)vy=292;}}
 function attack(kind){if(!playing||fade||bossIntro||death||won||attacks.has(kind)||performance.now()-(lastInputs.get(kind)??-Infinity)<100)return;if(kind==='staff'&&!attacks.size&&portalUse()){lastInputs.set(kind,performance.now());return;}const cost=kind==='melee'?0:kind==='dragon'?stats.summonCost:stats.cost;if(mp>=cost){lastInputs.set(kind,performance.now());mp-=cost;state.attack=kind;state.attackTime=0;state.attackRange=kind==='melee'?65:kind==='dragon'?stats.dragonRange:stats.range;state.magicMode=stats.magicMode;state.castWorld=world;state.castFace=state.face;state.castHeight=state.jump;state.boltFired=false;if(kind==='dragon'){state.dragonFace=state.face;state.dragonWorld=world;state.dragonHeight=state.jump;state.dragonVy=0;state.dragonBlocked=0;state.dragonLife=stats.guardianDuration;state.guardianHP=stats.guardianHP;state.dragonBlockLimit=Infinity;}attackHit=false;const range=kind==='dragon'?stats.dragonRange:stats.range;const distances=enemies.filter(e=>e.hp>0&&!e.dormant&&!e.arrival&&nearHeight(e)).map(e=>(e.x-world)*state.face).filter(d=>d>0&&d<=range);state.targetDistance=distances.length?Math.min(...distances):null;state.target=enemies.filter(e=>e.hp>0&&!e.dormant&&!e.arrival&&nearHeight(e)&&(e.x-world)*state.face===state.targetDistance)[0]||null;state.targetY=state.target?targetScreenY(state.target):235+groundOffset();attacks.set(kind,storeAttack());visualAttack();updateCombatHud();}}
 function summon(){attack('dragon');}
 const field=document.querySelector('#playfield'),full=document.querySelector('#full');
@@ -2536,4 +2548,123 @@ try{if(window.Phaser&&!ipadDevice&&!/iPhone|iPad|iPod/.test(navigator.userAgent)
 atlas.onload=()=>{status.textContent=renderer+' · Walking atlas ready.'};
 atlas.onerror=()=>{status.textContent=renderer+' · Walking atlas missing; simulated fallback available.'};
 texturesReady.then(()=>{status.textContent=renderer+' · '+(atlas.naturalWidth?'Walking atlas ready.':'Waiting for walking atlas; simulated fallback available.')});
+// The studio runs in an isolated demo frame. Never connect it to the player's wallet.
+if(studio){
+ document.body.classList.add('embedded');
+ kit.hidden=true;kit.style.display='none';
+ document.querySelectorAll('main > p, .settings, #startGame, #wallet, #status').forEach(el=>el.style.display='none');
+ window.openStage=async n=>{
+  await texturesReady;
+  setPlaying(true);room=n;selectRoom();resetRoom();await im.decode();
+  selectRoom();placeRoomEnemies();
+  if(n===3)await loadBoss(bossRealm());
+  const stageData=realmStage, floor=floorY(), width=levelEnd()+65,
+    height=atlasMode?realmStage.height:stormMode()?(room===2?1350:room?724:H):platformMode()?PH:H;
+  const flat=!platformMode();
+  if(flat)platforms=[{a:0,b:width,h:0}];
+  const ps=platforms.slice(), original=enemies.slice(), devices=[], links=[];
+  const species=e=>e.species||(e.frost?'ice-'+e.kind:e.kind);
+  const templates=new Map();
+  if(atlasMode){
+   for(let j=0;j<4;j++)for(const e of new StageClass(j).spawn(enemyHealth))templates.set(species(e),e);
+  }else for(const kind of ['sentinel','wraith','cog']){
+   templates.set(kind,{kind,hp:enemyHealth(kind),maxHp:enemyHealth(kind),fire:2.5,hit:0,arrival:.65});
+  }
+  original.forEach(e=>templates.set(species(e),e));
+  const names=atlasMode?realmEnemyNames:stormMode()?{sentinel:'Griffin',wraith:'Sky Wraith',cog:'Drone',bell:'Tempest'}:{sentinel:'Ice Knight',wraith:'Ice Wraith',cog:'Ice Crawler',bell:'Bellkeeper'};
+  function device(name,obj){
+    if(!obj)return;
+    devices.push({id:'M'+(devices.length+1),name,x:obj.x,y:floor-obj.h});
+    links.push(obj);
+  }
+  if(towerMode()){
+   device('lever',frostSwitch);
+   for(const p of frostDoors)device('portal',p);
+  }
+  if(observatoryStorm()||towerStorm())device('portal',stormDoors[n]);
+  if(towerStorm())for(const f of stormFans){
+   const travel=f[2]-f[1];
+   device('fan',{get x(){return f[0]},set x(v){f[0]=v},get h(){return f[1]},set h(v){f[1]=v;f[2]=v+travel}});
+  }
+  if(stageData){
+   device(stageData.control?.kind,stageData.control);device('spring',stageData.spring);
+   for(const d of stageData.devices||[])if(!d.surface)device(d.kind,d);
+   if(stageData.map){
+    stageData.map={...stageData.map,exit:[...stageData.map.exit]};
+    const r=stageData.map;
+    if(room<3)device('portal',{get x(){return r.exit[0]*r.s},set x(v){r.exit[0]=v/r.s},get h(){return (r.floor-r.exit[1])*r.s},set h(v){r.exit[1]=r.floor-v/r.s}});
+   }else if(room<3)device('portal',{get x(){return stageData.exitPoint[0]},set x(v){stageData.exitPoint[0]=v},get h(){return stageData.exitPoint[1]},set h(v){stageData.exitPoint[1]=v}});
+  }
+  const carrier=p=>stageData?.carriers?.find(k=>k.body===p);
+  const mechanism=p=>stageData?.devices?.find(d=>d.surface===p);
+  const data={
+   platforms:ps.map((p,i)=>{
+    const k=carrier(p),d=mechanism(p);
+    return {id:'P'+i,x:(p.a+p.b)/2,y:floor-p.h,w:p.b-p.a,dx:k?.dx||d?.dx||0,dy:p.lift?p.h-(p.h===p.low?p.high:p.low):-(k?.dh||d?.dy||0),lift:!!p.lift,device:d?.kind||k?.key||'',fixed:i===0};
+   }),
+   enemies:original.map((e,i)=>({id:e.kind==='bell'?'B':'E'+(i+1),type:species(e),x:e.x,p:'P'+Math.max(0,ps.indexOf(e.platform))})),
+   devices,start:{id:'S',x:n?65:154,y:floor-state.jump}
+  };
+  const icons={};
+  // Draw through the same atlas renderer, allowing lazy images to decode.
+  for(const [key,e] of templates){
+   const icon=document.createElement('canvas');icon.width=420;icon.height=350;
+   const c=icon.getContext('2d'),s=enemyScale[e.kind];
+   let drawn=false;
+   const draw=c.drawImage.bind(c);
+   c.drawImage=(...a)=>{draw(...a);drawn=true};
+   for(let i=0;i<70&&!drawn;i++){
+    c.setTransform(s,0,0,s,210,320);drawEncounterEnemy(c,{...e,dormant:false,arrival:0},0);
+    if(!drawn)await new Promise(resolve=>setTimeout(resolve,60));
+   }
+   const pix=c.getImageData(0,0,420,350).data;
+   let l=420,r=0,t=350,b=0;
+   for(let j=3;j<pix.length;j+=4)if(pix[j]>18){
+    const x=(j>>2)%420,y=Math.floor(j/1680);l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
+   }
+   if(r<=l)throw Error('Missing sprite '+key);
+   const crop=document.createElement('canvas');crop.width=r-l+1;crop.height=b-t+1;crop.getContext('2d').drawImage(icon,-l,-t);
+   const hover={owl:24,moth:24,bat:21,prism:21,scarab:24,drone:27,orrery:27,griffin:12}[key]||(stormMode()&&key==='cog'?24:0);
+   const {reach,body}=(elderMode?elderBalance:crystalMode?crystalBalance:duneMode?duneBalance:emberMode?emberBalance:voidMode?voidBalance:stormMode()?stormBalance:frostBalance)[e.species||e.kind];
+   icons[key]={reach,body,hover,name:names[key]||'Ice '+e.kind,url:crop.toDataURL(),left:l-210,top:t-320-4-hover,w:crop.width,h:crop.height,boss:e.kind==='bell'};
+  }
+  function apply(layout){
+   const byId=new Map();
+   platforms.length=ps.length;
+   ps.forEach((p,i)=>{platforms[i]=p;p.a=-5000;p.b=-4999});
+   for(const a of layout.platforms){
+    const p=ps[Number(a.id.slice(1))]||{built:true,custom:true};
+    if(p.custom)platforms.push(p);
+    Object.assign(p,{a:a.x-a.w/2,b:a.x+a.w/2,h:floor-a.y});
+    byId.set(a.id,p);
+    const k=carrier(p),d=mechanism(p);
+    if(k)Object.assign(k,{x:a.x,h:p.h,dx:a.dx,dh:-a.dy,width:a.w});
+    if(d)Object.assign(d,{x:a.x,h:p.h-(d.kind==='spring'?11:0),dx:a.dx,dy:-a.dy});
+    if(p.lift){p.low=Math.min(p.h,p.h-a.dy);p.high=Math.max(p.h,p.h-a.dy)}
+   }
+
+   layout.devices.forEach((a,i)=>{links[i].x=a.x;links[i].h=floor-a.y});
+   return byId;
+  }
+  function paint(c,layout){
+   apply(layout);background(c);drawPortals(c);studioDecks(c);
+  }
+  function test(layout){
+   const byId=apply(layout);
+   enemies.length=0;
+   for(const a of layout.enemies){
+    const src=original[data.enemies.findIndex(e=>e.id===a.id&&e.type===a.type)]||templates.get(a.type);
+    const p=byId.get(a.p);
+    const e={...src,x:a.x,anchor:a.x,platform:p};
+    if(src.patrol)e.patrol={left:Math.max(p.a+18,a.x-65),right:Math.min(p.b-18,a.x+65),dir:1};
+    enemies.push(e);
+   }
+   world=layout.start.x;state.jump=floor-layout.start.y;state.x=world;
+   studioCount=enemies.length+mobileQueue.length;
+   studioFlat=flat&&platforms.length>1;studioPlaying=true;last=null;clock=0;
+   updateWallet();window.focus();
+  }
+  return {data,icons,width,height,floor,paint,test,title:atlasMode?realmStage.title:stormMode()?stormNames[n]:frostNames[n],queue:mobileQueue.slice(),inspect:()=>({world,count:enemies.length,clock,playing})};
+ };
+}
     </script></body></html>

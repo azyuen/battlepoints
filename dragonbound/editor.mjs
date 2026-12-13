@@ -1,0 +1,408 @@
+// All edits use world units measured from the top-left of the artwork.
+const $=id=>document.getElementById(id), canvas=$('scene'),ctx=canvas.getContext('2d'),frame=$('engine')
+const realms=['Frostveil','Stormreach','Elderwood','Crystaldeep','Dunewatch','Emberfall','Voidlands']
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),round=Math.round,copy=v=>JSON.parse(JSON.stringify(v))
+const realm=$('realm'),stage=$('stage')
+for(const r of realms)realm.add(new Option(r,r.toLowerCase()))
+realm.value='emberfall'
+for(let i=0;i<4;i++)stage.add(new Option('Stage '+(i+1),i))
+const layers={Enemies:true,Platforms:true,Mechanisms:true,Labels:true,Hitboxes:false,Grid:false}
+for(const key in layers){
+ const el=document.createElement('label'),cb=document.createElement('input')
+ cb.type='checkbox';cb.checked=layers[key];cb.onchange=()=>{layers[key]=cb.checked;draw()}
+ el.append(cb,key);$('layers').append(el)
+}
+let api,layout,selected,tool='pick',zoom=1,left=0,top=0,drag,space=false,timer,session=0,testing=false,dirty=false
+let past=[],future=[]
+const key=()=>'dragonbound.bp.layout.1.'+realm.value+'.'+stage.value
+const all=()=>[layout.start,...layout.enemies,...layout.devices,...layout.platforms]
+const find=id=>all().find(a=>a.id===id)
+const label=a=>a.type?api.icons[a.type].name:a.name||a.device||(a.fixed?'Floor':a.w?(a.lift?'Lift':'Platform'):'Player start')
+const color=a=>a.id==='B'?'#e7b2ff':a.type?'#ff9286':a.w?((a.dx||a.dy)?'#ffda69':'#69edff'):a.name?'#ffd568':'#89ffbe'
+const point=a=>[a.x,a.type?find(a.p).y:a.y]
+function say(msg,time=2600){
+ clearTimeout(timer);$('notice').textContent=msg
+ if(time)timer=setTimeout(()=>$('notice').textContent='',time)
+}
+function save(){
+ try{localStorage.setItem(key(),JSON.stringify(layout));$('save').textContent='✓ Saved locally';dirty=false}
+ catch{$('save').textContent='Unsaved';dirty=true;say('Browser storage unavailable. Export to keep this stage.',0)}
+}
+function commit(before){
+ if(JSON.stringify(before)===JSON.stringify(layout))return
+ past.push(before);if(past.length>100)past.shift();future=[];save();refresh()
+}
+function history(from,to){
+ if(!api||!from.length)return
+ to.push(layout);layout=from.pop();save();refresh()
+}
+function valid(d){
+ if(!d||!Array.isArray(d.enemies)||!Array.isArray(d.devices)||!Array.isArray(d.platforms)||!d.start)return false
+ const xs=[d.start,...d.enemies,...d.devices,...d.platforms]
+ const num=v=>Number.isFinite(v)&&Math.abs(v)<10000
+ return xs.length<3000&&xs.every(a=>a&&num(a.x)&&typeof a.id==='string')&&new Set(xs.map(a=>a.id)).size===xs.length&&
+ d.start.id==='S'&&num(d.start.y)&&d.platforms[0]?.id==='P0'&&
+ d.platforms.every(a=>/^P\d+$/.test(a.id)&&[a.w,a.y,a.dx,a.dy].every(num)&&a.w>0)&&
+ d.enemies.every(a=>/^(E\d+|B)$/.test(a.id)&&Object.hasOwn(api.icons,a.type)&&api.icons[a.type].boss===(a.id==='B')&&d.platforms.some(p=>p.id===a.p))&&
+ d.enemies.some(a=>a.id==='B')===api.data.enemies.some(a=>a.id==='B')&&
+ d.devices.length===api.data.devices.length&&d.devices.every((a,i)=>a.id===api.data.devices[i].id&&num(a.y))
+}
+async function open(keep=false){
+ const id=++session,old=layout
+ selected=drag=null;api=null;space=false;testing=false
+ $('testing').classList.remove('show')
+ $('play').disabled=true;document.querySelector('main').inert=true
+ $('save').textContent='';say('Loading stage…',0)
+ const n=Number(stage.value)
+ for(const o of stage.options)o.textContent='Stage '+(+o.value+1)
+ try{
+  await new Promise((ok,fail)=>{
+   const timeout=setTimeout(()=>fail(Error('Stage timed out')),25000)
+   frame.onload=()=>{clearTimeout(timeout);ok()}
+   frame.src='../phaser-demo/walking.html?studio&'+realm.value+'&stage='+n
+  })
+  if(id!==session)return
+  const model=await frame.contentWindow.openStage(n)
+  await Promise.all(Object.values(model.icons).map(async icon=>{
+   icon.img=new Image();icon.img.src=icon.url;await icon.img.decode()
+  }))
+  if(id!==session)return
+  api=model;layout=copy(api.data)
+  if(keep){layout=old;$('save').textContent=dirty?'Unsaved':'✓ Local preview'}
+  else{
+   past=[];future=[]
+   try{const saved=JSON.parse(localStorage.getItem(key()));if(valid(saved)){layout=saved;$('save').textContent='✓ Local draft'}}catch{}
+  }
+  stage.selectedOptions[0].textContent=(n+1)+' · '+api.title
+  $('palette').replaceChildren()
+  for(const [k,icon] of Object.entries(api.icons)){
+   if(icon.boss)continue
+   const b=document.createElement('button')
+   b.append(icon.img,icon.name);b.draggable=true;b.dataset.item=k
+   $('palette').append(b);bindItem(b,k)
+  }
+  $('waves').textContent=api.queue.length?api.queue.length+' additional roaming enemies spawn as you advance. Their positions are dynamic.':''
+  $('play').disabled=false;document.querySelector('main').inert=false
+  say('');setTool('pick');if(!keep)fit();refresh()
+ }catch(e){if(id===session){console.error(e);say('Could not open stage. Try reloading this page. '+e.message,0)}}
+}
+function fit(){
+ if(!api)return
+ zoom=Math.min((canvas.clientWidth-44)/api.width,(canvas.clientHeight-44)/api.height)
+ left=(canvas.clientWidth-api.width*zoom)/2;top=(canvas.clientHeight-api.height*zoom)/2;draw()
+}
+function scale(k,x=canvas.clientWidth/2,y=canvas.clientHeight/2){
+ const next=clamp(zoom*k,.1,5)
+ left=x-(x-left)*next/zoom;top=y-(y-top)*next/zoom;zoom=next;draw()
+}
+function draw(){
+ if(!api||testing)return
+ const c=ctx,dpr=Math.min(2,devicePixelRatio),w=canvas.clientWidth,h=canvas.clientHeight
+ if(canvas.width!==round(w*dpr)||canvas.height!==round(h*dpr)){canvas.width=round(w*dpr);canvas.height=round(h*dpr)}
+ c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h)
+ c.save();c.translate(left,top);c.scale(zoom,zoom);c.beginPath();c.rect(0,0,api.width,api.height);c.clip()
+ api.paint(c,layout)
+ if(layers.Grid){
+  c.fillStyle='#ffffff44'
+  for(let x=0;x<api.width;x+=25)c.fillRect(x,0,1/zoom,api.height)
+  for(let y=0;y<api.height;y+=25)c.fillRect(0,y,api.width,1/zoom)
+ }
+ if(layers.Enemies)for(const a of layout.enemies){
+  const i=api.icons[a.type],x=a.x+i.left,y=find(a.p).y+i.top
+  c.drawImage(i.img,x,y)
+  if(layers.Hitboxes){
+   const bx=a.x-i.reach,by=find(a.p).y-i.hover-i.body
+   c.fillStyle='#ff515c44';c.strokeStyle='#ff99a3';c.lineWidth=1.6/zoom
+   c.fillRect(bx,by,2*i.reach,i.body);c.strokeRect(bx,by,2*i.reach,i.body)
+  }
+  if(a.id===selected){
+   c.strokeStyle=a.id===selected?'white':color(a);c.lineWidth=2/zoom;c.strokeRect(x,y,i.w,i.h)
+  }
+ }
+ c.restore()
+ function line(x,y,u,v,col,dash=false){
+  c.setLineDash(dash?[5,4]:[])
+  c.beginPath();c.moveTo(x,y);c.lineTo(u,v)
+  c.strokeStyle='#08101edd';c.lineWidth=4;c.stroke();c.strokeStyle=col;c.lineWidth=2;c.stroke();c.setLineDash([])
+ }
+ function dot(x,y,col,size=4){
+  c.fillStyle=col;c.strokeStyle='#071827';c.lineWidth=1.6;c.beginPath();c.arc(x,y,size,0,7);c.fill();c.stroke()
+ }
+ function mark(a){
+  const [px,py]=point(a),x=left+px*zoom,y=top+py*zoom,sel=selected===a.id,col=sel?'white':color(a)
+  if(a.w){
+   const r=a.w*zoom/2
+   if(a.dx||a.dy){
+    const u=x+a.dx*zoom,v=y+a.dy*zoom
+    line(x,y,u,v,col,true);line(u-r,v,u+r,v,col,true);dot(u,v,col,6)
+   }
+   line(x-r,y,x+r,y,col);dot(x-r,y,col,sel?6:3);dot(x+r,y,col,sel?6:3)
+  }
+  const offset=a.w?13:a.name?-32:-14
+  if(sel||layers.Labels){
+   const text=a.id+(a.name?' '+a.name:'')
+   c.font='bold 11px sans-serif';c.textAlign='center';c.textBaseline='middle'
+   const width=c.measureText(text).width+10
+   line(x,y,x,y+offset,col)
+   c.fillStyle=col;c.strokeStyle='#101827';c.lineWidth=1.5
+   c.beginPath();c.roundRect(x-width/2,y+offset-9,width,18,4);c.fill();c.stroke()
+   c.fillStyle='#081628';c.fillText(text,x,y+offset)
+  }
+  dot(x,y,col,sel?6:3.5)
+ }
+ if(layers.Platforms)layout.platforms.forEach(mark)
+ if(layers.Mechanisms)layout.devices.forEach(mark)
+ if(layers.Enemies)layout.enemies.forEach(mark)
+ mark(layout.start)
+ $('scale').textContent=round(zoom*100)+'%'
+}
+function setTool(v){
+ tool=v
+ for(const b of document.querySelectorAll('[data-item],#pick,#pan'))b.classList.toggle('active',(b.dataset.item||b.id)===v)
+ canvas.style.cursor=v==='pick'?'default':v==='pan'?'grab':'crosshair'
+ $('hint').textContent=v==='pick'?'Scroll to zoom  ·  Space + drag to pan':v==='pan'?'Drag to pan':'Click to place  ·  Esc to finish'
+}
+function bindItem(b,k){
+ b.dataset.item=k;b.onclick=()=>setTool(tool===k?'pick':k)
+ b.ondragstart=e=>{e.dataTransfer.setData('text/plain',k);e.dataTransfer.effectAllowed='copy'}
+}
+function select(id,center=false){
+ selected=id;setTool('pick')
+ if(center&&find(id)){
+  const [x,y]=point(find(id));zoom=Math.max(.8,zoom);left=canvas.clientWidth/2-x*zoom;top=canvas.clientHeight/2-y*zoom
+ }
+ refresh()
+}
+function refresh(){
+ if(!api)return
+ const a=find(selected),box=$('inspector'),list=$('objects')
+ $('undo').disabled=!past.length;$('redo').disabled=!future.length
+ $('copy').disabled=!(a&&(a.w||a.type)&&!a.fixed&&a.id!=='B')
+ $('remove').disabled=!a||a.fixed||a.name||a.device||a.lift||['B','S'].includes(a.id)
+ box.replaceChildren()
+ function note(s){const p=document.createElement('p');p.textContent=s;box.append(p)}
+ if(!a)note(layout.enemies.length+' placed enemies · '+layout.platforms.length+' surfaces. Select a sprite or a line to edit it.')
+ else{
+  const title=document.createElement('strong');title.textContent=a.id+' · '+label(a);box.append(title)
+  function field(k,name,value,options){
+   const line=document.createElement('label'),input=document.createElement(options?'select':'input')
+   if(options)for(const item of options)input.add(new Option(item,item))
+   else{input.type='number';input.step='any'}
+   input.value=options?value:round(value)
+   input.onchange=()=>{
+    const before=copy(layout),v=options?input.value:Number(input.value)
+    if(!options&&(!Number.isFinite(v)||!input.value))return refresh()
+    if(k==='p'){a.p=v;attach(a,find(v))}
+    else if(k==='w'){a.w=clamp(v,30,api.width);move(a,a.x,a.y)}
+    else if(k==='dx'||k==='dy')end(a,k==='dx'?v:a.dx,k==='dy'?v:a.dy)
+    else move(a,k==='x'?v:a.x,k==='y'?v:point(a)[1],true)
+    commit(before);refresh()
+   }
+   line.append(name,input);box.append(line)
+  }
+  if(a.fixed)note('The base floor is locked.')
+  else{
+   field('x','X',a.x)
+   if(a.type)field('p','Surface',a.p,layout.platforms.map(p=>p.id))
+   else field('y','Y',a.y)
+   if(a.w&&!['spring','span','wood','balance'].includes(a.device))field('w','Width',a.w)
+   if(a.dx||a.dy||a.lift||['lift','bridge','wood'].includes(a.device)){
+    if(!a.lift)field('dx','Travel X',a.dx)
+    field('dy','Travel Y',a.dy)
+   }
+   if(a.w)note('Drag the ends to resize. Painted scenery stays in the background.')
+   if(a.type)note('Drag to another surface to move this spawn.')
+  }
+ }
+ const scroll=list.scrollTop;list.replaceChildren()
+ for(const item of all()){
+  const b=document.createElement('button'),tag=document.createElement('b')
+  tag.textContent=item.id;tag.style.color=color(item);b.append(tag,label(item))
+  b.classList.toggle('active',item===a);b.onclick=()=>select(item.id,true);list.append(b)
+ }
+ list.scrollTop=scroll;draw()
+}
+function nearest(x,y){
+ const dist=p=>Math.hypot(Math.max(0,Math.abs(x-p.x)-p.w/2)*2,y-p.y)
+ return layout.platforms.reduce((p,b)=>dist(p)<=dist(b)?p:b)
+}
+function attach(a,p){
+ a.p=p.id
+ const r=Math.max(0,p.w/2-12)
+ a.x=clamp(a.x,p.x-r,p.x+r)
+}
+function end(a,dx,dy){
+ a.dx=a.lift?0:clamp(dx,a.w/2-a.x,api.width-a.w/2-a.x)
+ a.dy=clamp(dy,15-a.y,api.floor-a.y)
+}
+function move(a,x,y,stay=false){
+ if(a.fixed)return
+ if(a.type){a.x=x;attach(a,stay?find(a.p):nearest(x,y));return}
+ const pad=a.w?a.w/2:a.id==='S'?65:0,prev=a.x
+ a.x=clamp(x,pad,api.width-pad);a.y=clamp(y,10,api.floor)
+ if(a.w){
+  if(a.dx||a.dy)end(a,a.dx,a.dy)
+  for(const e of layout.enemies)if(e.p===a.id){e.x+=a.x-prev;attach(e,a)}
+ }
+}
+function nextId(prefix){
+ return prefix+(1+Math.max(0,...[...all(),...api.data.platforms,...api.data.enemies].filter(a=>a.id.startsWith(prefix)).map(a=>+a.id.slice(1))))
+}
+function enable(k){
+ layers[k]=true;$('layers').querySelectorAll('input')[Object.keys(layers).indexOf(k)].checked=true
+}
+function add(k,x,y,w=130,p=null){
+ if(!api||x<0||y<0||x>api.width||y>api.height)return say('Place inside the map.')
+ const before=copy(layout)
+ let a
+ if(k==='deck'){
+  a={id:nextId('P'),x,y,w,dx:0,dy:0};layout.platforms.push(a);enable('Platforms')
+ }else{
+  if(!Object.hasOwn(api.icons,k)||api.icons[k].boss)return
+  a={id:nextId('E'),type:k,x,p};layout.enemies.push(a);enable('Enemies')
+ }
+ move(a,x,y,!!p);selected=a.id;commit(before)
+}
+function duplicate(){
+ const a=find(selected)
+ if(!a||$('copy').disabled)return
+ if(a.w)add('deck',a.x,Math.max(16,a.y-58),a.w)
+ else{
+  const p=find(a.p),offset=Math.min(80,p.w/2-12)
+  add(a.type,a.x+(a.x>=p.x?-offset:offset),p.y,0,a.p)
+ }
+}
+function remove(){
+ if($('remove').disabled)return
+ const before=copy(layout),a=find(selected)
+ if(a.type)layout.enemies.splice(layout.enemies.indexOf(a),1)
+ else{
+  layout.platforms.splice(layout.platforms.indexOf(a),1)
+  for(const e of layout.enemies)if(e.p===a.id)attach(e,nearest(e.x,a.y))
+ }
+ selected=null;commit(before)
+}
+function position(e){
+ const r=canvas.getBoundingClientRect()
+ return [(e.clientX-r.left-left)/zoom,(e.clientY-r.top-top)/zoom]
+}
+function hit(x,y){
+ const near=(u,v,r=10)=>Math.hypot(x-u,y-v)*zoom<r
+ const ps=layers.Platforms?[...layout.platforms].reverse():[]
+ for(const a of ps)if((a.dx||a.dy)&&near(a.x+a.dx,a.y+a.dy))return [a,'end']
+ for(const a of ps)if(!a.device&&!a.fixed){
+  if(near(a.x-a.w/2,a.y,7))return [a,'left']
+  if(near(a.x+a.w/2,a.y,7))return [a,'right']
+ }
+ if(near(layout.start.x,layout.start.y-10/zoom,16))return [layout.start]
+ if(layers.Mechanisms)for(const a of layout.devices)if(near(a.x,a.y-32/zoom,25)||near(a.x,a.y))return [a]
+ for(const a of ps)if(!a.fixed&&((Math.abs(a.x-x)<=a.w/2&&Math.abs(a.y-y)*zoom<5)||near(a.x,a.y+14/zoom,12)))return [a]
+ if(layers.Enemies)for(const a of [...layout.enemies].reverse()){
+  const icon=api.icons[a.type],v=find(a.p).y
+  if(near(a.x,v-14/zoom,12)||(x>=a.x+icon.left&&x<=a.x+icon.left+icon.w&&y>=v+icon.top&&y<=v+icon.top+icon.h))return [a]
+ }
+ return []
+}
+canvas.ondragover=e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'}
+canvas.ondrop=e=>{e.preventDefault();add(e.dataTransfer.getData('text/plain'),...position(e));setTool('pick')}
+canvas.onpointerdown=e=>{
+ if(!api||e.button===2)return
+ document.activeElement?.blur()
+ const [x,y]=position(e)
+ if(space||tool==='pan'||e.button===1)drag={pan:true,x:e.clientX-left,y:e.clientY-top}
+ else if(tool!=='pick')return add(tool,x,y)
+ else{
+  const [a,mode]=hit(x,y)
+  select(a?.id)
+  if(!a||a.fixed)return
+  drag={a,mode,x,y,before:copy(layout),orig:copy(a)}
+ }
+ canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointermove=e=>{
+ if(!api)return
+ const [x,y]=position(e)
+ $('coords').textContent='X '+round(x)+'    Y '+round(y)
+ if(!drag){
+  if(tool==='pick')canvas.style.cursor=space?'grab':hit(x,y)[0]?'move':'default'
+  return
+ }
+ const {a,orig:o,mode}=drag
+ if(drag.pan){left=e.clientX-drag.x;top=e.clientY-drag.y}
+ else if(mode==='end')end(a,round(x-a.x),round(y-a.y))
+ else if(mode){
+  const l=o.x-o.w/2,r=o.x+o.w/2
+  const lo=mode==='left'?clamp(x,0,r-30):l,hi=mode==='right'?clamp(x,l+30,api.width):r
+  a.w=hi-lo;a.x=(lo+hi)/2;move(a,a.x,a.y)
+ }else move(a,round(o.x+x-drag.x),round((a.type?find(o.p).y:o.y)+y-drag.y))
+ draw()
+}
+function release(){
+ if(drag?.before)commit(drag.before)
+ drag=null
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release
+canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0025),e.offsetX,e.offsetY)},{passive:false})
+window.onkeydown=e=>{
+ if(!api||testing||e.target.matches('input,select')||drag&&e.key!=='Escape')return
+ const k=e.key.toLowerCase(),cmd=e.metaKey||e.ctrlKey,a=find(selected)
+ if(k==='escape'){if(drag?.before)layout=drag.before;drag=null;select(null)}
+ else if(k===' '){space=true;canvas.style.cursor='grab'}
+ else if(cmd&&k==='z')e.shiftKey?history(future,past):history(past,future)
+ else if(cmd&&k==='d')duplicate()
+ else if(k==='backspace'||k==='delete')remove()
+ else if(k==='f'&&!cmd)fit()
+ else if(a&&k.startsWith('arrow')){
+  const before=copy(layout),d=e.shiftKey?10:1,[x,y]=point(a)
+  move(a,x+(k==='arrowright'?d:k==='arrowleft'?-d:0),y+(k==='arrowup'?-d:k==='arrowdown'?d:0),true)
+  commit(before)
+ }else return
+ e.preventDefault()
+}
+window.onkeyup=e=>{if(e.key===' ')space=false}
+window.onblur=()=>{space=false;release()}
+$('copy').onclick=duplicate;$('remove').onclick=remove
+$('undo').onclick=()=>history(past,future);$('redo').onclick=()=>history(future,past)
+$('fit').onclick=fit;$('minus').onclick=()=>scale(.8);$('plus').onclick=()=>scale(1.25)
+$('pick').onclick=()=>setTool('pick');$('pan').onclick=()=>setTool('pan')
+bindItem($('add'),'deck')
+$('reset').onclick=()=>{
+ if(confirm('Restore the original layout for this stage? You can undo this change.')){
+  const before=layout;layout=copy(api.data);selected=null;commit(before)
+ }
+}
+$('export').onclick=()=>{
+ if(!api)return
+ const payload={version:1,realm:realm.value,stage:Number(stage.value)+1,layout}
+ const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}))
+ const link=document.createElement('a');link.href=url;link.download=realm.value+'-bp-'+payload.stage+'.json';link.click()
+ setTimeout(()=>URL.revokeObjectURL(url),10000);say('Exported this stage. The live game is unchanged.')
+}
+$('import').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+ const file=e.target.files[0];e.target.value=''
+ if(!file||!api)return
+ try{
+  const v=JSON.parse(await file.text())
+  if(v.realm!==realm.value||v.stage!==Number(stage.value)+1)return say('Select the matching realm and stage before importing.')
+  if(v.version!==1||!valid(v.layout))throw Error()
+  const before=layout;selected=null;layout=v.layout;commit(before);say('Imported stage. Use Undo to revert.')
+ }catch{say('Invalid stage file. Import a JSON file exported from this editor.')}
+}
+$('play').onclick=()=>{
+ if(!api)return
+ release();testing=true;$('testing').classList.add('show')
+ api.test(copy(layout));frame.focus()
+}
+$('stop').onclick=()=>open(true)
+realm.onchange=()=>{stage.value='0';open()}
+stage.onchange=()=>open()
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}}
+window.addEventListener('message',e=>{
+ if(e.source===frame.contentWindow&&e.origin===location.origin&&e.data==='stage-tested'&&testing){
+  $('stop').textContent='Stage cleared · Return to editor'
+ }
+})
+$('play').addEventListener('click',()=>{$('stop').textContent='Return to editor'})
+new ResizeObserver(fit).observe($('view'))
+open()

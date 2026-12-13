@@ -39,7 +39,7 @@ export function elderContact(e,x,h){
 }
 export class ElderStage {
  constructor(room){
-  this.room=room;this.title=elderTitles[room];this.width=(room===1?1086:1774)*scale;this.height=heights[room]*scale;this.floor=floors[room]*scale;
+  this.exitPoint=[...exits[room]];this.room=room;this.title=elderTitles[room];this.width=(room===1?1086:1774)*scale;this.height=heights[room]*scale;this.floor=floors[room]*scale;
   this.platforms=[{a:0,b:this.width,h:0},...ledges[room].map(([a,b,y])=>({a:a*scale,b:b*scale,h:this.floor-y*scale}))];
   this.devices=devices[room].map(([kind,x,h,dx=0,dy=0])=>{
    const d={kind,x,h,dx,dy,u:0};if(['balance','wood','span','spring','retract'].includes(kind)){
@@ -56,7 +56,7 @@ export class ElderStage {
    const hp=Math.round(health(kind)*(species==='thornak'?1.75:species==='elder'?1.25:1));return {species,kind,platform,x,anchor:x,hp,maxHp:hp,hit:0,fire:1.8,arrival:.4,dormant:species==='thornak'};
   });
  }
- get exitX(){return exits[this.room][0]}
+ get exitX(){return this.exitPoint[0]}
  get powered(){return this.switches.every(d=>d.on)}
  get instruction(){
   if(this.open>0)return 'Enter the glowing portal'+(this.room===1?' on the upper canopy.':'.');
@@ -102,7 +102,7 @@ export class ElderStage {
   for(const d of this.walls)if(previous<d.x&&!d.control.on&&h<d.h+65&&Math.abs(x-d.x)<30)return previous<=d.x?d.x-30:d.x+30;
   return x;
  }
- atExit(x,h){const [px,ph]=exits[this.room];return this.open>=1&&Math.abs(px-x)<34&&Math.abs(ph-h)<25}
+ atExit(x,h){const [px,ph]=this.exitPoint;return this.open>=1&&Math.abs(px-x)<34&&Math.abs(ph-h)<25}
  draw(c,camera,floor,t){
   for(const d of this.devices){const x=(d.surface&&d.kind!=='retract'?(d.surface.a+d.surface.b)/2:d.x)-camera,y=floor-d.h;
    if(d.kind==='retract'){
@@ -125,7 +125,7 @@ export class ElderStage {
    else object(c,d.kind+(d.on?'1':'0'),x,y+2,46);
   }
   // The final arena goes straight to the chest after Thornak falls.
-  const [x,h]=exits[this.room];
+  const [x,h]=this.exitPoint;
   if(this.room!==3)door(c,x-camera,floor-h+3,132,this.open);
   for(const p of this.hazards){
    const xx=p.x-camera,yy=floor-p.h;
