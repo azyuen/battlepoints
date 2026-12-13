@@ -22,6 +22,7 @@ jobs:
         run: |
           node --test dragonbound/tests/*.test.mjs
           node --check dragonbound/app.mjs
+          node --check dragonbound/firebase-cloud.mjs
           node --check dragonbound-3-preview/panorama.mjs
           node --check app.js
           node --check journey.js
