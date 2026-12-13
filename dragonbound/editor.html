@@ -19,7 +19,7 @@
 </header>
 <main>
  <aside>
-  <h2>Place objects</h2>
+  <button id="resize" class="wide">Global sprite settings</button><h2>Place objects</h2>
   <div id="categories">
    <button data-show="foes" class="active">Enemies</button>
    <button data-show="terrain">Platforms</button>
@@ -60,5 +60,19 @@
  </aside>
 </main>
 <div id="testing"><div><strong>Test play</strong> &nbsp; · &nbsp; Temporary run &nbsp; · &nbsp; No BP spent <span class="space"></span><button id="stop" class="primary">Return to editor</button></div><iframe id="engine" title="Test encounter"></iframe></div>
+<dialog id="sizes">
+ <h1>Global sprite settings</h1>
+ <p>All 28 BP stages · Visual changes only. Positive offsets lower the sprite. The mint line marks the floor.</p>
+ <canvas id="sample" width="810" height="320"></canvas>
+ <div class="choices">
+ <select aria-label="Wizard" id="gender"></select><select aria-label="Costume" id="costume"></select>
+ <select aria-label="Walking pose" id="step"><option value="1">Standing</option><option value="0">Left step</option><option value="2">Right step</option></select>
+ <select aria-label="Dragon species" id="element"></select><select aria-label="Dragon growth" id="growth"></select>
+ <select aria-label="Enemy preview" id="sampleEnemy"></select>
+ </div>
+ <div id="sliders"></div>
+ <p>Outfit and dragon choices apply to preview and test play. Choose a boss stage to preview a boss.</p>
+ <div class="choices"><button id="defaultSizes">Reset sizes</button><span class="space"></span><button onclick="this.closest('dialog').close()">Cancel</button><button class="primary" id="applySizes">Apply to all stages</button></div>
+</dialog>
 <script type="module" src="./editor.mjs"></script>
 </body></html>

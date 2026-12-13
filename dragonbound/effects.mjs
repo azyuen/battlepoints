@@ -199,10 +199,10 @@ ctx.save();ctx.beginPath();for(const [px,py] of [...left,...right.slice().revers
 let l=w,r=0,top=h,b=0;try{const data=ctx.getImageData(0,0,w,h).data;for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)if(data[(yy*w+xx)*4+3]>40){l=Math.min(l,xx);r=Math.max(r,xx);top=Math.min(top,yy);b=Math.max(b,yy)}}catch(e){l=0;r=w-1;top=0;b=h-1}if(r<l||b<top){l=0;r=w-1;top=0;b=h-1}const fw=r-l+1,fh=b-top+1,scale=.98/Math.max(fw,fh),dw=fw*scale,dh=fh*scale;const f={img:cv,x:l,y:top,w:fw,h:fh,dx:(1-dw)/2,dy:1-dh,dw,dh};dragonFrames.set(key,f);return f}
 
 function dragonMouthOffset(sz){const p=dragonMouths[config.element]?.[config.growth-1]||[170,110];return [(p[0]/200-.5)*sz,(p[1]/200-.5)*sz]}
-function texturedDragon(c,x,y,t,charge){if(!dragonTextureReady())return false;const n=config.growth,k=config.element,sz=dragonSizes[n-1],sway=reduced?0:Math.sin(t*16)*charge*3,col=elements[k][3];c.save();c.translate(x+sway,y);c.imageSmoothingEnabled=false;if(!reduced)c.scale(1+Math.sin(t*2.5)*.009,1+Math.sin(t*2.5)*.012);if(charge>0)glow(c,0,0,sz*.7,col,charge*.6);const f=dragonFrame(k,n);if(f)c.drawImage(f.img,f.x,f.y,f.w,f.h,(-.5+f.dx)*sz,(-.5+f.dy)*sz,f.dw*sz,f.dh*sz);
+function texturedDragon(c,x,y,t,charge,plant=false){if(!dragonTextureReady())return false;const n=config.growth,k=config.element,sz=dragonSizes[n-1],sway=reduced?0:Math.sin(t*16)*charge*3,col=elements[k][3];c.save();c.translate(x+sway,y);c.imageSmoothingEnabled=false;if(!reduced){const pivot=plant?sz*(k<3?.485:.5):0;c.translate(0,pivot);c.scale(1+Math.sin(t*2.5)*.009,1+Math.sin(t*2.5)*.012);c.translate(0,-pivot);}if(charge>0)glow(c,0,0,sz*.7,col,charge*.6);const f=dragonFrame(k,n);if(f)c.drawImage(f.img,f.x,f.y,f.w,f.h,(-.5+f.dx)*sz,(-.5+f.dy)*sz,f.dw*sz,f.dh*sz);
 if(n>=4&&!reduced){const opacity=c.globalAlpha;for(let j=0;j<n*2;j++){let f=(t*.7+j/(n*2))%1,px=-sz*.3+Math.sin(j*7+t)*sz*.35,py=sz*.3-f*sz;c.globalAlpha=opacity*(1-f);if(k===0){rect(c,px,py,2,2,'#ffb34d')}else if(k===1){line(c,px-2,py,px+2,py,col,1);line(c,px,py-2,px,py+2,col,1)}else{poly(c,[[px-2,py],[px,py-3],[px+3,py],[px,py+2]],col)}}}
 c.restore();return true;}
-function ally(c,x,y,t,charge=0){if(texturedDragon(c,x,y,t,charge))return;if(config.element===0){if(config.growth<=2)emberBaby(c,x,y,t,charge);else emberDrake(c,x,y,t,charge);return;}
+function ally(c,x,y,t,charge=0,plant=false){if(texturedDragon(c,x,y,t,charge,plant))return;if(config.element===0){if(config.growth<=2)emberBaby(c,x,y,t,charge);else emberDrake(c,x,y,t,charge);return;}
 const n=config.growth,k=config.element,e=elements[k],dark=config.element===0&&config.growth>=3?'#272435':e[1],mid=config.element===0&&config.growth>=4?'#633a3c':e[2],light=e[3],outline='#141c29',g=(n-1)/4,baby=n===1,terra=k===2,frost=k===1;
 const scale=[.77,.91,1.04,1.08,1.12][n-1], flap=Math.sin(t*(baby?9:terra?3.5:5.5))*(baby?7:13), bob=Math.sin(t*(terra?2.5:4))* (baby?5:3);
 c.save();c.translate(Math.round(x),Math.round(y+bob));c.scale(scale,scale);
@@ -481,15 +481,18 @@ export function walkingParty(c,loadout,seconds,amount=1,strength=1,atlas=null){
 
 // At release the walking staff has reached its full 30 degree tilt.
 // Return a drawing offset relative to the boots, independent of projectile physics.
-export function walkingCastTip(staff){
+export function walkingCastTip(staff,visual={}){
+ const size=visual.wizard??1;
  if(!walkingStaffAtlas.naturalWidth)return null;
  const p=staffAnchor(staff),angle=Math.PI/6;
  return {
-  x:partyScale.wizardX*(27+.98*(p.x*Math.cos(angle)-p.y*Math.sin(angle))),
-  y:partyScale.wizardY*(-32+.98*(p.x*Math.sin(angle)+p.y*Math.cos(angle)))
+  x:size*partyScale.wizardX*(27+.98*(p.x*Math.cos(angle)-p.y*Math.sin(angle))),
+  y:(visual.boots||0)+size*partyScale.wizardY*(-32+.98*(p.x*Math.sin(angle)+p.y*Math.cos(angle)))
  };
 }
 
+// Last solid boot row (alpha > 80), by costume and six walk cells.
+const bootRows=[[225, 224, 223, 225, 225, 225], [224, 223, 224, 225, 224, 224], [223, 224, 223, 224, 224, 224], [223, 223, 223, 224, 223, 224], [223, 224, 223, 225, 224, 224], [230, 229, 230, 230, 230, 230], [229, 230, 230, 230, 230, 230], [230, 229, 229, 229, 230, 230], [229, 229, 230, 229, 229, 229], [230, 229, 230, 229, 229, 230], [230, 229, 230, 230, 229, 230], [230, 230, 230, 230, 230, 230], [230, 230, 230, 230, 230, 230], [230, 229, 230, 229, 229, 230], [229, 229, 230, 229, 230, 230], [229, 227, 229, 229, 229, 230], [228, 227, 228, 230, 229, 230], [228, 228, 228, 229, 229, 230], [227, 227, 226, 227, 228, 228], [228, 224, 229, 228, 227, 228]];
 export function walkingAction(c,loadout,t,atlas,state){
  Object.assign(config,loadout);
  const {x,face,jump,moving,summoned,attack,attackTime,version}=state;
@@ -498,26 +501,27 @@ export function walkingAction(c,loadout,t,atlas,state){
  const dx=grounded?(n>=4?216-sz/2:104+sz/2)-65:85,dy=grounded?-sz/2:-79-n*5;
  const da=state.dragonAction||(attack==='dragon'?state:null),sa=state.staffAction||(attack==='staff'?state:null),dragonCast=!!da,dragonTime=da?.attackTime||0,charge=dragonCast?ease(span(dragonTime,0,.42))*(1-ease(span(dragonTime,.65,1.1))):0;
  const dragonAlpha=state.dragonLife>0?Math.min(1,state.dragonLife/.25)*(dragonCast?ease(span(dragonTime,0,.18)):1):0;
- const wizardX=state.usePartyScale?partyScale.wizardX/combatScale:1;
- const wizardY=state.usePartyScale?partyScale.wizardY/combatScale:1;
- const dragonScale=state.usePartyScale?partyScale.dragon/combatScale:.78;
- const dragonX=state.dragonScreen!=null?(state.dragonScreen-x)*face/combatScale:52+sz*.18,dragonY=(grounded?-sz*dragonScale/2:-65)+(state.playerHeight??jump)/combatScale-(state.dragonFloorOffset||0)/combatScale,dragonFacing=(state.dragonFace||face)*face;
+ const visuals=state.visuals||{},shift=(visuals.boots||0)/combatScale;
+ const wizardX=state.usePartyScale?partyScale.wizardX*(visuals.wizard??1)/combatScale:1;
+ const wizardY=state.usePartyScale?partyScale.wizardY*(visuals.wizard??1)/combatScale:1;
+ const dragonScale=state.usePartyScale?partyScale.dragon*(visuals.dragon??1)/combatScale:.78;
+ const dragonX=state.dragonScreen!=null?(state.dragonScreen-x)*face/combatScale:52+sz*.18,dragonY=(visuals.paws||0)/combatScale+(grounded?-sz*dragonScale*(config.element<3?.485:.5):-65)+(state.playerHeight??jump)/combatScale-(state.dragonFloorOffset||0)/combatScale,dragonFacing=(state.dragonFace||face)*face;
  
- c.save();c.scale(wizardX,wizardY);
+ c.save();c.translate(0,shift);c.scale(wizardX,wizardY);
  const phase=attack==='staff'||attack==='melee'?attackTime:0,tilt=attack==='melee'?(Math.PI/4)*ease(span(phase,.04,.18))*(1-ease(span(phase,.28,.55))):attack==='staff'?(Math.PI/6)*ease(span(phase,0,.12))*(1-ease(span(phase,.27,.48))):0;
  let tip;
  atlas=walkingWizardAtlases[Math.floor(config.costume/5)]?.naturalWidth?walkingWizardAtlases[Math.floor(config.costume/5)]:atlas;
  if(atlas?.naturalWidth){
  const row=config.costume%5,col=config.gender*3+((state.airborne??(jump>1))?2:moving?[0,1,2,1][Math.floor((state.walkDistance||0)/23)%4]:1);
  const w=atlas.naturalWidth/6,h=atlas.naturalHeight/5;
- c.imageSmoothingEnabled=true;c.save();c.translate(attack==='melee'?22:27,-32);c.rotate(tilt);c.scale(.98,.98);const p=drawWalkingStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0);c.restore();c.drawImage(atlas,col*w,row*h,w,h,-50,-100*226/256,100,100);
+ c.imageSmoothingEnabled=true;c.save();c.translate(attack==='melee'?22:27,-32);c.rotate(tilt);c.scale(.98,.98);const p=drawWalkingStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0);c.restore();c.drawImage(atlas,col*w,row*h,w,h,-50,-100*(bootRows[config.costume]?.[col]??226)/256,100,100);
  tip={x:27+.98*(p.x*Math.cos(tilt)-p.y*Math.sin(tilt)),y:-32+.98*(p.x*Math.sin(tilt)+p.y*Math.cos(tilt))};
  drawBook(c,t,charge);
  }else{tip=wizard(c,0,0,t,0,moving);}
  c.restore();
  // Convert the rotated staff tip back to the same space as the target.
- tip={x:tip.x*wizardX,y:tip.y*wizardY};
- if(dragonAlpha>0){c.save();c.globalAlpha*=dragonAlpha;c.translate(dragonX,dragonY);c.scale(dragonScale*dragonFacing,dragonScale);ally(c,0,0,t,charge);c.restore();}
+ tip={x:tip.x*wizardX,y:tip.y*wizardY+shift};
+ if(dragonAlpha>0){c.save();c.globalAlpha*=dragonAlpha;c.translate(dragonX,dragonY);c.scale(dragonScale*dragonFacing,dragonScale);ally(c,0,0,t,charge,true);c.restore();}
  if(sa&&sa.magicMode==='tracking'&&sa.attackTime>.12&&sa.attackTime<.46){const phase=sa.attackTime;
  const p=ease(span(phase,.12,.24)),a=1-ease(span(phase,.27,.46)),end=(sa.targetDistance??(sa.attackRange??300))/combatScale;
  staffBeam(c,tip.x,tip.y,end,sa.targetDistance!=null?((sa.targetY??floor-50)-floor+jump)/combatScale:tip.y,phase,p,a,staffProfile(),reduced);

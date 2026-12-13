@@ -8,7 +8,7 @@ const realm=$('realm'),stage=$('stage')
 for(const r of realms)realm.add(new Option(r,r.toLowerCase()))
 realm.value='emberfall'
 for(let i=0;i<4;i++)stage.add(new Option('Stage '+(i+1),i))
-const layers={Enemies:true,Platforms:true,Mechanisms:true,Labels:true,Hitboxes:false,Grid:false}
+const layers={Wizard:true,Enemies:true,Platforms:true,Mechanisms:true,Labels:true,Hitboxes:false,Grid:false}
 for(const key in layers){
  const el=document.createElement('label'),cb=document.createElement('input')
  cb.type='checkbox';cb.checked=layers[key];cb.onchange=()=>{layers[key]=cb.checked;draw()}
@@ -99,6 +99,74 @@ function scale(k,x=canvas.clientWidth/2,y=canvas.clientHeight/2){
  const next=clamp(zoom*k,.1,5)
  left=x-(x-left)*next/zoom;top=y-(y-top)*next/zoom;zoom=next;draw()
 }
+import {elements,costumeNames} from './catalogue.mjs'
+const styleKey='dragonbound.editor.visuals.1'
+const defaults={enemy:1,boss:1,wizard:1,dragon:1,boots:0,paws:0}
+const defaultParty={gender:0,costume:0,element:2,growth:3}
+let visuals={...defaults},party={...defaultParty}
+function readStyle(v){
+ if(!v||!Object.entries(defaults).every(([k,d])=>Number.isFinite(v[k])&&(d?v[k]>=.5&&v[k]<=1.6:Math.abs(v[k])<=30)))throw Error('Invalid sprite settings')
+ return Object.fromEntries(Object.keys(defaults).map(k=>[k,v[k]]))
+}
+try{
+ const saved=JSON.parse(localStorage.getItem(styleKey))
+ visuals=readStyle(saved.visuals)
+ for(const [k,n] of Object.entries({gender:2,costume:20,element:11,growth:6})){
+  const v=saved.party[k]
+  if(Number.isInteger(v)&&v>=(k==='growth'?1:0)&&v<n)party[k]=v
+ }
+}catch{}
+function saveStyle(){
+ try{localStorage.setItem(styleKey,JSON.stringify({visuals,party}));say('Sprite settings saved for all stages.')}
+ catch{say('Storage unavailable. Export to keep these settings.')}
+ draw()
+}
+function factor(a){return a.id==='B'?visuals.boss:visuals.enemy}
+function spriteBox(a){
+ const i=api.icons[a.type],s=factor(a)
+ return {x:a.x+(i.left-(a.footX||0))*s,y:find(a.p).y+i.pivot+(i.top-i.pivot-(a.footY||0))*s,w:i.w*s,h:i.h*s}
+}
+const dialog=$('sizes')
+let working,look
+for(const [k,title] of Object.entries({enemy:'Enemies',boss:'Bosses',wizard:'Wizard',boots:'Boot offset',dragon:'Dragons',paws:'Dragon offset'})){
+ const row=document.createElement('label'),slider=document.createElement('input'),value=document.createElement('output')
+ slider.type='range';slider.id='size-'+k;slider.min=defaults[k]?50:-30;slider.max=defaults[k]?160:30
+ slider.oninput=()=>{working[k]=Number(slider.value)/(defaults[k]?100:1);preview()}
+ row.append(title,slider,value);$('sliders').append(row)
+}
+for(const [k,items] of Object.entries({gender:['Male','Female'],costume:costumeNames,element:elements.map(e=>e[0]),growth:['Stage 1','Stage 2','Stage 3','Stage 4','Stage 5']})){
+ items.forEach((name,n)=>$(k).add(new Option(name,k==='growth'?n+1:n)))
+ $(k).onchange=()=>{look[k]=+$(k).value;preview()}
+}
+function preview(){
+ for(const k in working){
+  const el=$('size-'+k),v=round(working[k]*(defaults[k]?100:1))
+  el.value=v;el.nextElementSibling.value=v+(defaults[k]?'%':' px')
+ }
+ const c=$('sample').getContext('2d'),i=api.icons[$('sampleEnemy').value],s=i.boss?working.boss:working.enemy
+ const scale=Math.min(1.5,260/(i.w*s),254/(-i.top*s),252/(working.dragon*[60,82,112,158,190][look.growth-1]+30))
+ c.resetTransform();c.clearRect(0,0,810,320)
+ c.save();c.translate(0,268);c.scale(scale,scale)
+ api.previewParty(c,working,120/scale,0,380/scale,+$('step').value,look)
+ c.drawImage(i.img,660/scale+i.left*s,i.pivot+(i.top-i.pivot)*s,i.w*s,i.h*s)
+ c.restore()
+ c.fillStyle='#78ebcb';c.fillRect(0,268,810,1.5)
+ c.font='bold 14px sans-serif';c.textAlign='center'
+ for(const [x,name] of [[120,'Wizard'],[380,'Dragon'],[660,i.name]])c.fillText(name,x,310)
+}
+$('sampleEnemy').onchange=$('step').onchange=preview
+$('resize').onclick=()=>{
+ if(!api)return
+ working={...visuals};look={...party}
+ for(const k in look)$(k).value=look[k]
+ $('sampleEnemy').replaceChildren()
+ for(const [k,i] of Object.entries(api.icons))$('sampleEnemy').add(new Option(i.name,k))
+ if(find(selected)?.type)$('sampleEnemy').value=find(selected).type
+ dialog.showModal();preview()
+}
+$('defaultSizes').onclick=()=>{working={...defaults};preview()}
+$('applySizes').onclick=()=>{visuals=working;party=look;dialog.close();saveStyle()}
+
 function draw(){
  if(!api||testing)return
  const c=ctx,dpr=Math.min(2,devicePixelRatio),w=canvas.clientWidth,h=canvas.clientHeight
@@ -106,21 +174,22 @@ function draw(){
  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h)
  c.save();c.translate(left,top);c.scale(zoom,zoom);c.beginPath();c.rect(0,0,api.width,api.height);c.clip()
  api.paint(c,layout)
+ if(layers.Wizard)api.previewParty(c,visuals,layout.start.x,layout.start.y,null,1,party)
  if(layers.Grid){
   c.fillStyle='#ffffff44'
   for(let x=0;x<api.width;x+=25)c.fillRect(x,0,1/zoom,api.height)
   for(let y=0;y<api.height;y+=25)c.fillRect(0,y,api.width,1/zoom)
  }
  if(layers.Enemies)for(const a of layout.enemies){
-  const i=api.icons[a.type],x=a.x+i.left-(a.footX||0),y=find(a.p).y+i.top-(a.footY||0)
-  c.drawImage(i.img,x,y)
+  const i=api.icons[a.type],{x,y,w,h}=spriteBox(a)
+  c.drawImage(i.img,x,y,w,h)
   if(layers.Hitboxes){
    const bx=a.x-i.reach,by=find(a.p).y-i.hover-i.body
    c.fillStyle='#ff515c44';c.strokeStyle='#ff99a3';c.lineWidth=1.6/zoom
    c.fillRect(bx,by,2*i.reach,i.body);c.strokeRect(bx,by,2*i.reach,i.body)
   }
   if(a.id===selected){
-   c.strokeStyle=a.id===selected?'white':color(a);c.lineWidth=2/zoom;c.strokeRect(x,y,i.w,i.h)
+   c.strokeStyle=a.id===selected?'white':color(a);c.lineWidth=2/zoom;c.strokeRect(x,y,w,h)
   }
  }
  c.restore()
@@ -448,8 +517,8 @@ function hit(x,y){
  if(layers.Mechanisms)for(const a of [...layout.devices].reverse())if((a.custom&&Math.abs(x-a.x)<25&&y<=a.y&&y>a.y-(a.name==='Portal'?75:34))||near(a.x,a.y-32/zoom,25)||near(a.x,a.y))return [a]
  for(const a of ps)if(!a.fixed&&((Math.abs(a.x-x)<=a.w/2&&Math.abs(a.y-y)*zoom<5)||near(a.x,a.y+14/zoom,12)))return [a]
  if(layers.Enemies)for(const a of [...layout.enemies].reverse()){
-  const icon=api.icons[a.type],v=find(a.p).y,ix=a.x+icon.left-(a.footX||0),iy=v+icon.top-(a.footY||0)
-  if(near(a.x,v-14/zoom,12)||(x>=ix&&x<=ix+icon.w&&y>=iy&&y<=iy+icon.h))return [a]
+  const v=find(a.p).y,{x:ix,y:iy,w,h}=spriteBox(a)
+  if(near(a.x,v-14/zoom,12)||(x>=ix&&x<=ix+w&&y>=iy&&y<=iy+h))return [a]
  }
  return []
 }
@@ -480,7 +549,7 @@ canvas.onpointermove=e=>{
  }
  const {a,orig:o,mode}=drag
  if(drag.pan){left=e.clientX-drag.x;top=e.clientY-drag.y}
- else if(mode==='foot')setFoot(a,(o.footX||0)+drag.x-x,(o.footY||0)+drag.y-y)
+ else if(mode==='foot')setFoot(a,(o.footX||0)+(drag.x-x)/factor(a),(o.footY||0)+(drag.y-y)/factor(a))
  else if(mode==='line')setContact(a,(o.contact||0)+y-drag.y)
  else if(mode==='end')end(a,round(x-a.x),round(y-a.y))
  else if(mode){
@@ -497,7 +566,7 @@ function release(){
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release
 canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0025),e.offsetX,e.offsetY)},{passive:false})
 window.onkeydown=e=>{
- if(!api||testing||e.target.matches('input,select')||drag&&e.key!=='Escape')return
+ if(dialog.open||!api||testing||e.target.matches('input,select')||drag&&e.key!=='Escape')return
  const k=e.key.toLowerCase(),cmd=e.metaKey||e.ctrlKey,a=find(selected)
  if(k==='escape'){if(drag?.before)layout=drag.before;drag=null;select(null)}
  else if(k===' '){space=true;canvas.style.cursor='grab'}
@@ -557,7 +626,7 @@ $('reset').onclick=()=>{
 }
 $('export').onclick=()=>{
  if(!api)return
- const payload={version:1,realm:realm.value,stage:Number(stage.value)+1,layout}
+ const payload={version:1,visuals,realm:realm.value,stage:Number(stage.value)+1,layout}
  const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}))
  const link=document.createElement('a');link.href=url;link.download=realm.value+'-bp-'+payload.stage+'.json';link.click()
  setTimeout(()=>URL.revokeObjectURL(url),10000);say('Exported this stage. The live game is unchanged.')
@@ -570,13 +639,17 @@ $('file').onchange=async e=>{
   const v=JSON.parse(await file.text())
   if(v.realm!==realm.value||v.stage!==Number(stage.value)+1)return say('Select the matching realm and stage before importing.')
   if(v.version!==1||!valid(v.layout))throw Error()
+  if(v.visuals){
+   const incoming=readStyle(v.visuals)
+   if(JSON.stringify(incoming)!==JSON.stringify(visuals)&&confirm('Apply the imported sprite settings to all stages too? Cancel to import just this stage.')){visuals=incoming;saveStyle()}
+  }
   const before=layout;selected=null;layout=v.layout;commit(before);say('Imported stage. Use Undo to revert.')
  }catch{say('Invalid stage file. Import a JSON file exported from this editor.')}
 }
 $('play').onclick=()=>{
  if(!api)return
  release();testing=true;$('testing').classList.add('show')
- api.test(copy(layout));frame.focus()
+ api.test(copy(layout),copy(visuals),copy(party));frame.focus()
 }
 $('stop').onclick=()=>open(true)
 realm.onchange=()=>{stage.value='0';open()}
