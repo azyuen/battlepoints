@@ -86,6 +86,7 @@ export function createCloudSave({read, apply, verify}) {
       return;
     }
     busy = true;
+    let completed = false;
     pending = null;
     const uid = account.uid, previous = revision;
     const newRevision = globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -106,6 +107,7 @@ export function createCloudSave({read, apply, verify}) {
       });
       if (account?.uid !== uid) return;
       revision = newRevision;
+      completed = true;
       status = 'Cloud saved. Changes sync automatically.';
       if (read() !== payload) pending = read();
     } catch (error) {
@@ -122,7 +124,7 @@ export function createCloudSave({read, apply, verify}) {
     } finally {
       busy = false;
       paint();
-      if (enabled && pending && navigator.onLine) queue(2200);
+      if (completed && enabled && pending && navigator.onLine) queue(2200);
     }
   }
   async function inspect(uid, requestGeneration) {
