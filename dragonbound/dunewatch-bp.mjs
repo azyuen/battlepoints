@@ -1,3 +1,4 @@
+import {atScale} from './platform-art.mjs';
 import {battleDeck} from './dunewatch-art.mjs';
 import {PlatformRoute} from './platform-route.mjs';
 import {duneImages,duneProp,duneDoor,duneEnemy} from './dunewatch-art.mjs';
@@ -109,7 +110,7 @@ export class DuneStage extends PlatformRoute{
    return p.age<4&&p.x>0&&p.x<this.width&&p.h>=0;
   });
  }
- draw(c,camera,floor,t){
+ draw(c,camera,floor,t,scale=1){
   const r=this.map,s=r.s,d=this.control,on=!d||d.on;
   const [mx,my]=r.machine,x=mx*s-camera,y=floor-(r.floor-my)*s;
   const pairs=[['gauge','full'],['wheel','aligned'],['lens','litLens'],['lens','litLens']];
@@ -121,18 +122,24 @@ export class DuneStage extends PlatformRoute{
    }
   }
   const size=[57,44,54,56][this.room];
-  duneProp(c,pairs[this.room][on?1:0],x,y+1,size,this.room<2?size:size*.74);
-  if(d){
+  atScale(c,x,y,scale,()=>{
+   duneProp(c,pairs[this.room][on?1:0],x,y+1,size,this.room<2?size:size*.74);
+  });
+  if(d)atScale(c,d.x-camera,floor-d.h,scale,()=>{
    const plate=d.kind==='plate';
    duneProp(c,d.kind+(on?'On':''),d.x-camera,floor-d.h+(plate?4:1),plate?70:43,plate?(on?8:14):42);
-  }
+  });
   const spring=this.spring,burst=spring.delay<=0&&spring.cool>.4;
-  duneProp(c,burst?'launch':'launcher',spring.x-camera,floor-spring.h+4,42,spring.delay>0?6:burst?37:12);
+  atScale(c,spring.x-camera,floor-spring.h,scale,()=>{
+   duneProp(c,burst?'launch':'launcher',spring.x-camera,floor-spring.h+4,42,spring.delay>0?6:burst?37:12);
+  });
   for(const {body,key,width} of this.carriers){
    const h=key==='ferry'?width*.44:key==='bridge'?36:28;
    battleDeck(c,key,body,camera,floor,Math.max(h,40),3);
   }
-  if(this.room<3)duneDoor(c,this.exitX-camera,floor-(r.floor-r.exit[1])*s+2,this.open);
+  atScale(c,this.exitX-camera,floor-(r.floor-r.exit[1])*s,scale,()=>{
+   if(this.room<3)duneDoor(c,this.exitX-camera,floor-(r.floor-r.exit[1])*s+2,this.open);
+  });
  }
  // Keep warnings and projectiles visible over the Sandwarden's sand plume.
  drawHazards(c,camera,floor,t){

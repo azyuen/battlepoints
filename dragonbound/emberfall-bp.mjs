@@ -1,3 +1,4 @@
+import {atScale} from './platform-art.mjs';
 import {battleDeck} from './emberfall-art.mjs';
 import {PlatformRoute} from './platform-route.mjs';
 import {emberImages,emberProp,emberDoor} from './emberfall-art.mjs';
@@ -113,18 +114,26 @@ export class EmberStage extends PlatformRoute{
    return p.age<4&&p.h>=0&&p.x>=0&&p.x<=this.width;
   })
  }
- draw(c,camera,floor,t){
+ draw(c,camera,floor,t,scale=1){
   const r=this.map,d=this.control,on=!d||d.on,s=r.s;
   const [mx,my]=r.machine,x=mx*s-camera,y=floor-(r.floor-my)*s;
   for(const i of r.decks||[]){const p=this.platforms[i];battleDeck(c,'belt',p,camera,floor,32)}
   const sets=[['gear','gearOn'],['press','strike'],['dial','pressure'],['furnace','litFurnace']];
-  emberProp(c,sets[this.room][on?1:0],x,y,56);
-  if(this.room===1)emberProp(c,on&&Math.sin(t*2)>.3?'pour':'ladle',x+45,y-9,24);
-  if(on&&this.room===2)emberProp(c,'steam',x,y-29-(t*14)%23,16);
-  if(d)emberProp(c,d.kind+(on?'On':''),d.x-camera,floor-d.h+2,38);
-  const spring=this.spring;emberProp(c,spring.delay>0?'compressed':spring.cool>.4?'extended':'spring',spring.x-camera,floor-spring.h+5,42,spring.delay>0?9:spring.cool>.4?32:15);
+  atScale(c,x,y,scale,()=>{
+   emberProp(c,sets[this.room][on?1:0],x,y,56);
+   if(this.room===1)emberProp(c,on&&Math.sin(t*2)>.3?'pour':'ladle',x+45,y-9,24);
+   if(on&&this.room===2)emberProp(c,'steam',x,y-29-(t*14)%23,16);
+  });
+  if(d)atScale(c,d.x-camera,floor-d.h,scale,()=>{
+   emberProp(c,d.kind+(on?'On':''),d.x-camera,floor-d.h+2,38);
+  });
+  const spring=this.spring;atScale(c,spring.x-camera,floor-spring.h,scale,()=>{
+   emberProp(c,spring.delay>0?'compressed':spring.cool>.4?'extended':'spring',spring.x-camera,floor-spring.h+5,42,spring.delay>0?9:spring.cool>.4?32:15);
+  });
   for(const lift of this.carriers){const p=lift.body;battleDeck(c,lift.key,p,camera,floor,40)}
-  if(this.room<3)emberDoor(c,r.exit[0]*s-camera,floor-(r.floor-r.exit[1])*s,this.open);
+  atScale(c,r.exit[0]*s-camera,floor-(r.floor-r.exit[1])*s,scale,()=>{
+   if(this.room<3)emberDoor(c,r.exit[0]*s-camera,floor-(r.floor-r.exit[1])*s,this.open);
+  });
   for(const p of this.hazards){
    const xx=p.x-camera,yy=floor-p.h;
    if(p.type==='vent'){

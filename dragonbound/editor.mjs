@@ -101,10 +101,11 @@ function scale(k,x=canvas.clientWidth/2,y=canvas.clientHeight/2){
 }
 import {elements,costumeNames} from './catalogue.mjs'
 const styleKey='dragonbound.editor.visuals.1'
-const defaults={enemy:1,boss:1,wizard:1,dragon:1,boots:0,paws:0}
+const defaults={enemy:1,boss:1,object:1,wizard:1,dragon:1,boots:0,paws:0}
 const defaultParty={gender:0,costume:0,element:2,growth:3}
 let visuals={...defaults},party={...defaultParty}
 function readStyle(v){
+ if(v && v.object===undefined)v={...v,object:1}
  if(!v||!Object.entries(defaults).every(([k,d])=>Number.isFinite(v[k])&&(d?v[k]>=.5&&v[k]<=1.6:Math.abs(v[k])<=30)))throw Error('Invalid sprite settings')
  return Object.fromEntries(Object.keys(defaults).map(k=>[k,v[k]]))
 }
@@ -128,7 +129,7 @@ function spriteBox(a){
 }
 const dialog=$('sizes')
 let working,look
-for(const [k,title] of Object.entries({enemy:'Enemies',boss:'Bosses',wizard:'Wizard',boots:'Boot offset',dragon:'Dragons',paws:'Dragon offset'})){
+for(const [k,title] of Object.entries({enemy:'Enemies',boss:'Bosses',wizard:'Wizard',boots:'Boot offset',dragon:'Dragons',paws:'Dragon offset',object:'Objects'})){
  const row=document.createElement('label'),slider=document.createElement('input'),value=document.createElement('output')
  slider.type='range';slider.id='size-'+k;slider.min=defaults[k]?50:-30;slider.max=defaults[k]?160:30
  slider.oninput=()=>{working[k]=Number(slider.value)/(defaults[k]?100:1);preview()}
@@ -145,16 +146,20 @@ function preview(){
  }
  const c=$('sample').getContext('2d'),i=api.icons[$('sampleEnemy').value],s=i.boss?working.boss:working.enemy
  const scale=Math.min(1.5,260/(i.w*s),254/(-i.top*s),252/(working.dragon*[60,82,112,158,190][look.growth-1]+30))
- c.resetTransform();c.clearRect(0,0,810,320)
+ c.resetTransform();c.clearRect(0,0,1020,320)
  c.save();c.translate(0,268);c.scale(scale,scale)
  api.previewParty(c,working,120/scale,0,380/scale,+$('step').value,look)
  c.drawImage(i.img,660/scale+i.left*s,i.pivot+(i.top-i.pivot)*s,i.w*s,i.h*s)
+ const name=$('sampleObject').value
+ components.drawPart(c,parts[name][$('style').value]||parts[name].Forge,914/scale,0,components.objectWidth(name)*working.object)
  c.restore()
- c.fillStyle='#78ebcb';c.fillRect(0,268,810,1.5)
+ c.fillStyle='#78ebcb';c.fillRect(0,268,1020,1.5)
  c.font='bold 14px sans-serif';c.textAlign='center'
- for(const [x,name] of [[120,'Wizard'],[380,'Dragon'],[660,i.name]])c.fillText(name,x,310)
+ for(const [x,caption] of [[120,'Wizard'],[380,'Dragon'],[660,i.name],[914,name]])c.fillText(caption,x,310)
 }
-$('sampleEnemy').onchange=$('step').onchange=preview
+for(const key in parts)$('sampleObject').add(new Option(key,key))
+$('sampleObject').value='Portal'
+$('sampleObject').onchange=$('sampleEnemy').onchange=$('step').onchange=preview
 $('resize').onclick=()=>{
  if(!api)return
  working={...visuals};look={...party}
@@ -173,7 +178,7 @@ function draw(){
  if(canvas.width!==round(w*dpr)||canvas.height!==round(h*dpr)){canvas.width=round(w*dpr);canvas.height=round(h*dpr)}
  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h)
  c.save();c.translate(left,top);c.scale(zoom,zoom);c.beginPath();c.rect(0,0,api.width,api.height);c.clip()
- api.paint(c,layout)
+ api.paint(c,layout,visuals)
  if(layers.Wizard)api.previewParty(c,visuals,layout.start.x,layout.start.y,null,1,party)
  if(layers.Grid){
   c.fillStyle='#ffffff44'
@@ -278,7 +283,7 @@ function anchorPanel(a,box,field,note){
   if(icon)c.drawImage(icon.img,mid+icon.left*z,base+(icon.top+icon.hover)*z,icon.w*z,icon.h*z)
   else{
    c.translate(mid,base);c.scale(z,z);c.translate(-a.x,-origin)
-   api.paint(c,layout)
+   api.paint(c,layout,visuals)
   }
   c.restore()
   const x=mid+(a.footX||0)*z,y=base+(icon?a.footY||0:a.contact||0)*z
@@ -364,6 +369,7 @@ function refresh(){
     else if(k==='target')a.target=v==='None'?'':v
     else if(k==='contact')setContact(a,v)
     else if(k==='p'){a.p=v;attach(a,find(v))}
+    else if(k==='size'){if(v!=='Custom'){a.w=Math.min(widths[v],api.width);move(a,a.x,a.y)}else{box.querySelector('[name=w]').select();return}}
     else if(k==='w'){a.w=clamp(v,30,api.width);move(a,a.x,a.y)}
     else if(k==='dx'||k==='dy')end(a,k==='dx'?v:a.dx,k==='dy'?v:a.dy)
     else move(a,k==='x'?v:a.x,k==='y'?v:point(a)[1],true)
@@ -376,7 +382,10 @@ function refresh(){
    field('x','X',a.x)
    if(a.type)field('p','Surface',a.p,layout.platforms.map(p=>p.id))
    else field('y','Y',a.y)
-   if(a.w&&!['spring','span','wood','balance'].includes(a.device))field('w','Width',a.w)
+   if(resizable(a)){
+    field('size','Size',widthLabel(a.w),widthOptions)
+    field('w','Width (px)',a.w)
+   }else if(a.w)note('This mechanism has a fixed contact width. Use Platforms to add a resizable surface.')
    const added=a.w&&!api.data.platforms.some(q=>q.id===a.id)
    if(added){
     field('skin','Artwork',a.skin||'Plain',['Plain',...Object.keys(decks)])
@@ -403,7 +412,7 @@ function refresh(){
     field('dy','Travel Y',a.dy)
    }
    if(a.type||a.w)anchorPanel(a,box,field,note)
-   if(a.w)note('Option-drag the line on the map to adjust contact. Drag the ends to resize.')
+   if(resizable(a))note('Option-drag the line on the map to adjust contact. Drag the ends to resize.')
    if(a.type)note('Option-drag the sprite on the map to adjust the artwork around its anchor.')
   }
  }
@@ -445,7 +454,21 @@ function nextId(prefix){
 function enable(k){
  layers[k]=true;$('layers').querySelectorAll('input')[Object.keys(layers).indexOf(k)].checked=true
 }
-function add(k,x,y,w=130,p=null,source=null){
+const widths={'Tiny · 50':50,'Small · 80':80,'Medium · 130':130,'Large · 200':200,'Wide · 300':300,'Bridge · 450':450}
+const widthOptions=[...Object.keys(widths),'Custom']
+const widthLabel=w=>Object.keys(widths).find(key=>widths[key]===w)||'Custom'
+const resizable=a=>a.w&&!a.fixed&&a.device!=='spring'
+const presetWidth=$('presetWidth'),deckWidth=$('deckWidth')
+for(const item of widthOptions)presetWidth.add(new Option(item,item))
+presetWidth.value=widthLabel(130)
+presetWidth.onchange=()=>{
+ if(presetWidth.value==='Custom')deckWidth.select()
+ else deckWidth.value=widths[presetWidth.value]
+}
+deckWidth.oninput=()=>presetWidth.value=widthLabel(+deckWidth.value)
+deckWidth.onchange=()=>{deckWidth.value=placementWidth();deckWidth.oninput()}
+function placementWidth(){return clamp(round(+deckWidth.value||130),30,api?.width||5000)}
+function add(k,x,y,w=placementWidth(),p=null,source=null){
  if(!api||x<0||y<0||x>api.width||y>api.height)return say('Place inside the map.')
  const before=copy(layout)
  let a
@@ -509,12 +532,12 @@ function hit(x,y){
  const near=(u,v,r=10)=>Math.hypot(x-u,y-v)*zoom<r
  const ps=layers.Platforms?[...layout.platforms].reverse():[]
  for(const a of ps)if((a.dx||a.dy)&&near(a.x+a.dx,a.y+a.dy))return [a,'end']
- for(const a of ps)if(!a.device&&!a.fixed){
+ for(const a of ps)if(resizable(a)){
   if(near(a.x-a.w/2,a.y,7))return [a,'left']
   if(near(a.x+a.w/2,a.y,7))return [a,'right']
  }
  if(near(layout.start.x,layout.start.y-10/zoom,16))return [layout.start]
- if(layers.Mechanisms)for(const a of [...layout.devices].reverse())if((a.custom&&Math.abs(x-a.x)<25&&y<=a.y&&y>a.y-(a.name==='Portal'?75:34))||near(a.x,a.y-32/zoom,25)||near(a.x,a.y))return [a]
+ if(layers.Mechanisms)for(const a of [...layout.devices].reverse())if((a.custom&&components.contains(a,x,y,visuals.object))||near(a.x,a.y-32/zoom,25)||near(a.x,a.y))return [a]
  for(const a of ps)if(!a.fixed&&((Math.abs(a.x-x)<=a.w/2&&Math.abs(a.y-y)*zoom<5)||near(a.x,a.y+14/zoom,12)))return [a]
  if(layers.Enemies)for(const a of [...layout.enemies].reverse()){
   const v=find(a.p).y,{x:ix,y:iy,w,h}=spriteBox(a)

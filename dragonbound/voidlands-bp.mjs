@@ -1,3 +1,4 @@
+import {atScale} from './platform-art.mjs';
 import {battleDeck} from './voidlands-art.mjs';
 import {PlatformRoute} from './platform-route.mjs';
 import {voidProp,voidEnemy} from './voidlands-art.mjs';
@@ -141,7 +142,7 @@ export class VoidStage extends PlatformRoute{
    return p.age<5&&p.x>0&&p.x<this.width&&p.h>0;
   });
  }
- draw(c,camera,floor){
+ draw(c,camera,floor,t,scale=1){
   const r=this.map,d=this.control,s=r.s;
   // The painted bevel starts just inside each crop. Keep the top on the one-way surface.
   const deck=(p,key)=>{
@@ -152,13 +153,19 @@ export class VoidStage extends PlatformRoute{
   for(const i of r.decks||[])deck(this.platforms[i],'bridge');
   for(const l of this.carriers)deck(l.body,l.key);
   if(d){
+   atScale(c,d.x-camera,floor-d.h,scale,()=>{
    voidProp(c,d.on?'charged':'dial',d.x-camera,floor-d.h+1,58);
+  });
+   atScale(c,this.exitX-camera,floor-(r.floor-r.exit[1])*s,scale,()=>{
    voidProp(c,this.open===1?'portal':this.open?'turning':'sealed',this.exitX-camera,floor-(r.floor-r.exit[1])*s+2,142);
+  });
   }
   const spring=this.spring;
   const compression=spring.delay>0?1-spring.delay/.12:0;
   const release=spring.cool>0&&!compression?clamp((spring.cool-.45)/.32,0,1):0;
-  voidProp(c,spring.cool?'pulse':'coil',spring.x-camera,floor-spring.h+2,46,36-15*compression+19*release);
+  atScale(c,spring.x-camera,floor-spring.h,scale,()=>{
+   voidProp(c,spring.cool?'pulse':'coil',spring.x-camera,floor-spring.h+2,46,36-15*compression+19*release);
+  });
  }
  drawHazards(c,camera,floor){
   for(const p of this.hazards){

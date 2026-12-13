@@ -17,3 +17,13 @@ export function drawDeck(c,image,[sx,sy,sw,sh],x,y,width,maxHeight,inset=2){
  }
  part(sx+sw-cap,cap,end);
 }
+
+// Scale a mechanism around its ground contact without moving its trigger.
+export function atScale(c,x,y,scale,draw){
+ if(scale===1)return draw();
+ c.save();
+ try{
+  c.translate(x,y);c.scale(scale,scale);c.translate(-x,-y);
+  draw();
+ }finally{c.restore()}
+}

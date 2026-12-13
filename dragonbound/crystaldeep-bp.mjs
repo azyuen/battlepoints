@@ -1,3 +1,4 @@
+import {atScale} from './platform-art.mjs';
 import {battleDeck} from './crystaldeep-art.mjs';
 import {PlatformRoute} from './platform-route.mjs';
 import {drawCrystalEnemy,loadCrystalArt,prop,portal,ring} from './crystaldeep-art.mjs';
@@ -66,18 +67,24 @@ export class CrystalStage extends PlatformRoute{
   const edge=264*this.map.s;
   return this.room===1&&this.gate<.95&&previous<=edge&&x>edge&&h<86?edge:x
  }
- draw(c,camera,floor,t){
+ draw(c,camera,floor,t,scale=1){
   const r=this.map,d=this.control,on=!d||d.on,mx=r.machine[1]*r.s-camera,my=floor-(r.floor-r.machine[2])*r.s;
-  prop(c,'pipe',mx+38,my,60);prop(c,on?'flow':'pipe',mx+72,my,32);prop(c,'elbow',mx+89,my,23);
-  prop(c,r.machine[0],mx,my,74);prop(c,this.room===2?'tank':'gauge',mx+49,my-5,27);
-  if(this.room===0){prop(c,'ore',mx-44,my,30);prop(c,'manifold',mx+86,my-15,34)}
-  if(this.room===1){prop(c,'beacon',mx+82,my-7,36);if(on)prop(c,'aura',mx+82,my-23,26)}
-  if(this.room===2)prop(c,'valve',mx+84,my-11,28);
-  if(this.room===3){prop(c,'tank',mx+54,my,32);prop(c,'sparks',mx,my-36,17+4*Math.sin(t*7))}
-  c.save();c.translate(mx+16,my-20);c.rotate(this.time*2);prop(c,'cog',0,10,20);c.restore();
-  if(on){c.save();c.globalAlpha=.6;prop(c,this.room===2?'water':'steam',mx,my-39-(t*14)%25,20);c.restore()}
-  if(d)prop(c,d.kind+(d.on?'On':''),d.x-camera,floor-d.h+2,41);
-  const s=this.spring;prop(c,s.delay>0?'compressed':s.cool>.47?'extended':'spring',s.x-camera,floor-s.h+6,44,s.delay>0?10:s.cool>.47?34:15);
+  atScale(c,mx,my,scale,()=>{
+   prop(c,'pipe',mx+38,my,60);prop(c,on?'flow':'pipe',mx+72,my,32);prop(c,'elbow',mx+89,my,23);
+   prop(c,r.machine[0],mx,my,74);prop(c,this.room===2?'tank':'gauge',mx+49,my-5,27);
+   if(this.room===0){prop(c,'ore',mx-44,my,30);prop(c,'manifold',mx+86,my-15,34)}
+   if(this.room===1){prop(c,'beacon',mx+82,my-7,36);if(on)prop(c,'aura',mx+82,my-23,26)}
+   if(this.room===2)prop(c,'valve',mx+84,my-11,28);
+   if(this.room===3){prop(c,'tank',mx+54,my,32);prop(c,'sparks',mx,my-36,17+4*Math.sin(t*7))}
+   c.save();c.translate(mx+16,my-20);c.rotate(this.time*2);prop(c,'cog',0,10,20);c.restore();
+   if(on){c.save();c.globalAlpha=.6;prop(c,this.room===2?'water':'steam',mx,my-39-(t*14)%25,20);c.restore()}
+  });
+  if(d)atScale(c,d.x-camera,floor-d.h,scale,()=>{
+   prop(c,d.kind+(d.on?'On':''),d.x-camera,floor-d.h+2,41);
+  });
+  const s=this.spring;atScale(c,s.x-camera,floor-s.h,scale,()=>{
+   prop(c,s.delay>0?'compressed':s.cool>.47?'extended':'spring',s.x-camera,floor-s.h+6,44,s.delay>0?10:s.cool>.47?34:15);
+  });
   if(this.room===1){
    const edge=264*r.s-camera;
    c.save();c.beginPath();c.rect(edge-22,floor-95,48,96);c.clip();prop(c,'gate',edge,floor+90*this.gate,48,90);c.restore();
@@ -94,7 +101,9 @@ export class CrystalStage extends PlatformRoute{
     prop(c,'drum',xx,top+3,50)}
    battleDeck(c,v.key,v.body,camera,floor,v.key==='cart'?75:38,3)
   }
-  if(this.room!==3)portal(c,r.exit[0]*r.s-camera,floor-(r.floor-r.exit[1])*r.s,this.open);
+  atScale(c,r.exit[0]*r.s-camera,floor-(r.floor-r.exit[1])*r.s,scale,()=>{
+   if(this.room!==3)portal(c,r.exit[0]*r.s-camera,floor-(r.floor-r.exit[1])*r.s,this.open);
+  });
   for(const p of this.hazards){
    const xx=p.x-camera,y=floor-p.h;
    if(p.type==='mark'){ring(c,xx,y+3,Math.min(.99,p.age/.85),50+p.age*38);continue}

@@ -32,3 +32,5 @@ canvas{position:absolute;width:100%;height:100%;touch-action:none}#notice{positi
 #sliders label{display:grid;grid-template-columns:100px 1fr 52px;align-items:center;font-size:13px}
 #sliders input{padding:0;width:100%;cursor:ew-resize}
 #sliders output{color:var(--mint);text-align:right}
+
+.exact{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:13px}.exact input{width:90px}

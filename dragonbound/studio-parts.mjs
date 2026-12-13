@@ -5,6 +5,13 @@ export const decks={
  'Iron lift':[ember,[964,57,171,119]],'Roller belt':[ember,[31,738,221,98]],
  'Crystal deck':[crystal,[28,322,242,99]],'Mine cart':[crystal,[1160,709,193,154]],
  'Sand ferry':[sand,[34,60,323,142]],'Gold bridge':[sand,[1385,62,286,118]],
+ 'Sky step':['stormreach-mechanisms',[405,22,218,145]],'Sky bridge':['stormreach-mechanisms',[18,13,369,159]],
+ 'Sky lift':['stormreach-mechanisms',[1352,51,177,113]],
+ 'Crystal step':[crystal,[318,77,163,140]],'Crystal ledge':[crystal,[15,70,272,152]],
+ 'Crystal lift':[crystal,[491,328,222,84]],'Crystal bridge':[crystal,[1080,78,284,136]],
+ 'Forge deck':[ember,[37,84,184,88]],'Forge bridge':[ember,[264,81,191,94]],
+ 'Sand lift':[sand,[661,322,255,90]],'Star bridge':['voidlands-machinery',[1525,421,314,125]],
+ 'Star deck':['voidlands-machinery',[1106,431,187,104]],
  'Star lift':['voidlands-machinery',[912,444,147,76]]
 }
 export const parts={
@@ -31,8 +38,13 @@ export function deck(c,p,x,y){
  const [key,r]=decks[p.skin]
  drawDeck(c,images.get(key),r,x,y,p.b-p.a,p.skin==='Mine cart'?90:40,3)
 }
-export function machines(c,items,camera,floor){
- for(const d of items)drawPart(c,parts[d.name][d.skin],d.x-camera,floor-d.h+3,d.name==='Portal'?78:d.name==='Plate'?54:42,d.on||d.cool>0)
+export const objectWidth=name=>name==='Portal'?78:name==='Plate'?54:42
+export function contains(a,x,y,scale){
+ const w=objectWidth(a.name)*scale,r=parts[a.name][a.skin][1]
+ return Math.abs(x-a.x)<=w/2&&y<=a.y+3&&y>=a.y+3-w*r[3]/r[2]
+}
+export function machines(c,items,camera,floor,scale=1){
+ for(const d of items)drawPart(c,parts[d.name][d.skin],d.x-camera,floor-d.h+3,objectWidth(d.name)*scale,d.on||d.cool>0)
 }
 export function use(items,x,h){
  const d=items.find(a=>a.name==='Lever'&&Math.abs(a.x-x)<48&&Math.abs(a.h-h)<36)

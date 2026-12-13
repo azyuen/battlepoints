@@ -1,3 +1,4 @@
+import {drawDeck} from './platform-art.mjs';
 import {lessonBoss} from './boss-animation.mjs';
 import {movement} from './enemy-movement.mjs';
 import {gearbox,lamp,segment} from './frost-mechanisms.mjs';
@@ -279,10 +280,14 @@ export function elderScene(c,key,floor,spell,power,time,battle,exit,walk,rise){
 }
 
 // BP balances pivot at the middle of the walkable plank. Keep the base upright.
-export function drawBalanceParts(c,x,y,angle){
+export function woodDeck(c,key,x,y,width){
+ const r=mechanisms[key],depth=104*r[3]/r[2];
+ drawDeck(c,images.mechanisms,r,x-width/2,y,width,depth,depth-(key==='span'?34:30));
+}
+export function drawBalanceParts(c,x,y,angle,width=104){
  paint(c,'mechanisms',[591,765,146,70],x,y+32,.31);
  c.save();c.translate(x,y);c.rotate(angle);
- paint(c,'mechanisms',[499,722,332,43],0,10,104/332);
+ drawDeck(c,images.mechanisms,[499,722,332,43],-width/2,0,width,104*43/332,104*43/332-10);
  c.restore();
  paint(c,'mechanisms',[642,733,45,43],x,y+15,.31);
 }

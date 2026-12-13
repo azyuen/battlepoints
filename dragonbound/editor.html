@@ -27,7 +27,10 @@
   </div>
   <p>Drag onto the map, or click a sprite and then click to place.</p>
   <div id="foes"><div id="palette"></div></div>
-  <div id="terrain" hidden><h2>Movement</h2>
+  <div id="terrain" hidden><h2>Platform width</h2>
+  <select id="presetWidth" class="wide" aria-label="Platform width preset"></select>
+  <label class="exact">Width (px) <input id="deckWidth" type="number" min="30" step="1" value="130"></label>
+  <h2>Movement</h2>
   <select id="motion" class="wide" aria-label="Platform movement"></select>
   <div id="decks" class="tiles"></div>
   <button class="wide" draggable="true" id="add">＋ &nbsp; Plain platform</button>
@@ -63,15 +66,15 @@
 <dialog id="sizes">
  <h1>Global sprite settings</h1>
  <p>All 28 BP stages · Visual changes only. Positive offsets lower the sprite. The mint line marks the floor.</p>
- <canvas id="sample" width="810" height="320"></canvas>
+ <canvas id="sample" width="1020" height="320"></canvas>
  <div class="choices">
  <select aria-label="Wizard" id="gender"></select><select aria-label="Costume" id="costume"></select>
  <select aria-label="Walking pose" id="step"><option value="1">Standing</option><option value="0">Left step</option><option value="2">Right step</option></select>
  <select aria-label="Dragon species" id="element"></select><select aria-label="Dragon growth" id="growth"></select>
- <select aria-label="Enemy preview" id="sampleEnemy"></select>
+ <select aria-label="Enemy preview" id="sampleEnemy"></select><select aria-label="Object preview" id="sampleObject"></select>
  </div>
  <div id="sliders"></div>
- <p>Outfit and dragon choices apply to preview and test play. Choose a boss stage to preview a boss.</p>
+ <p>Objects include mechanisms and portals. Set platform widths under Platforms. Outfit and dragon choices apply to preview and test play. Choose a boss stage to preview a boss.</p>
  <div class="choices"><button id="defaultSizes">Reset sizes</button><span class="space"></span><button onclick="this.closest('dialog').close()">Cancel</button><button class="primary" id="applySizes">Apply to all stages</button></div>
 </dialog>
 <script type="module" src="./editor.mjs"></script>

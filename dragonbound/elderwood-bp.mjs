@@ -1,5 +1,6 @@
+import {atScale} from './platform-art.mjs';
 import {elderFiles,floors,heights,elderTitles} from './elderwood.mjs';
-import {animal,door,object,drawBalanceParts,windmill,logSprite,loadElderArt} from './elderwood-art.mjs';
+import {animal,door,object,woodDeck,drawBalanceParts,windmill,logSprite,loadElderArt} from './elderwood-art.mjs';
 const scale=.75;
 // Walkable tops measured on the original paintings; decorative arches have no bodies.
 const ledges=[
@@ -90,9 +91,9 @@ export class ElderStage {
    let u=d.kind==='wood'?Math.max(0,Math.min(1,(travel-.12)/.76)):travel;
    // The canopy shuttle pauses at the owl balcony as well as at its endpoints.
    if(this.room===1&&d.h>300&&d.kind==='wood')u=u<.39?u*.5/.39:u>.61?.5+(u-.61)*.5/.39:.5;
-   const cx=d.x+d.dx*u;p.a=cx-52;p.b=cx+52;
+   const cx=d.x+d.dx*u,half=(p.b-p.a)/2;p.a=cx-half;p.b=cx+half;
    d.angle=d.kind==='balance'?.14*Math.sin(t*.9):0;
-   p.h=d.h+d.dy*u-(d.angle?Math.max(-52,Math.min(52,x-cx))*Math.tan(d.angle):0);
+   p.h=d.h+d.dy*u-(d.angle?Math.max(-half,Math.min(half,x-cx))*Math.tan(d.angle):0);
    if(riding){carryX+=cx-oldX;carryH+=p.h-oldH}
   }
   if(cleared&&this.powered)this.open=Math.min(1,this.open+dt*.95);
@@ -103,30 +104,34 @@ export class ElderStage {
   return x;
  }
  atExit(x,h){const [px,ph]=this.exitPoint;return this.open>=1&&Math.abs(px-x)<34&&Math.abs(ph-h)<25}
- draw(c,camera,floor,t){
+ draw(c,camera,floor,t,scale=1){
   for(const d of this.devices){const x=(d.surface&&d.kind!=='retract'?(d.surface.a+d.surface.b)/2:d.x)-camera,y=floor-d.h-(d.surface?.contact||0);
+   atScale(c,x,y,d.surface?1:scale,()=>{
    if(d.kind==='retract'){
-    // Reveal the rail at its full thickness as the walkable portion extends.
-    c.save();c.beginPath();c.rect(x,y-12,100*d.u,48);c.clip();
-    object(c,'rail',x+100*d.u-50,y+28,100);c.restore();
-   }
-   else if(d.kind==='spring'){
-    if(this.room===1&&d.h===290)object(c,'rail',x,y+19,76);
-    // The compressed pad sits flush with the boots. Keep the base fixed on release.
-    const pose=d.u>0?1:d.cool>.64?3:d.cool>.5?2:0;
-    c.save();c.translate(x,y);c.scale(1,[.72,.48,.75,.88][pose]);
-    object(c,'spring'+pose,0,3,56);c.restore();
-   }
-   else if(d.kind==='mill')windmill(c,x,y+2,77,this.powered?t*3:0);
-   else if(d.kind==='wood'||d.kind==='span')object(c,d.kind,x,floor-d.surface.h-(d.surface.contact||0)+(d.kind==='span'?34:30),104);
-   else if(d.kind==='balance'){drawBalanceParts(c,x,y,d.angle||0)}
-   else if(d.kind==='wall'){c.save();c.beginPath();c.rect(x-40,y-70,80,71);c.clip();object(c,'wall',x,y+2+68*d.u,80);c.restore()}
-   else if(d.kind==='plate'&&this.room===1)object(c,'plate'+Number(!!d.on),x-22,y+2,39);
-   else object(c,d.kind+(d.on?'1':'0'),x,y+2,46);
+     // Reveal the rail at its full thickness as the walkable portion extends.
+     c.save();c.beginPath();c.rect(x,y-12,100*d.u,48);c.clip();
+     object(c,'rail',x+100*d.u-50,y+28,100);c.restore();
+    }
+    else if(d.kind==='spring'){
+     if(this.room===1&&d.h===290)object(c,'rail',x,y+19,76);
+     // The compressed pad sits flush with the boots. Keep the base fixed on release.
+     const pose=d.u>0?1:d.cool>.64?3:d.cool>.5?2:0;
+     c.save();c.translate(x,y);c.scale(1,[.72,.48,.75,.88][pose]);
+     object(c,'spring'+pose,0,3,56);c.restore();
+    }
+    else if(d.kind==='mill')windmill(c,x,y+2,77,this.powered?t*3:0);
+    else if(d.kind==='wood'||d.kind==='span')woodDeck(c,d.kind,x,floor-d.surface.h-(d.surface.contact||0),d.surface.b-d.surface.a);
+    else if(d.kind==='balance'){drawBalanceParts(c,x,y,d.angle||0,d.surface.b-d.surface.a)}
+    else if(d.kind==='wall'){c.save();c.beginPath();c.rect(x-40,y-70,80,71);c.clip();object(c,'wall',x,y+2+68*d.u,80);c.restore()}
+    else if(d.kind==='plate'&&this.room===1)object(c,'plate'+Number(!!d.on),x-22,y+2,39);
+    else object(c,d.kind+(d.on?'1':'0'),x,y+2,46);
+  });
   }
   // The final arena goes straight to the chest after Thornak falls.
   const [x,h]=this.exitPoint;
-  if(this.room!==3)door(c,x-camera,floor-h+3,132,this.open);
+  atScale(c,x-camera,floor-h,scale,()=>{
+   if(this.room!==3)door(c,x-camera,floor-h+3,132,this.open);
+  });
   for(const p of this.hazards){
    const xx=p.x-camera,yy=floor-p.h;
    if(p.type==='log')logSprite(c,xx,yy,p.age*7,54);
