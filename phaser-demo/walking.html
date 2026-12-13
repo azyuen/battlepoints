@@ -239,14 +239,17 @@ function realmHurt(raw,species=null,recovery=1){
 }
 const studio=parent!==window&&new URLSearchParams(location.search).has('studio');
 let studioPlaying=false,studioFlat=false,studioCount=0;
+let components,extras=[];
 function studioDecks(c){
  for(const p of platforms)if(p.custom){
   const x=p.a-camera,y=floorY()-p.h-(p.contact||0),w=p.b-p.a;
+  if(p.skin){components.deck(c,p,x,y);continue}
   c.save();c.fillStyle='#37283a';c.fillRect(x,y,w,13);c.fillStyle='#a56839';c.fillRect(x+2,y+2,w-4,8);
   c.fillStyle='#ffe093';c.fillRect(x,y,w,3);
   for(let i=6;i<w;i+=18)c.fillRect(x+i,y+6,3,3);
   c.restore();
  }
+ components.machines(c,extras,camera,floorY());
 }
 const bridge=!studio&&new URLSearchParams(location.search).has('game')&&parent!==window?(new URLSearchParams(location.search).has('stormreach')?parent.stormreachPreview:parent.frostveilEncounter):null;
 import {questMaps,questEnemies,atQuestExit,paintQuest} from '../dragonbound/frostveil-quest.mjs?v=1';
@@ -366,6 +369,7 @@ const atStorm=(x,h,r=45)=>Math.abs(world-x)<r&&Math.abs(state.jump-h)<35;
 const nearLever=()=>!towerStorm()&&towerMode()&&Math.abs(world-frostSwitch.x)<34&&Math.abs(state.jump-frostSwitch.h)<18;
 const nearPortal=()=>towerStorm()?(stormClear()&&observatoryOpen>=1&&atStorm(stormDoors[2].x,stormDoors[2].h)):towerMode()&&Math.abs(world-frostDoors[0].x)<52&&Math.abs(state.jump-frostDoors[0].h)<18;
 function portalUse() {
+  if(studio&&components.use(extras,world,state.jump))return true;
   if (atlasMode) {
     const lever = realmStage.leverAt(world, state.jump);
     if (lever) {
@@ -430,6 +434,15 @@ function atlasCameraY() {
   return Math.max(0, Math.min(bottom, realmStage.floor - state.jump - (H-115)));
 }
 function platformStep(dt) {
+  if(studio){
+    const step=components.advance(extras,platforms,enemies,dt,world,state.jump,groundedPlatform);
+    world+=step.carryX;state.jump+=step.carryH;
+    if(step.launch){vy=step.launch;groundedPlatform=false;fallPeak=fanSafeHeight=state.jump}
+    if(step.portal){
+      world=step.portal.x;state.jump=step.portal.h;vy=0;groundedPlatform=true;
+      fallPeak=fallOrigin=fanSafeHeight=null;
+    }
+  }
   if (atlasMode) {
     const move = realmStage.advance(dt, clock, world, state.jump, groundedPlatform, placed && stormClear());
     world += move.carryX;
@@ -2704,7 +2717,8 @@ if(studio){
  document.body.classList.add('embedded');
  kit.hidden=true;kit.style.display='none';
  document.querySelectorAll('main > p, .settings, #startGame, #wallet, #status').forEach(el=>el.style.display='none');
- window.openStage=async n=>{
+ window.openStage=async (n,parts)=>{
+  components=parts||await import("../dragonbound/studio-parts.mjs");await components.prepare();
   await texturesReady;
   setPlaying(true);room=n;selectRoom();resetRoom();await im.decode();
   selectRoom();placeRoomEnemies();
@@ -2786,7 +2800,10 @@ if(studio){
    ps.forEach((p,i)=>{platforms[i]=p;p.a=-5000;p.b=-4999});
    for(const a of layout.platforms){
     const p=ps[Number(a.id.slice(1))]||{built:true,custom:true};
-    if(p.custom)platforms.push(p);
+    if(p.custom){
+     Object.assign(p,{originX:a.x-a.w/2,originH:floor-a.y,elapsed:0,skin:a.skin,path:a.path,dx:a.dx,dy:a.dy,period:a.period||4,trigger:a.trigger});
+     platforms.push(p);
+    }
     Object.assign(p,{contact:a.contact||0,a:a.x-a.w/2,b:a.x+a.w/2,h:floor-a.y});
     byId.set(a.id,p);
     const k=carrier(p),d=mechanism(p);
@@ -2795,7 +2812,8 @@ if(studio){
     if(p.lift){p.low=Math.min(p.h,p.h-a.dy);p.high=Math.max(p.h,p.h-a.dy)}
    }
 
-   layout.devices.forEach((a,i)=>{links[i].x=a.x;links[i].h=floor-a.y});
+   extras=layout.devices.slice(links.length).map(a=>({...a,h:floor-a.y,on:false,cool:0}));
+   layout.devices.slice(0,links.length).forEach((a,i)=>{links[i].x=a.x;links[i].h=floor-a.y});
    return byId;
   }
   function paint(c,layout){
@@ -2813,7 +2831,7 @@ if(studio){
    }
    world=layout.start.x;state.jump=floor-layout.start.y;state.x=world;
    studioCount=enemies.length+mobileQueue.length;
-   studioFlat=flat&&platforms.length>1;studioPlaying=true;last=null;clock=0;
+   studioFlat=flat&&(platforms.length>1||extras.length>0);studioPlaying=true;last=null;clock=0;
    updateWallet();window.focus();
   }
   return {data,icons,width,height,floor,paint,test,title:atlasMode?realmStage.title:stormMode()?stormNames[n]:frostNames[n],queue:mobileQueue.slice(),inspect:()=>({world,count:enemies.length,clock,playing})};

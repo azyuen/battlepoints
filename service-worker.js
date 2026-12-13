@@ -1,7 +1,7 @@
 // Pages embeds the manifest in the worker so releases switch atomically.
 // Direct branch hosting has no build step. Use the matching source manifest.
 const release=/* generated */null;
-if(!release) importScripts('./offline-source.js?v=c6224f3c9a62e646192889b5c3b099aa8681eaf2');
+if(!release) importScripts('./offline-source.js?v=7fc3578546ac20db7d8dcef9c34909d1cd5dc3e9');
 const {art,shell}=release||self.sourceRelease;
 const scope=self.registration.scope;
 const build=release?'__BUILD_VERSION__':self.sourceRelease.build;

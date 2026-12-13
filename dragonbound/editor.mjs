@@ -1,3 +1,5 @@
+import * as components from './studio-parts.mjs'
+const {parts,decks,paths}=components
 // All edits use world units measured from the top-left of the artwork.
 const $=id=>document.getElementById(id), canvas=$('scene'),ctx=canvas.getContext('2d'),frame=$('engine')
 const realms=['Frostveil','Stormreach','Elderwood','Crystaldeep','Dunewatch','Emberfall','Voidlands']
@@ -17,7 +19,7 @@ let past=[],future=[]
 const key=()=>'dragonbound.bp.layout.1.'+realm.value+'.'+stage.value
 const all=()=>[layout.start,...layout.enemies,...layout.devices,...layout.platforms]
 const find=id=>all().find(a=>a.id===id)
-const label=a=>a.type?api.icons[a.type].name:a.name||a.device||(a.fixed?'Floor':a.w?(a.lift?'Lift':'Platform'):'Player start')
+const label=a=>a.type?api.icons[a.type].name:a.name||a.skin||a.device||(a.fixed?'Floor':a.w?(a.lift?'Lift':'Platform'):'Player start')
 const color=a=>a.id==='B'?'#e7b2ff':a.type?'#ff9286':a.w?((a.dx||a.dy)?'#ffda69':'#69edff'):a.name?'#ffd568':'#89ffbe'
 const point=a=>[a.x,a.type?find(a.p).y:a.y]
 function say(msg,time=2600){
@@ -45,7 +47,9 @@ function valid(d){
  d.platforms.every(a=>/^P\d+$/.test(a.id)&&[a.w,a.y,a.dx,a.dy].every(num)&&a.w>0&&num(a.contact??0))&&
  d.enemies.every(a=>num(a.footX??0)&&num(a.footY??0)&&/^(E\d+|B)$/.test(a.id)&&Object.hasOwn(api.icons,a.type)&&api.icons[a.type].boss===(a.id==='B')&&d.platforms.some(p=>p.id===a.p))&&
  d.enemies.some(a=>a.id==='B')===api.data.enemies.some(a=>a.id==='B')&&
- d.devices.length===api.data.devices.length&&d.devices.every((a,i)=>a.id===api.data.devices[i].id&&num(a.y))
+ d.platforms.every(a=>(!a.skin||Object.hasOwn(decks,a.skin))&&(!a.path||paths.includes(a.path))&&num(a.period??4)&&(a.period??4)>=1)&&
+ d.devices.length>=api.data.devices.length&&d.devices.every((a,i)=>num(a.y)&&(i<api.data.devices.length?
+ a.id===api.data.devices[i].id&&!a.custom:a.custom&&/^M\d+$/.test(a.id)&&Object.hasOwn(parts,a.name)&&Object.hasOwn(parts[a.name],a.skin)&&num(a.power)&&a.power>=300&&a.power<=800))
 }
 async function open(keep=false){
  const id=++session,old=layout
@@ -62,12 +66,12 @@ async function open(keep=false){
    frame.src='../phaser-demo/walking.html?studio&'+realm.value+'&stage='+n
   })
   if(id!==session)return
-  const model=await frame.contentWindow.openStage(n)
+  const model=await frame.contentWindow.openStage(n,components)
   await Promise.all(Object.values(model.icons).map(async icon=>{
    icon.img=new Image();icon.img.src=icon.url;await icon.img.decode()
   }))
   if(id!==session)return
-  api=model;layout=copy(api.data)
+  api=model;layout=copy(api.data);palette()
   if(keep){layout=old;$('save').textContent=dirty?'Unsaved':'✓ Local preview'}
   else{
    past=[];future=[]
@@ -151,7 +155,13 @@ function draw(){
   dot(x,y,col,sel?6:3.5)
  }
  if(layers.Platforms)layout.platforms.forEach(mark)
- if(layers.Mechanisms)layout.devices.forEach(mark)
+ if(layers.Mechanisms){
+  for(const a of [...layout.platforms,...layout.devices]){
+   const b=find(a.trigger||a.target)
+   if(b&&(a.id===selected||b.id===selected))line(left+a.x*zoom,top+a.y*zoom,left+b.x*zoom,top+b.y*zoom,'#ffdf77',true)
+  }
+  layout.devices.forEach(mark)
+ }
  if(layers.Enemies)layout.enemies.forEach(mark)
  mark(layout.start)
  $('scale').textContent=round(zoom*100)+'%'
@@ -261,8 +271,8 @@ function refresh(){
  if(!api)return
  const a=find(selected),box=$('inspector'),list=$('objects')
  $('undo').disabled=!past.length;$('redo').disabled=!future.length
- $('copy').disabled=!(a&&(a.w||a.type)&&!a.fixed&&a.id!=='B')
- $('remove').disabled=!a||a.fixed||a.name||a.device||a.lift||['B','S'].includes(a.id)
+ $('copy').disabled=!(a&&(a.w||a.type||a.custom)&&!a.fixed&&a.id!=='B')
+ $('remove').disabled=!a||a.fixed||(a.name&&!a.custom)||a.device||a.lift||['B','S'].includes(a.id)
  box.replaceChildren()
  function note(s){const p=document.createElement('p');p.textContent=s;box.append(p)}
  if(!a)note(layout.enemies.length+' placed enemies · '+layout.platforms.length+' surfaces. Select an enemy or platform to adjust its contact point here.')
@@ -277,6 +287,12 @@ function refresh(){
     const before=copy(layout),v=options?input.value:Number(input.value)
     if(!options&&(!Number.isFinite(v)||!input.value))return refresh()
     if(k==='footX'||k==='footY')setFoot(a,k==='footX'?v:a.footX||0,k==='footY'?v:a.footY||0)
+    else if(k==='skin')a.skin=v==='Plain'?'':v
+    else if(k==='path')preset(a,v)
+    else if(k==='period')a.period=clamp(round(v),1,60)
+    else if(k==='power')a.power=clamp(round(v),300,800)
+    else if(k==='trigger')a.trigger=v==='Always'?'':v
+    else if(k==='target')a.target=v==='None'?'':v
     else if(k==='contact')setContact(a,v)
     else if(k==='p'){a.p=v;attach(a,find(v))}
     else if(k==='w'){a.w=clamp(v,30,api.width);move(a,a.x,a.y)}
@@ -292,7 +308,28 @@ function refresh(){
    if(a.type)field('p','Surface',a.p,layout.platforms.map(p=>p.id))
    else field('y','Y',a.y)
    if(a.w&&!['spring','span','wood','balance'].includes(a.device))field('w','Width',a.w)
-   if(a.dx||a.dy||a.lift||['lift','bridge','wood'].includes(a.device)){
+   const added=a.w&&!api.data.platforms.some(q=>q.id===a.id)
+   if(added){
+    field('skin','Artwork',a.skin||'Plain',['Plain',...Object.keys(decks)])
+    field('path','Movement',a.path||'Still',paths)
+    if(a.path&&a.path!=='Still'){
+     field('period','Cycle (sec)',a.period||4)
+     field('trigger','Start with',a.trigger||'Always',['Always',...switches().map(b=>b.id)])
+     note('Drag the far dot to change travel. Add a lever or plate to control this platform.')
+    }
+   }
+   if(a.custom&&a.name){
+    field('skin','Artwork',a.skin,Object.keys(parts[a.name]))
+    if(a.name==='Spring'){field('power','Launch speed',a.power);note('Step on the spring to launch. Speed ranges from 300 to 800.')}
+    if(a.name==='Portal'){
+     field('target','Destination',a.target||'None',['None',...layout.devices.filter(b=>b.custom&&b.name==='Portal'&&b!==a).map(b=>b.id)])
+     note('Add two portals to make a pair. Walk into one to travel.')
+    }else if(a.name!=='Spring'){
+     const driven=layout.platforms.filter(b=>b.trigger===a.id)
+     note((a.name==='Lever'?'Cast beside it to start or stop motion.':'Stand on it to start motion.')+' '+(driven.length?'Controls '+driven.map(b=>b.id).join(', '):'Select a moving platform and set Start with to '+a.id+'.'))
+    }
+   }
+   if((added&&a.path&&a.path!=='Still')||a.dx||a.dy||a.lift||['lift','bridge','wood'].includes(a.device)){
     if(!a.lift)field('dx','Travel X',a.dx)
     field('dy','Travel Y',a.dy)
    }
@@ -321,6 +358,7 @@ function attach(a,p){
 function end(a,dx,dy){
  a.dx=a.lift?0:clamp(dx,a.w/2-a.x,api.width-a.w/2-a.x)
  a.dy=clamp(dy,15-a.y,api.floor-a.y)
+ if(a.path)a.path=a.dx?(a.dy?'Diagonal':'Horizontal'):a.dy?'Vertical':'Still'
 }
 function move(a,x,y,stay=false){
  if(a.fixed)return
@@ -342,8 +380,27 @@ function add(k,x,y,w=130,p=null,source=null){
  if(!api||x<0||y<0||x>api.width||y>api.height)return say('Place inside the map.')
  const before=copy(layout)
  let a
- if(k==='deck'){
-  a={id:nextId('P'),x,y,w,dx:0,dy:0};layout.platforms.push(a);enable('Platforms')
+ if(k==='deck'||Object.hasOwn(decks,k)){
+  a={id:nextId('P'),x,y,w,dx:0,dy:0,skin:k==='deck'?'':k,period:4}
+  layout.platforms.push(a);enable('Platforms')
+  move(a,x,y);preset(a,$('motion').value)
+  if(source)Object.assign(a,{skin:source.skin||'',period:source.period||4,path:source.path||'Still',dx:source.dx,dy:source.dy,trigger:source.trigger,contact:source.contact})
+  const controls=switches()
+  if(!source&&a.path!=='Still'&&controls.length===1&&!layout.platforms.some(q=>q.trigger===controls[0].id))a.trigger=controls[0].id
+ }else if(Object.hasOwn(parts,k)){
+  const skin=Object.hasOwn(parts[k],$('style').value)?$('style').value:'Forge'
+  a={id:nextId('M'),custom:true,name:k,skin:source?.skin||skin,power:source?.power||530,x,y}
+  const ledge=nearest(x,y)
+  if(Math.abs(ledge.y-y)<42&&Math.abs(ledge.x-x)<ledge.w/2+15)y=ledge.y
+  if(k==='Portal'){
+   const pair=layout.devices.find(b=>b.custom&&b.name===k&&!b.target)
+   if(pair){a.target=pair.id;pair.target=a.id}
+  }
+  layout.devices.push(a);enable('Mechanisms')
+  if(k==='Lever'||k==='Plate'){
+   const free=layout.platforms.filter(b=>b.path&&b.path!=='Still'&&!b.trigger)
+   if(free.length===1){free[0].trigger=a.id;say('Linked '+a.id+' to '+free[0].id)}
+  }
  }else{
   if(!Object.hasOwn(api.icons,k)||api.icons[k].boss)return
   a={id:nextId('E'),type:k,x,p,footX:source?.footX||0,footY:source?.footY||0};layout.enemies.push(a);enable('Enemies')
@@ -353,7 +410,8 @@ function add(k,x,y,w=130,p=null,source=null){
 function duplicate(){
  const a=find(selected)
  if(!a||$('copy').disabled)return
- if(a.w)add('deck',a.x,Math.max(16,a.y-58),a.w)
+ if(a.custom&&a.name)add(a.name,a.x+75>api.width?a.x-75:a.x+75,a.y,0,null,a)
+ else if(a.w)add('deck',a.x,Math.max(16,a.y-58),a.w,null,a.path?a:null)
  else{
   const p=find(a.p),offset=Math.min(80,p.w/2-12)
   add(a.type,a.x+(a.x>=p.x?-offset:offset),p.y,0,a.p,a)
@@ -363,6 +421,11 @@ function remove(){
  if($('remove').disabled)return
  const before=copy(layout),a=find(selected)
  if(a.type)layout.enemies.splice(layout.enemies.indexOf(a),1)
+ else if(a.custom&&a.name){
+  layout.devices.splice(layout.devices.indexOf(a),1)
+  for(const p of layout.platforms)if(p.trigger===a.id)p.trigger=''
+  for(const d of layout.devices)if(d.target===a.id)d.target=''
+ }
  else{
   layout.platforms.splice(layout.platforms.indexOf(a),1)
   for(const e of layout.enemies)if(e.p===a.id)attach(e,nearest(e.x,a.y))
@@ -382,7 +445,7 @@ function hit(x,y){
   if(near(a.x+a.w/2,a.y,7))return [a,'right']
  }
  if(near(layout.start.x,layout.start.y-10/zoom,16))return [layout.start]
- if(layers.Mechanisms)for(const a of layout.devices)if(near(a.x,a.y-32/zoom,25)||near(a.x,a.y))return [a]
+ if(layers.Mechanisms)for(const a of [...layout.devices].reverse())if((a.custom&&Math.abs(x-a.x)<25&&y<=a.y&&y>a.y-(a.name==='Portal'?75:34))||near(a.x,a.y-32/zoom,25)||near(a.x,a.y))return [a]
  for(const a of ps)if(!a.fixed&&((Math.abs(a.x-x)<=a.w/2&&Math.abs(a.y-y)*zoom<5)||near(a.x,a.y+14/zoom,12)))return [a]
  if(layers.Enemies)for(const a of [...layout.enemies].reverse()){
   const icon=api.icons[a.type],v=find(a.p).y,ix=a.x+icon.left-(a.footX||0),iy=v+icon.top-(a.footY||0)
@@ -455,6 +518,37 @@ $('copy').onclick=duplicate;$('remove').onclick=remove
 $('undo').onclick=()=>history(past,future);$('redo').onclick=()=>history(future,past)
 $('fit').onclick=fit;$('minus').onclick=()=>scale(.8);$('plus').onclick=()=>scale(1.25)
 $('pick').onclick=()=>setTool('pick');$('pan').onclick=()=>setTool('pan')
+const categories=document.querySelectorAll('#categories button')
+for(const button of categories)button.onclick=()=>{
+ for(const tab of categories){
+  tab.classList.toggle('active',tab===button)
+  $(tab.dataset.show).hidden=tab!==button
+ }
+ setTool('pick')
+}
+function switches(){return layout.devices.filter(d=>d.custom&&['Lever','Plate'].includes(d.name))}
+function preset(a,path){
+ a.path=path;a.period??=4
+ const dx=a.x+160+a.w/2<=api.width?160:-160
+ end(a,['Horizontal','Diagonal'].includes(path)?dx:0,['Vertical','Diagonal'].includes(path)?(a.y>=135?-120:120):0)
+ if(a.path==='Still')a.trigger=''
+}
+for(const path of paths)$('motion').add(new Option(path,path))
+for(const style of ['Forge','Crystal','Forest'])$('style').add(new Option(style+' artwork',style))
+$('style').onchange=palette
+function palette(){
+ for(const [id,group] of [['decks',decks],['parts',parts]]){
+  const panel=$(id);panel.replaceChildren()
+  for(const [k,v] of Object.entries(group)){
+   const b=document.createElement('button'),pic=document.createElement('canvas')
+   pic.width=160;pic.height=84
+   const sprite=id==='decks'?v:v[$('style').value]||v.Forge
+   components.drawPart(pic.getContext('2d'),sprite,80,81,Math.min(152,78*sprite[1][2]/sprite[1][3]))
+   b.draggable=true;b.append(pic,k);bindItem(b,k);panel.append(b)
+  }
+ }
+}
+
 bindItem($('add'),'deck')
 $('reset').onclick=()=>{
  if(confirm('Restore the original layout for this stage? You can undo this change.')){

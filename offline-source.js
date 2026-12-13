@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "c6224f3c9a62e646192889b5c3b099aa8681eaf2",
+ "build": "7fc3578546ac20db7d8dcef9c34909d1cd5dc3e9",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -544,8 +544,8 @@ self.sourceRelease={
    "ef7c400ca21ec77bbd3c2c39288e22fd00e43374371973c05944a81bef2f6213"
   ],
   "phaser-demo/walking.html": [
-   176547,
-   "ec7f59632056b93590924e1074410dec5b5e5f944f5f054aa215f71977ed756e"
+   177541,
+   "f0d3a7cb65a0be204e107f850441f066ab69a3a6b3c218f15d57bbec2f995c4f"
   ],
   "stormreach-demo/index.html": [
    14584,
@@ -660,16 +660,16 @@ self.sourceRelease={
    "13295eb10e6c25b964c623b0b2caba40529697df3b58ee45e29e68f10b5054af"
   ],
   "dragonbound/editor.css": [
-   4219,
-   "daf9b68b6e2a5704fd35a97591e900a8ec645a4212650be158376049f58f929e"
+   4647,
+   "e151b72c7fe32e7de0019afda8f75d47872ba2d8b02ae08ddb736b51eac29f5d"
   ],
   "dragonbound/editor.html": [
-   2655,
-   "9335f5151da94db19f9c0c0ba4131cc2b7d73ba3cc49065931a4d4955594e102"
+   3195,
+   "519ac6e56e3cdd92f47454649717fee2f8e0eb5405ab7eb3ed9bb6a2cbf0fceb"
   ],
   "dragonbound/editor.mjs": [
-   22538,
-   "d2cb2d606938b9357957524e88fea35f344d806513ce0047e987186c3fbb395f"
+   27732,
+   "ff3366d96e732d19b46da9df38cd9aba8bfd95a8a320cf318c871b0d821d978a"
   ],
   "dragonbound/effects.mjs": [
    69236,
@@ -761,7 +761,7 @@ self.sourceRelease={
   ],
   "dragonbound/index.html": [
    6294,
-   "185b107a717e00a333333e7ef67018acd6ce3dcbb1cdc0e6ea7fff1443ab3bf4"
+   "a911025e3d4d06ca01a30cbd93ac5a2a9a2c6b78ec2d90a9b9831b0302246d78"
   ],
   "dragonbound/instruments.mjs": [
    9240,
@@ -842,6 +842,10 @@ self.sourceRelease={
   "dragonbound/stormreach-art.mjs": [
    10211,
    "356e5a64a4b600ee4f743e6751c9bcd7e1dfaa44d0300b08f5beeb771b2df718"
+  ],
+  "dragonbound/studio-parts.mjs": [
+   3237,
+   "2570e7dc8ae9f3bbab821083f1b2e1be4e1019f39a1e24387df7ec84a5e0ee12"
   ],
   "dragonbound/style.css": [
    73319,

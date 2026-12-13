@@ -19,12 +19,22 @@
 </header>
 <main>
  <aside>
-  <h2>Enemy palette</h2>
+  <h2>Place objects</h2>
+  <div id="categories">
+   <button data-show="foes" class="active">Enemies</button>
+   <button data-show="terrain">Platforms</button>
+   <button data-show="machines">Mechanisms</button>
+  </div>
   <p>Drag onto the map, or click a sprite and then click to place.</p>
-  <div id="palette"></div>
-  <h2>Terrain</h2>
-  <button class="wide" draggable="true" id="add">＋ &nbsp; Add platform</button>
-  <h2>Map layers</h2>
+  <div id="foes"><div id="palette"></div></div>
+  <div id="terrain" hidden><h2>Movement</h2>
+  <select id="motion" class="wide" aria-label="Platform movement"></select>
+  <div id="decks" class="tiles"></div>
+  <button class="wide" draggable="true" id="add">＋ &nbsp; Plain platform</button>
+  </div><div id="machines" hidden><h2>Mechanism sprites</h2>
+  <select id="style" class="wide" aria-label="Mechanism artwork"></select>
+  <div id="parts" class="tiles"></div>
+  </div><h2>Map layers</h2>
   <div id="layers"></div>
   <details><summary>Keyboard shortcuts</summary>
   <p>Space + drag to pan<br>Scroll to zoom<br>Arrow keys to nudge<br>Shift for 10 units<br>⌘D to duplicate<br>Delete to remove<br>⌘Z to undo<br>⇧⌘Z to redo<br>Esc to deselect<br>F to fit</p></details>
