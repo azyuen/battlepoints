@@ -1,3 +1,4 @@
+import {moveGuard} from './enemy-movement.mjs';
 import {atScale} from './platform-art.mjs';
 import {battleDeck} from './dunewatch-art.mjs';
 import {PlatformRoute} from './platform-route.mjs';
@@ -8,19 +9,19 @@ const routes=[
  {title:'Oasis of Fortune',file:'oasis',w:640,h:213,s:2.25,floor:148,
  ledges:[[53,135,72],[139,184,98],[255,302,108],[315,390,85],[452,548,101],[539,620,70]],
  moving:[['ferry',185,136,51,-28],['lift',421,148,0,-47]],spring:[130,148],control:['lever',106,148],machine:[152,148],exit:[547,148],
- enemies:[['scorpion',0,.35],['scarab',2,.52],['golem',0,.63],['obelisk',5,.55]],hint:'Pull the oasis lever with Cast to power the ferry and the brass lift.'},
+ enemies:[['scorpion',0,.35],['scarab',2,.52],['golem',0,.63],['obelisk',5,.55],['scarab',4,.48]],hint:'Pull the oasis lever with Cast to power the ferry and the brass lift.'},
  {title:'Temple of Chance',file:'temple',w:640,h:320,s:2,floor:302,
  ledges:[[46,137,254],[156,240,279],[318,427,278],[450,519,259],[500,604,240],[0,119,217],[141,193,234],[199,265,226],[282,375,215],[388,546,206],[557,634,202],[184,463,161],[462,574,147],[58,173,81]],
  moving:[['bridge',257,251,62,0],['lift',543,302,0,-100]],spring:[116,302],control:['plate',190,279],machine:[147,302],exit:[600,202],
- enemies:[['scorpion',0,.447],['obelisk',2,.85],['scarab',7,.45],['golem',10,.57],['scorpion',0,.76]],hint:'Step on the sun plate above the entrance to align the wheel and raise the exit lift.'},
+ enemies:[['scorpion',0,.447],['obelisk',2,.85],['scarab',7,.45],['golem',10,.57],['scorpion',0,.76],['scarab',9,.57]],hint:'Step on the sun plate above the entrance to align the wheel and raise the exit lift.'},
  {title:'Sunspire Observatory',file:'observatory',w:444,h:500,s:2,floor:434,
  ledges:[[22,78,402],[317,436,378],[6,161,295],[53,136,263],[253,442,267],[6,157,195],[251,433,193],[1,337,102]],
  moving:[['lift',224,434,0,-332],['ferry',235,193,-62,0]],galleryStop:(434-267)/332,spring:[103,434],control:['lever',134,434],machine:[162,434],exit:[292,102],
- enemies:[['golem',0,.62],['scorpion',2,.58],['scarab',3,.65],['obelisk',5,.55],['scarab',7,.57],['golem',8,.55]],hint:'Aim the brass lens with Pull. Ride the central lift and clear both balconies on the way up.'},
+ enemies:[['golem',0,.62],['scorpion',2,.58],['scarab',3,.65],['obelisk',5,.55],['scarab',7,.57],['golem',8,.48],['scorpion',6,.71]],hint:'Aim the brass lens with Pull. Ride the central lift and clear both balconies on the way up.'},
  {title:'Sanctum of the Sands',file:'sanctum',w:640,h:214,s:2.4,floor:182,
  ledges:[[27,87,137],[4,87,89],[96,228,117],[99,231,69],[229,340,127],[337,434,137],[441,571,120],[581,640,137]],
  moving:[['lift',151,182,0,-65],['bridge',374,167,85,-30]],spring:[264,182],machine:[294,182],exit:[566,182],
- enemies:[['scorpion',0,.32],['scarab',1,.6],['golem',3,.6],['obelisk',5,.55],['scarab',6,.52],['golem',0,.78]],hint:'Clear the sanctum guards to awaken the Sandwarden in the eastern court.'}
+ enemies:[['scorpion',0,.32],['scarab',1,.6],['golem',3,.6],['obelisk',5,.55],['scarab',6,.52],['golem',0,.73]],hint:'Clear the sanctum guards to awaken the Sandwarden in the eastern court.'}
 ];
 // The lesson silhouette scale in world units (2.5 per lesson unit). Keep
 // the idle crop scale through wind-up, extended limbs and rubble poses.
@@ -64,7 +65,7 @@ export class DuneStage extends PlatformRoute{
    return {species,kind,x,anchor:x,hp,maxHp:hp,platform,arrival:.6,fire:1.6,cast:0,hit:0,pattern:0,dormant:kind==='bell'}
   });
  }
- ai(e,dt,t,x,h,hurt,log){
+ ai(e,dt,t,x,h,hurt,log,allies){
   if(e.hp<=0||e.dormant||e.arrival>0)return;
   e.hit=Math.max(0,(e.hit||0)-dt);e.poseTime=Math.max(0,(e.poseTime||0)-dt);e.effectTime=Math.max(0,(e.effectTime||0)-dt);
   const p=duneBalance[e.species],boss=e.kind==='bell',air=e.species==='scarab',floor=e.platform.h,dir=Math.sign(x-e.x)||1,gap=Math.abs(x-e.x),heavy=e.species==='golem'||e.species==='obelisk';
@@ -73,10 +74,7 @@ export class DuneStage extends PlatformRoute{
   if(air)e.hover=24+12*Math.sin(2*t+e.anchor);
   e.guard=heavy&&!e.cast&&!e.hit&&!e.poseTime&&((t+e.anchor*.013)%(e.species==='golem'?5:7))<(e.species==='golem'?1.25:.65);
   if(e.dash>0){e.dash=Math.max(0,e.dash-dt);e.x+=e.dir*dt*(air?180:205)}
-  else if(!e.cast&&!e.hit&&!e.poseTime&&!e.guard&&Math.abs(h-floor)<120&&gap>(boss?125:heavy?45:34)){
-   const range=boss?45:heavy?65:Infinity;
-   e.x=Math.max(e.anchor-range,Math.min(e.anchor+range,e.x+dir*Math.min(p.speed*dt,gap-(boss?125:heavy?45:34))));
-  }
+  else moveGuard(e,dt,x,p.speed,{near:Math.abs(h-floor)<120,stop:boss?125:heavy?45:34,leash:boss?45:heavy?65:Infinity,inset:10,allies});
   e.x=Math.max(e.platform.a+10,Math.min(e.platform.b-10,e.x));
   if(e.dash>0){contact();return}
   if(e.cast>0){

@@ -1,3 +1,4 @@
+import {moveGuard} from './enemy-movement.mjs';
 import {atScale} from './platform-art.mjs';
 import {battleDeck} from './emberfall-art.mjs';
 import {PlatformRoute} from './platform-route.mjs';
@@ -8,22 +9,22 @@ const rooms=[
  {title:'Ashen Village',file:'ashen-village',w:640,h:213,floor:145,s:2.2,
  ledges:[[155,219,124],[292,371,104],[426,497,123]],decks:[1,2,3],
  moving:[['bridge',236,131,42,-13],['lift',397,145,0,-44]],control:['lever',115,145],spring:[256,145],machine:[143,145],exit:[582,145],
- enemies:[['crawler',0,.23],['drone',1,.65],['striker',2,.5],['crawler',0,.70]],
+ enemies:[['crawler',0,.23],['drone',1,.65],['striker',2,.5],['crawler',0,.81],['drone',3,.46]],
  hint:'Pull the forge lever beside the market to start the loading platforms.'},
  {title:'Molten Foundry',file:'molten-foundry',w:640,h:214,floor:190,s:2.2,
  ledges:[[0,106,98],[82,205,53],[201,303,134],[242,323,78],[258,371,32],[366,457,94],[438,527,134],[525,598,120],[562,628,77],[541,638,23],[412,499,53]],
- moving:[['lift',182,190,0,-57],['bridge',334,134,45,-40],['lift',552,190,0,-113]],control:['plate',242,134],spring:[187,190],machine:[201,190],exit:[581,77],
- enemies:[['hammer',0,.3],['drone',3,.6],['crawler',0,.55],['striker',7,.55],['drone',8,.55]],
+ moving:[['lift',153,190,0,-56],['bridge',334,134,45,-40],['lift',552,190,0,-113]],control:['plate',242,134],spring:[187,190],machine:[201,190],exit:[581,77],
+ enemies:[['hammer',0,.185],['drone',3,.78],['crawler',0,.55],['striker',7,.55],['drone',8,.55],['crawler',6,.5]],
  hint:'Use the spring below the central ledge. Stand on the brass plate to power the press and exit lift.'},
  {title:'Inferno Crucible',file:'inferno-crucible',w:320,h:640,floor:590,s:2.4,
- ledges:[[140,201,527],[0,102,501],[194,314,492],[87,157,475],[226,291,430],[1,115,415],[105,261,387],[165,190,361],[155,315,319],[42,176,292],[217,315,253],[3,173,216],[108,248,171],[3,86,124],[204,318,122],[267,317,72]],
- moving:[['lift',135,590,0,-468]],galleryStop:(590-319)/468,control:['lever',82,590],spring:[105,590],machine:[59,590],exit:[56,124],
- enemies:[['crawler',0,.6],['drone',2,.62],['striker',7,.54],['hammer',9,.27],['drone',12,.6],['striker',14,.57]],
+ ledges:[[140,201,527],[0,102,501],[194,314,492],[87,157,475],[226,291,430],[1,115,415],[105,261,387],[162,190,253],[155,315,319],[42,176,292],[217,315,253],[3,173,216],[108,248,171],[3,86,124],[204,318,122],[267,317,72]],
+ moving:[['lift',128,590,0,-468]],galleryStop:(590-319)/468,control:['lever',82,590],spring:[105,590],machine:[59,590],exit:[56,124],
+ enemies:[['crawler',0,.6],['drone',2,.62],['striker',7,.54],['hammer',9,.27],['drone',12,.6],['striker',14,.3],['crawler',3,.54]],
  hint:'Pull the pressure valve and board the piston lift. It pauses at the middle gallery; jump left at the top.'},
  {title:'Heart of the Volcano',file:'heart-of-the-volcano',w:214,h:640,floor:556,s:3.2,
  ledges:[[14,139,45],[126,213,67],[0,87,105],[110,211,160],[1,100,193],[138,212,233],[2,100,273],[120,211,332],[8,84,366],[113,193,399],[22,96,445],[124,190,459]],
- moving:[['lift',106,556,0,-510]],galleryStop:(556-273)/510,spring:[70,556],machine:[181,556],exit:[170,556],
- enemies:[['drone',1,.58],['striker',3,.66],['hammer',5,.5],['drone',8,.5],['crawler',11,.6]],
+ moving:[['lift',106,556,0,-511]],galleryStop:(556-273)/511,spring:[70,556],machine:[181,556],exit:[170,556],
+ enemies:[['drone',1,.58],['striker',3,.66],['hammer',5,.5],['drone',8,.5],['crawler',11,.6],['drone',6,.51]],
  hint:'Descend through the cooling galleries. Clear the sentries to face the Forgewarden on the forge dais below.'}
 ];
 export const emberCounts=rooms.map(r=>r.enemies.length);
@@ -57,7 +58,7 @@ export class EmberStage extends PlatformRoute{
    return {species,kind,platform,x,anchor:x,hp,maxHp:hp,dormant:kind==='bell',fire:1.5,cast:0,poseTime:0,arrival:.5,hit:0,pattern:0};
   })
  }
- ai(e,dt,t,x,h,hurt,log){
+ ai(e,dt,t,x,h,hurt,log,allies){
   if(e.hp<=0||e.dormant||e.arrival>0)return;
   e.hit=Math.max(0,(e.hit||0)-dt);e.poseTime=Math.max(0,(e.poseTime||0)-dt);e.effectTime=Math.max(0,(e.effectTime||0)-dt);
   const p=emberBalance[e.species],contact=()=>{if(emberContact(e,x,h))hurt(e.dash>0?p.attack:p.contact,e.species,p.contact>=8?1.25:.9)};
@@ -70,10 +71,7 @@ export class EmberStage extends PlatformRoute{
   e.guard=(heavy||medium)&&!e.cast&&!e.hit&&!e.poseTime&&((t+e.anchor*.013)%(heavy?5:7))<(heavy?1.25:.55);
   if(e.dash>0){
    e.dash=Math.max(0,e.dash-dt);e.x=clamp(e.x+e.dir*dt*205,e.platform.a+10,e.platform.b-10);
-  }else if(!e.cast&&!e.hit&&!e.poseTime&&!e.guard&&gap>(boss?125:heavy?48:36)&&near){
-   const range=boss?45:heavy?65:Infinity;
-   e.x=clamp(clamp(e.x+dir*Math.min(p.speed*dt,gap-(boss?125:heavy?48:36)),e.anchor-range,e.anchor+range),e.platform.a+10,e.platform.b-10);
-  }
+  }else moveGuard(e,dt,x,p.speed,{near,stop:boss?125:heavy?48:36,leash:boss?45:heavy?65:Infinity,inset:10,allies});
   if(e.dash>0){contact();return}
   if(e.cast>0){
    e.cast=Math.max(0,e.cast-dt);if(e.cast){contact();return}

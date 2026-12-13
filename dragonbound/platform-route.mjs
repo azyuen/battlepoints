@@ -1,3 +1,4 @@
+import {standingOn} from './platform-physics.mjs';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export class PlatformRoute{
  constructor(room,r){
@@ -17,14 +18,14 @@ export class PlatformRoute{
   if(d?.kind==='plate'&&grounded&&Math.abs(x-d.x)<38&&Math.abs(h-d.h)<12)d.on=true;
   if(!d||d.on){this.time+=dt;this.gate=Math.min(1,this.gate+dt)}
   for(const lift of this.carriers){
-   const p=lift.body,oldX=(p.a+p.b)/2,oldH=p.h,riding=grounded&&x>=p.a-8&&x<=p.b+8&&Math.abs(h-p.h)<2;
+   const p=lift.body,oldX=(p.a+p.b)/2,oldH=p.h,riding=grounded&&standingOn(p,x,h);
    let u=clamp(((1-Math.cos(this.time*(this.map.galleryStop!==undefined?.28:.75)))/2-.10)/.8,0,1);
    if(this.map.galleryStop!==undefined){const gallery=this.map.galleryStop;u=u<.46?u*gallery/.46:u>.64?gallery+(u-.64)*(1-gallery)/.36:gallery}
    const cx=lift.x+lift.dx*u;p.a=cx-lift.width/2;p.b=cx+lift.width/2;p.h=lift.h+lift.dh*u;if(riding){carryX+=cx-oldX;carryH+=p.h-oldH}
   }
   const s=this.spring;s.cool=Math.max(0,s.cool-dt);
   if(!s.cool&&grounded&&Math.abs(x-s.x)<21&&Math.abs(h-s.h)<10){s.delay=.12;s.cool=.9}
-  if(s.delay>0){s.delay-=dt;if(s.delay<=0&&Math.abs(x-s.x)<35)launch=true}
+  if(s.delay>0){s.delay-=dt;if(s.delay<=0&&grounded&&Math.abs(h-s.h)<10&&Math.abs(x-s.x)<35)launch=true}
   if(clear&&(!d||d.on))this.open=Math.min(1,this.open+dt);
   return {carryX,carryH,launch}
  }

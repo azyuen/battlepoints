@@ -1,3 +1,4 @@
+import {moveGuard} from './enemy-movement.mjs';
 import {atScale} from './platform-art.mjs';
 import {battleDeck} from './voidlands-art.mjs';
 import {PlatformRoute} from './platform-route.mjs';
@@ -21,18 +22,18 @@ export function drawVoidGuard(c,e,height){
 // Ledges follow the painted stone edges at 640px on the longest axis.
 export const voidRooms=[
  {title:'Starlight Market',w:640,h:214,floor:162,s:2.2,
-  ledges:[[172,235,138],[275,337,116],[384,446,137]],decks:[1,2,3],
+  ledges:[[172,237,138],[261,354,116],[380,446,137]],decks:[1,2,3],
   control:['plate',104,162],spring:[152,162],moving:[['lift',490,162,0,-55]],exit:[567,162],
-  enemies:[['fox',0,.31],['orrery',2,.55],['fox',0,.62],['golem',0,.812]],
+  enemies:[['fox',0,.22],['orrery',2,.55],['fox',0,.62],['golem',0,.84],['orrery',1,.65]],
   hint:'Walk to the brass dial to power the market gate.'},
  {title:'The Astral Library',w:427,h:640,floor:614,s:2,
   ledges:[[233,393,554],[33,213,516],[220,393,455],[20,108,450],[73,205,412],[211,393,363],
    [84,260,298],[237,392,244],[84,235,200],[233,393,145],[84,172,110]],
   control:['plate',88,614],spring:[161,614],moving:[['lift',206,614,0,-504]],galleryStop:251/504,exit:[124,110],
-  enemies:[['fox',2,.57],['griffin',3,.54],['golem',6,.63],['orrery',7,.36],['fox',9,.45],['griffin',10,.6]],
+  enemies:[['fox',2,.57],['griffin',3,.54],['golem',6,.63],['orrery',7,.36],['fox',9,.45],['griffin',10,.6],['fox',1,.53]],
   hint:'Charge the dial and ride the centre lift. It pauses halfway up.'},
  {title:'Rift Crossing',w:640,h:214,floor:183,s:2.4,
-  ledges:[[0,128,129],[70,195,81],[128,217,111],[468,640,110],[483,640,173],[298,378,110],[15,66,103]],
+  ledges:[[0,128,129],[70,195,81],[128,217,111],[468,640,110],[483,640,173],[298,378,110],[15,77,103]],
   decks:[6,7],control:['plate',62,183],spring:[110,183],
   moving:[['bridge',241,111,43,0],['bridge',404,110,40,0],['lift',526,173,0,-63]],exit:[582,110],
   enemies:[['golem',2,.26],['griffin',3,.72],['orrery',6,.5],['fox',0,.5],['griffin',4,.32],['golem',5,.7]],
@@ -41,7 +42,7 @@ export const voidRooms=[
   ledges:[[0,489,170],[142,175,107],[145,185,70],[435,475,70],[521,585,132],[445,479,107]],
   decks:[5],moving:[['lift',109,170,0,-81],['lift',394,170,0,-104],['lift',612,182,0,-92]],
   spring:[215,170],exit:[320,170],
-  enemies:[['fox',1,.32],['orrery',3,.5],['golem',1,.62],['griffin',4,.42],['orrery',5,.54],['fox',0,.88]],
+  enemies:[['fox',1,.32],['orrery',3,.5],['golem',1,.62],['griffin',4,.42],['orrery',5,.54],['fox',0,.52]],
   hint:'Clear both balconies and the plaza to summon the Riftkeeper.'}
 ];
 export const voidCounts=voidRooms.map(r=>r.enemies.length);
@@ -83,7 +84,7 @@ export class VoidStage extends PlatformRoute{
    return {species,kind,platform,x,anchor:x,hp,maxHp:hp,dormant:kind==='bell',fire:1.4,cast:0,poseTime:0,arrival:.5,hit:0,pattern:0};
   });
  }
- ai(e,dt,t,x,h,hurt,log){
+ ai(e,dt,t,x,h,hurt,log,allies){
   if(e.hp<=0||e.dormant||e.arrival>0)return;
   e.hit=Math.max(0,(e.hit||0)-dt);e.poseTime=Math.max(0,(e.poseTime||0)-dt);e.effectTime=Math.max(0,(e.effectTime||0)-dt);
   const tuning=voidBalance[e.species],contact=()=>{if(voidContact(e,x,h))hurt(e.dash>0?tuning.attack:tuning.contact,e.species,tuning.contact>=8?1.25:.9)};
@@ -119,10 +120,7 @@ export class VoidStage extends PlatformRoute{
    else if(gap<86&&h<y+tuning.body+16&&h+62>y)hurt(tuning.attack,e.species,1.3);
    contact();return;
   }
-  if(!e.guard&&!e.hit&&!e.poseTime&&near&&gap>(boss?125:heavy?45:36)&&gap<550){
-   const range=boss?45:heavy?65:Infinity;
-   move(clamp(e.x+dir*Math.min(tuning.speed*dt,gap-(boss?125:heavy?45:36)),e.anchor-range,e.anchor+range)-e.x);
-  }
+  moveGuard(e,dt,x,tuning.speed,{near:near&&(!boss||gap<550),stop:boss?125:heavy?45:36,leash:boss?45:heavy?65:Infinity,inset:16,allies});
   contact();
   if(e.guard||e.hit||e.poseTime||(!boss&&(!near||gap>(air?285:bird?145:fox?120:86))))return;
   e.fire-=dt;if(e.fire>0)return;

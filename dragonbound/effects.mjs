@@ -479,20 +479,49 @@ export function walkingParty(c,loadout,seconds,amount=1,strength=1,atlas=null){
  if(grounded&&n>=4){drawDragon();drawWizard()}else{drawWizard();drawDragon()}
 }
 
-// At release the walking staff has reached its full 30 degree tilt.
-// Return a drawing offset relative to the boots, independent of projectile physics.
-export function walkingCastTip(staff,visual={}){
- const size=visual.wizard??1;
- if(!walkingStaffAtlas.naturalWidth)return null;
- const p=staffAnchor(staff),angle=Math.PI/6;
+// The staff sheet includes the gripping hand. Rotate its cuff at the sleeve
+// and use that same transform for the orb, tracking beam and projectile launch.
+// Measured from the left cuff edge in each of the 25 staff cells.
+const gripX=[20,18,17,17,18, 19,18,18,17,15, 21,19,19,18,18, 19,19,19,21,19, 18,18,17,18,17];
+const gripY=-32,gripScale=.98;
+function walkingStaffTip(staff,p,angle){
  return {
-  x:size*partyScale.wizardX*(27+.98*(p.x*Math.cos(angle)-p.y*Math.sin(angle))),
-  y:(visual.boots||0)+size*partyScale.wizardY*(-32+.98*(p.x*Math.sin(angle)+p.y*Math.cos(angle)))
+  x:gripX[staff]+gripScale*(p.x*Math.cos(angle)-p.y*Math.sin(angle)),
+  y:gripY+gripScale*(p.x*Math.sin(angle)+p.y*Math.cos(angle))
  };
 }
+export function walkingCastTip(staff,visual={}){
+ if(!walkingStaffAtlas.naturalWidth)return null;
+ const p=walkingStaffTip(staff,staffAnchor(staff),Math.PI/6),size=visual.wizard??1;
+ return {x:size*partyScale.wizardX*p.x,y:(visual.boots||0)+size*partyScale.wizardY*p.y};
+}
 
-// Last solid boot row (alpha > 80), by costume and six walk cells.
-const bootRows=[[225, 224, 223, 225, 225, 225], [224, 223, 224, 225, 224, 224], [223, 224, 223, 224, 224, 224], [223, 223, 223, 224, 223, 224], [223, 224, 223, 225, 224, 224], [230, 229, 230, 230, 230, 230], [229, 230, 230, 230, 230, 230], [230, 229, 229, 229, 230, 230], [229, 229, 230, 229, 229, 229], [230, 229, 230, 229, 229, 230], [230, 229, 230, 230, 229, 230], [230, 230, 230, 230, 230, 230], [230, 230, 230, 230, 230, 230], [230, 229, 230, 229, 229, 230], [229, 229, 230, 229, 230, 230], [229, 227, 229, 229, 229, 230], [228, 227, 228, 230, 229, 230], [228, 228, 228, 229, 229, 230], [227, 227, 226, 227, 228, 228], [228, 224, 229, 228, 227, 228]];
+// Stance centres and boot baselines in each 256px cell. The sheets centre
+// the whole silhouette including the cape and hair. Mirror at the stance
+// instead so the body stays over its collision point when turning.
+// Each row is a costume, with three walk poses per character.
+const walkAnchors=[
+ [[146,225], [143,224], [146,223], [153,225], [145,225], [151,225]],
+ [[144,224], [134,223], [141,224], [161,225], [158,224], [154,224]],
+ [[146,223], [135,224], [142,223], [153,224], [150,224], [151,224]],
+ [[143,223], [133,223], [140,223], [151,224], [143,223], [149,224]],
+ [[144,223], [138,224], [138,223], [153,225], [151,224], [149,224]],
+ [[152,230], [155,229], [152,230], [164,230], [160,230], [162,230]],
+ [[144,229], [143,230], [139,230], [154,230], [160,230], [156,230]],
+ [[144,230], [151,229], [145,229], [158,229], [156,230], [159,230]],
+ [[156,229], [153,229], [152,230], [162,229], [160,229], [161,229]],
+ [[142,230], [149,229], [140,230], [154,229], [159,229], [156,230]],
+ [[145,230], [138,229], [142,230], [155,230], [147,229], [156,230]],
+ [[139,230], [137,230], [138,230], [152,230], [146,230], [146,230]],
+ [[135,230], [134,230], [136,230], [146,230], [142,230], [143,230]],
+ [[148,230], [137,229], [145,230], [163,229], [151,229], [159,230]],
+ [[148,229], [141,229], [144,230], [153,229], [153,230], [155,230]],
+ [[141,229], [140,227], [143,229], [152,229], [150,229], [158,230]],
+ [[141,228], [135,227], [143,228], [146,230], [142,229], [148,230]],
+ [[140,228], [137,228], [142,228], [152,229], [151,229], [159,230]],
+ [[146,227], [146,227], [145,226], [156,227], [151,228], [159,228]],
+ [[150,228], [149,224], [152,229], [159,228], [153,227], [165,228]],
+];
 export function walkingAction(c,loadout,t,atlas,state){
  Object.assign(config,loadout);
  const {x,face,jump,moving,summoned,attack,attackTime,version}=state;
@@ -507,6 +536,13 @@ export function walkingAction(c,loadout,t,atlas,state){
  const dragonScale=state.usePartyScale?partyScale.dragon*(visuals.dragon??1)/combatScale:.78;
  const dragonX=state.dragonScreen!=null?(state.dragonScreen-x)*face/combatScale:52+sz*.18,dragonY=(visuals.paws||0)/combatScale+(grounded?-sz*dragonScale*(config.element<3?.485:.5):-65)+(state.playerHeight??jump)/combatScale-(state.dragonFloorOffset||0)/combatScale,dragonFacing=(state.dragonFace||face)*face;
  
+ // A large guardian can completely cover the wizard at the summon point.
+ function drawGuardian(){
+  if(!dragonAlpha)return;
+  c.save();c.globalAlpha*=dragonAlpha;c.translate(dragonX,dragonY);
+  c.scale(dragonScale*dragonFacing,dragonScale);ally(c,0,0,t,charge,true);c.restore();
+ }
+ if(n>=4)drawGuardian();
  c.save();c.translate(0,shift);c.scale(wizardX,wizardY);
  const phase=attack==='staff'||attack==='melee'?attackTime:0,tilt=attack==='melee'?(Math.PI/4)*ease(span(phase,.04,.18))*(1-ease(span(phase,.28,.55))):attack==='staff'?(Math.PI/6)*ease(span(phase,0,.12))*(1-ease(span(phase,.27,.48))):0;
  let tip;
@@ -514,14 +550,20 @@ export function walkingAction(c,loadout,t,atlas,state){
  if(atlas?.naturalWidth){
  const row=config.costume%5,col=config.gender*3+((state.airborne??(jump>1))?2:moving?[0,1,2,1][Math.floor((state.walkDistance||0)/23)%4]:1);
  const w=atlas.naturalWidth/6,h=atlas.naturalHeight/5;
- c.imageSmoothingEnabled=true;c.save();c.translate(attack==='melee'?22:27,-32);c.rotate(tilt);c.scale(.98,.98);const p=drawWalkingStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0);c.restore();c.drawImage(atlas,col*w,row*h,w,h,-50,-100*(bootRows[config.costume]?.[col]??226)/256,100,100);
- tip={x:27+.98*(p.x*Math.cos(tilt)-p.y*Math.sin(tilt)),y:-32+.98*(p.x*Math.sin(tilt)+p.y*Math.cos(tilt))};
+ const [bootX,bootY]=walkAnchors[config.costume]?.[col]??[128,226];
+ c.imageSmoothingEnabled=true;
+ c.save();c.translate(gripX[config.staff],gripY);c.rotate(tilt);
+ c.scale(gripScale,gripScale);
+ const p=drawWalkingStaff(c,dragonCast?charge:attack==='staff'?1-ease(span(phase,.2,.48)):0);
+ c.restore();
+ c.drawImage(atlas,col*w,row*h,w,h,-100*bootX/256,-100*bootY/256,100,100);
+ tip=walkingStaffTip(config.staff,p,tilt);
  drawBook(c,t,charge);
  }else{tip=wizard(c,0,0,t,0,moving);}
  c.restore();
  // Convert the rotated staff tip back to the same space as the target.
  tip={x:tip.x*wizardX,y:tip.y*wizardY+shift};
- if(dragonAlpha>0){c.save();c.globalAlpha*=dragonAlpha;c.translate(dragonX,dragonY);c.scale(dragonScale*dragonFacing,dragonScale);ally(c,0,0,t,charge,true);c.restore();}
+ if(n<4)drawGuardian();
  if(sa&&sa.magicMode==='tracking'&&sa.attackTime>.12&&sa.attackTime<.46){const phase=sa.attackTime;
  const p=ease(span(phase,.12,.24)),a=1-ease(span(phase,.27,.46)),end=(sa.targetDistance??(sa.attackRange??300))/combatScale;
  staffBeam(c,tip.x,tip.y,end,sa.targetDistance!=null?((sa.targetY??floor-50)-floor+jump)/combatScale:tip.y,phase,p,a,staffProfile(),reduced);

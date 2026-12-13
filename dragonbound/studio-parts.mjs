@@ -1,3 +1,4 @@
+import {standingOn} from './platform-physics.mjs';
 import {drawDeck} from './platform-art.mjs'
 const ember='emberfall-traversal', crystal='crystaldeep-platforms', wood='elderwood-mechanisms',sand='dunewatch-platforms'
 export const decks={
@@ -70,7 +71,7 @@ export function advance(items,platforms,enemies,dt,x,h,grounded){
   p.elapsed+=dt
   const u=(1-Math.cos(Math.PI*2*p.elapsed/p.period))/2
   const dx=p.originX+p.dx*u-p.a,dh=p.originH-p.dy*u-p.h
-  if(grounded&&x>=p.a-8&&x<=p.b+8&&Math.abs(h-p.h)<2){carryX=dx;carryH=dh}
+  if(grounded&&standingOn(p,x,h)){carryX=dx;carryH=dh}
   for(const e of enemies)if(e.platform===p){
    e.x+=dx;e.anchor+=dx
    if(e.patrol){e.patrol.left+=dx;e.patrol.right+=dx}

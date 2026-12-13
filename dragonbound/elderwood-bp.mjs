@@ -1,12 +1,14 @@
+import {standingOn} from './platform-physics.mjs';
+import {moveGuard} from './enemy-movement.mjs';
 import {atScale} from './platform-art.mjs';
 import {elderFiles,floors,heights,elderTitles} from './elderwood.mjs';
 import {animal,door,object,woodDeck,drawBalanceParts,windmill,logSprite,loadElderArt} from './elderwood-art.mjs';
 const scale=.75;
 // Walkable tops measured on the original paintings; decorative arches have no bodies.
 const ledges=[
- [[1110,1630,651],[380,870,570],[1010,1450,409],[12,420,450],[292,785,359],[1360,1774,222]],
+ [[1110,1630,651],[380,870,570],[1010,1443,409],[12,420,446],[292,785,346],[1360,1774,222]],
  [[297,489,1174],[0,314,1039],[735,1086,1070],[263,543,855],[790,1086,788],[0,294,710],[629,824,636],[345,564,509],[805,1086,514],[0,316,423],[705,1086,250],[218,470,202]],
- [[1220,1390,632],[1010,1234,534],[530,840,570],[0,357,502],[1325,1740,397],[650,920,403],[905,1300,328],[225,535,390],[45,415,252],[1260,1610,204]],
+ [[1220,1390,632],[1010,1234,534],[530,840,570],[0,357,502],[1325,1740,397],[650,920,403],[896,1298,328],[298,544,400],[45,415,252],[1260,1610,204]],
  [[207,572,550],[645,1203,496],[1225,1550,550],[0,390,390],[1400,1774,390],[540,744,318],[1100,1320,317]]
 ];
 // Moving mechanisms use world coordinates above the floor. A spring at floor level
@@ -14,13 +16,13 @@ const ledges=[
 const devices=[
  [['spring',350,0],['wood',510,20,0,125],['balance',700,53],['span',880,65,70,0],['plate',1020,0],['wall',1150,0]],
  [['plate',100,0],['mill',235,0],['wood',345,0,52,414],['spring',126,0],['spring',301,109.5],['span',435,394],['wood',478,367,58,456],['spring',101,211],['spring',505,290],['spring',88,457.5],['spring',636,604.5],['balance',350,798]],
- [['lever',136,0],['wall',350,0],['wood',420,0,0,180],['spring',764,0],['plate',500,159],['wall',924,0],['span',852,144,85,0],['balance',840,102],['retract',690,158]],
+ [['lever',136,0],['wall',350,0],['wood',420,0,0,159],['spring',764,0],['plate',500,159],['wall',924,0],['span',852,144,85,0],['balance',840,102],['retract',690,158]],
  [['spring',324,0],['wood',486,20,0,188],['balance',604,110],['spring',1010,0],['wood',894,22,0,190]]
 ];
 const populations=[
- [['stump',0,.24],['boar',0,.58],['owl',1,.53],['stump',1,.83]],
- [['stump',0,.55],['boar',2,.6],['owl',4,.5],['moth',5,.5],['owl',8,.5],['moth',11,.5]],
- [['boar',0,.53],['stump',3,.84],['moth',1,.5],['elder',0,.89]],
+ [['stump',0,.24],['boar',0,.58],['owl',1,.53],['stump',1,.83],['owl',2,.59]],
+ [['stump',0,.55],['boar',2,.6],['owl',4,.5],['moth',5,.5],['owl',8,.5],['moth',11,.76]],
+ [['boar',0,.53],['stump',3,.84],['moth',1,.5],['elder',0,.84],['owl',2,.28]],
  [['boar',0,.28],['stump',0,.82],['owl',1,.55],['moth',3,.45],['elder',0,.56]]
 ];
 const exits=[[1230,0],[687,(1320-250)*scale],[1250,0],[665,(760-496)*scale]];
@@ -69,7 +71,7 @@ export class ElderStage {
  advance(dt,t,x,h,grounded,cleared){
   let carryX=0,carryH=0,launch=false;
   for(const d of this.devices){
-   if(d.kind==='plate'&&Math.abs(x-d.x)<42&&Math.abs(h-d.h)<25)d.on=true;
+   if(d.kind==='plate'&&grounded&&Math.abs(x-d.x)<42&&Math.abs(h-d.h)<25)d.on=true;
    if(d.kind==='wall'&&d.control.on)d.u=Math.min(1,d.u+dt*1.5);
    if(d.kind==='retract'){
     if(!this.powered||!dt)continue;
@@ -79,10 +81,10 @@ export class ElderStage {
     continue;
    }
    if(!d.surface)continue;
-   const p=d.surface,riding=grounded&&x>=p.a-8&&x<=p.b+8&&Math.abs(h-p.h)<2;
+   const p=d.surface,riding=grounded&&standingOn(p,x,h);
    if(d.kind==='spring'){
     if(grounded&&Math.abs(x-d.x)<28&&Math.abs(h-p.h)<15&&!d.cool){d.cool=.78;d.u=.13}
-    if(d.u>0){d.u-=dt;if(d.u<=0&&Math.abs(x-d.x)<36)launch=true}
+    if(d.u>0){d.u-=dt;if(d.u<=0&&grounded&&Math.abs(h-p.h)<15&&Math.abs(x-d.x)<36)launch=true}
     d.cool=Math.max(0,(d.cool||0)-dt);continue;
    }
    const oldX=(p.a+p.b)/2,oldH=p.h;
@@ -140,7 +142,7 @@ export class ElderStage {
   }
  }
  vine(p){const length=p.range*Math.sin(Math.PI*Math.min(1,p.age/.36));return Array.from({length:19},(_,i)=>[p.x+p.sign*length*i/18,p.h-32*Math.sin(i*Math.PI/18)+9*Math.sin(i*.45+p.age*18)])}
- ai(e,dt,t,x,h,hurt,log){
+ ai(e,dt,t,x,h,hurt,log,allies){
   e.poseTime=Math.max(0,(e.poseTime||0)-dt);e.hit=Math.max(0,(e.hit||0)-dt);e.effectTime=Math.max(0,(e.effectTime||0)-dt);if(e.hp<=0||e.dormant||e.arrival>0)return;
   const ground=e.platform.h,dir=Math.sign(x-e.x)||-1,gap=Math.abs(x-e.x),boss=e.species==='thornak',phase=e.hp/e.maxHp>.7?0:e.hp/e.maxHp>.35?1:2;
   const p=elderBalance[e.species],contact=()=>{if(elderContact(e,x,h))hurt(e.dash>0?p.attack:p.contact,e.species,p.contact>=9?1.25:.9)};
@@ -150,13 +152,10 @@ export class ElderStage {
   const heavy=e.species==='stump'||e.species==='elder';
   e.guard=heavy&&!e.cast&&!e.hit&&!e.poseTime&&((t+e.anchor*.013)%(e.species==='elder'?5:7))<(e.species==='elder'?1.25:.65);
   if(e.dash>0){e.dash=Math.max(0,e.dash-dt);e.x+=e.dir*dt*(e.species==='boar'?220:170);if(e.species==='owl')e.hover=Math.max(0,e.hover-20)}
-  else if(!e.cast&&!e.hit&&!e.poseTime&&!e.guard&&near&&gap>(boss?125:heavy?48:36)){
-   const reach=boss?45:heavy?65:Infinity;
-   e.x=Math.max(e.anchor-reach,Math.min(e.anchor+reach,e.x+dir*Math.min(p.speed*dt,gap-(boss?125:heavy?48:36))));
-  }
+  else moveGuard(e,dt,x,p.speed,{near,stop:boss?125:heavy?48:36,leash:boss?45:heavy?65:Infinity,inset:14,allies});
   e.x=Math.max(e.platform.a+14,Math.min(e.platform.b-14,e.x));
   contact();if(e.dash>0)return;
-  if(e.cast>0){e.cast-=dt;if(e.cast>0)return;
+  if(e.cast>0){e.cast=Math.max(0,e.cast-dt);if(e.cast>0)return;
    e.poseTime=.32;const origin=e.x+e.dir*(boss?63:22),height=ground+(boss?122:50)+(e.hover||0);
    if(e.move==='log'||e.species==='moth'){const ballistic=boss?360:0,flight=boss?1.25-phase*.12:Math.max(.45,Math.hypot(x-origin,h+50-height)/200);
     this.hazards.push({type:boss?'log':'orb',x:origin,h:height,v:(x-origin)/flight,vh:(h+50-height)/flight+ballistic*flight/2,g:ballistic,age:0,damage:boss?17:p.attack})

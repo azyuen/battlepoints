@@ -23,9 +23,55 @@ export function movementColumn(ms,step){
  return sequence[Math.floor(ms/step)%4];
 }
 
-export function canMove(e){
- return e.hp>0 && e.kind!=='bell' && !e.dormant && !(e.arrival>0 || e.freeze>0 ||
+function readyToWalk(e){
+ return e.hp>0 && !e.dormant && !(e.arrival>0 || e.freeze>0 ||
    e.cast>0 || e.hit>0 || e.poseTime>0 || e.dash>0);
+}
+
+export function canMove(e){
+ return e.kind!=='bell' && readyToWalk(e);
+}
+
+// A guard paces its own ledge until the player comes within sight. A small
+// margin on retreat keeps it from turning back and forth at the boundary.
+// Explicit patrols (e.g. Frostveil wraiths) always follow their authored path.
+export function moveGuard(e,dt,x,speed,{near,stop=36,leash=Infinity,sight=320,inset=16,allies=[]}){
+ const boss=e.kind==='bell',gap=Math.abs(x-e.x),p=e.platform;
+ e.engaged=near&&(boss||gap<=sight+(e.engaged?65:0));
+ if(!readyToWalk(e)||e.guard)return;
+ const home=e.anchor??e.x;
+ const edge=p?Math.min(inset,(p.b-p.a)/2):0;
+ const left=p?p.a+edge:-Infinity,right=p?p.b-edge:Infinity;
+ let dx;
+ const pacing=!boss&&p&&(e.patrol||!e.engaged);
+ if(pacing){
+  const radius=Math.min(56,leash/2);
+  const a=Math.max(left,e.patrol?.left??home-radius);
+  const b=Math.min(right,e.patrol?.right??home+radius);
+  if(b-a<1)return;
+  if(e.x<=a)e.paceDir=1;
+  else if(e.x>=b)e.paceDir=-1;
+  else e.paceDir??=e.patrol?.dir??(Math.floor(home)%2?1:-1);
+  const target=e.paceDir<0?a:b;
+  dx=e.paceDir*Math.min(Math.abs(target-e.x),speed*dt*(e.patrol?1:.55));
+ }else{
+  if(!e.engaged||gap<=stop)return;
+  const target=Math.max(home-leash,Math.min(home+leash,x-Math.sign(x-e.x)*stop));
+  dx=Math.sign(target-e.x)*Math.min(Math.abs(target-e.x),speed*dt);
+ }
+ // Slow to a stop behind another guard instead of stacking sprites. Never
+ // push the other actor, especially during a telegraph or on a narrow deck.
+ if(!boss)for(const other of allies){
+  if(other===e||other.platform!==p||other.hp<=0||other.dormant||other.arrival>0)continue;
+  const distance=other.x-e.x;
+  if(distance*dx<=0)continue;
+  const spacing=e.kind==='sentinel'||other.kind==='sentinel'?94:80;
+  if(Math.abs(distance)<spacing+Math.abs(dx)){
+   if(pacing)e.paceDir=-Math.sign(dx);
+   dx=Math.sign(dx)*Math.max(0,Math.abs(distance)-spacing);
+  }
+ }
+ e.x=Math.max(left,Math.min(right,e.x+dx));
 }
 
 // Draw in the same local coordinates as the idle pose. Return false to use

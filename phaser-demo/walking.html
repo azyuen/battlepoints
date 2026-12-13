@@ -153,6 +153,7 @@ body.embedded:not(.in-combat) #controls button:active::before{background-positio
 @media (orientation:landscape) and (min-width:800px){
  body.embedded main{padding:0 12px 12px;min-height:100dvh}
  body.embedded #playfield:not(.expanded){display:grid!important;grid-template-columns:minmax(0,1.7fr) minmax(240px,1fr);grid-template-areas:"heading hud" "stage potions" "stage log" "stage hint" "controls message";grid-template-rows:auto auto minmax(100px,1fr) auto auto;gap:8px 14px;align-items:start;padding:8px 0!important;flex:1 0 auto;min-height:0}
+ body.embedded.in-combat #playfield:not(.expanded) #bpPause{grid-area:heading;justify-self:end;position:static;align-self:center}
  body.embedded #playfield:not(.expanded) #sceneHeading{grid-area:heading;padding:8px 4px!important;min-width:0}
  body.embedded #playfield:not(.expanded) #stage{grid-area:stage;width:100%!important;height:auto!important;aspect-ratio:16/9;align-self:center;border-radius:9px;overflow:hidden}
  body.embedded #playfield:not(.expanded) #stage canvas{object-fit:contain}
@@ -175,6 +176,7 @@ body.embedded:not(.in-combat) #controls button:active::before{background-positio
 @media (hover:hover) and (pointer:fine){body.embedded #playfield #controls button[data-key]::after{content:attr(data-key)!important;display:block!important;position:absolute;bottom:0;right:0;background:#172638;color:white;border-radius:4px;padding:2px 5px;font:600 11px system-ui;pointer-events:none}.bp-potion[data-key]::after{content:attr(data-key);font:600 11px system-ui;margin-left:4px}}
 /* Entry countdown is confined to the game canvas, not the HUD or gamepad. */
 #stage{position:relative}
+body.in-combat #stage{touch-action:none}
 #bpCountdown{position:absolute;inset:0;z-index:25;display:grid;place-items:center;background:rgba(8,15,25,.28);color:#ffe8b5;font:bold clamp(48px,13vmin,100px) Georgia,serif;text-shadow:0 3px 12px #000;pointer-events:auto}
 #bpCountdown[hidden]{display:none}
 body.in-combat #startGame{display:none!important}
@@ -200,13 +202,14 @@ body.in-combat #playfield:not(.expanded) #sceneHeading{padding-right:155px!impor
 </style><script>(()=>{const root=document.documentElement,m=matchMedia('(prefers-color-scheme: dark)');function sync(){let theme;try{if(parent!==window)theme=parent.document.documentElement.dataset.theme}catch{}root.dataset.theme=theme==='dark'||(!theme&&m.matches)?'dark':'light'}sync();m.addEventListener('change',sync);try{if(parent!==window)new MutationObserver(sync).observe(parent.document.documentElement,{attributes:true,attributeFilter:['data-theme']})}catch{}})();</script></head><body><script>if(parent!==window&&new URLSearchParams(location.search).has('game'))document.body.classList.add('loading-trial')</script><style>.loading-trial main{visibility:hidden}</style><main><small>Battle Points · Dragonbound</small><h1>Battle Point Encounters</h1><div id="playfield"><div id="sceneHeading" style="padding:6px 8px;font-weight:700;font-size:13px"></div><div id="combatHud"><div><span id="hpText">HP</span><progress id="hpBar" max="100" value="100"></progress></div><div><span id="mpText">MP</span><progress id="mpBar" max="100" value="100"></progress></div><span id="combatCount"></span></div><div id="stage" role="img" aria-label="Wizard and dragon travelling through Frozen Clock Tower"></div>
 <div id="sceneMessage"></div><button type="button" id="devSkip" hidden style="position:absolute;top:8px;right:8px;z-index:20;pointer-events:auto;touch-action:manipulation;margin:0;padding:6px 9px;font-size:11px;background:#172638dd;color:white;">DEV: Skip stage →</button><div id="mechanismHint" role="status"></div><section id="battleJournal" aria-label="Battle log"><div class="journalTitle">Battle log <span id="battleTotals"></span></div><div id="battleEntries" role="log" aria-live="off"></div></section><nav id="controls"><div class="move"><button type="button" id="left" data-label="Left" aria-label="Left"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="right" data-label="Right" aria-label="Right"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="actions"><button type="button" id="jump" data-label="Jump" aria-label="Jump"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l7-7 7 7M12 4v16"/></svg></button><button type="button" id="attack" data-label="Cast" aria-label="Staff attack"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 10-12h-8z"/></svg></button><button type="button" id="melee" data-label="Strike" aria-label="Staff strike">⚔</button><button type="button" id="summon" data-label="Dragon" aria-label="Summon dragon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19l4-8 5 3 4-9 5 4-3 4 3 5-8-2-4 5zM16 5l-2-3"/></svg></button></div></nav><button type="button" id="full" aria-label="Toggle fullscreen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button></div>
 <div class="settings"><label>Encounter environment <select id="version"><option value="0">Frostveil</option><option value="1">Tidal Observatory</option><option value="2">Brass Foundry</option></select></label><label hidden><input id="reduced" type="checkbox"> Reduced motion</label></div>
-<div id="loadout"></div><p id="wallet">Demo balance: 2100 BP · Entry: 100 BP</p><p id="encounterName">Next: Frostveil</p><p id="rewardResult" role="status"></p><button id="startGame" type="button" style="width:100%;margin-top:12px;background:#405f56;color:white">Enter encounter · 100 BP</button><p id="status" role="status">Loading original game sprites…</p><p>Hold Left or Right to explore. Jump and attack together. Summon calls your dragon for one attack. Keyboard: ←/→ move, ↑ jump, A cast/interact, S melee, D dragon, 1 HP potion, 2 MP potion.</p><p><a href="./">Effects Lab</a> · <a href="../dragonbound/">Dragonbound</a></p></main><dialog id="defeatDialog"><h2>Defeated</h2><p>As your strength fades, an ancient protection spell transports you safely back to camp.</p><p id="defeatSummary"></p><button id="defeatReturn">Return to camp</button></dialog><dialog id="victoryDialog"><h2>Victory!</h2><p>Guardian pacified. The corruption is suppressed for now.</p><div class="victoryArt"><canvas id="victoryClosed"></canvas><canvas id="victoryOpen"></canvas><canvas id="victoryPrize"></canvas></div><p id="victoryLabel"></p><button id="victoryAction">Open victory chest</button></dialog>
+<div id="loadout"></div><p id="wallet">Demo balance: 2100 BP · Entry: 100 BP</p><p id="encounterName">Next: Frostveil</p><p id="rewardResult" role="status"></p><button id="startGame" type="button" style="width:100%;margin-top:12px;background:#405f56;color:white">Enter encounter · 100 BP</button><p id="status" role="status">Loading original game sprites…</p><p>Hold Left or Right to explore. Jump and attack together. Summon calls your dragon for one attack. Keyboard: ←/→ move, ↑ jump, ↓ or swipe down on the scene to drop through a ledge, A cast/interact, S melee, D dragon, 1 HP potion, 2 MP potion.</p><p><a href="./">Effects Lab</a> · <a href="../dragonbound/">Dragonbound</a></p></main><dialog id="defeatDialog"><h2>Defeated</h2><p>As your strength fades, an ancient protection spell transports you safely back to camp.</p><p id="defeatSummary"></p><button id="defeatReturn">Return to camp</button></dialog><dialog id="victoryDialog"><h2>Victory!</h2><p>Guardian pacified. The corruption is suppressed for now.</p><div class="victoryArt"><canvas id="victoryClosed"></canvas><canvas id="victoryOpen"></canvas><canvas id="victoryPrize"></canvas></div><p id="victoryLabel"></p><button id="victoryAction">Open victory chest</button></dialog>
 <script src="../dragonbound/vendor/phaser.min.js"></script><script type="module">
 import {combatStats,strike,incoming,enemyProfile,enemyHealth} from '../dragonbound/encounter-stats.mjs?v=rpgscale17';
 import {walkingAction,walkingCastTip,config,growthNames,elements,costumeNames,staffNames,bookNames,motion,texturesReady,lootPortrait,eggPortrait} from '../dragonbound/effects.mjs?v=combat15';
+import {gravity, jumpSpeed, springSpeed, standingOn, landingSurface, canDrop, JumpWindow} from '../dragonbound/platform-physics.mjs';
 import {drawDeck} from '../dragonbound/platform-art.mjs';
 import {loadBoss,combatPose,drawBoss} from '../dragonbound/boss-animation.mjs';
-import {movement,canMove} from '../dragonbound/enemy-movement.mjs';
+import {movement,canMove,moveGuard} from '../dragonbound/enemy-movement.mjs';
 import {towerEnemy} from '../dragonbound/tower-enemies.mjs?v=frostBP3';
 import {tideEnemy,tideLeviathan} from '../dragonbound/tide-art.mjs';
 import {foundryEnemy,brassColossus} from '../dragonbound/foundry-art.mjs';
@@ -335,7 +338,7 @@ function selectRoom(){
   if(room<lastRoom)questImage(room+1);
   return;
  }
- if(atlasMode){realmStage=new StageClass(room);im=realmHalls[room];platforms=realmStage.platforms;return}im=encounter.prefix==='storm'?(room===3?stormDocks:room===2?stormTower:room===1?stormObservatory:stormSky):encounter.prefix==='tower'?(room===1&&tallGlacier.naturalWidth? tallGlacier:room===2&&tallTower.naturalWidth?tallTower:frostHalls[room]):halls[encounter.prefix][roomArt[room]];platforms=stormMode()?stormPlatforms():towerMode()?towerPlatforms:glacierPlatforms;portalSide=-1;leverPose=0;portalFlash=0;}
+ if(atlasMode){realmStage=new StageClass(room);im=realmHalls[room];platforms=realmStage.platforms;return}im=encounter.prefix==='storm'?(room===3?stormDocks:room===2?stormTower:room===1?stormObservatory:stormSky):encounter.prefix==='tower'?(room===1?tallGlacier:room===2?tallTower:frostHalls[room]):halls[encounter.prefix][roomArt[room]];platforms=stormMode()?stormPlatforms():towerMode()?towerPlatforms:glacierPlatforms;portalSide=-1;leverPose=0;portalFlash=0;}
 const towerMode=()=>encounter.prefix==='tower'&&room===2&&im===tallTower;
 const stormMode=()=>encounter.prefix==='storm';
 // Frostveil-only balance pass; other realms retain existing tuning.
@@ -414,11 +417,13 @@ function portalUse() {
   groundedPlatform = true;
   state.attack = null;
   shots.length = 0;
+  jumpWindow.reset();
+  hitCooldown = Math.max(hitCooldown, .7);
   portalFlash = 0.65;
   return true;
 }
 function drawPortals(c){const sizeFactor=state.visuals?.object??1;if(!towerMode()||!mechanismAtlas.naturalWidth)return;const sprite=(i,x,y,size)=>c.drawImage(mechanismAtlas,i%6*256,Math.floor(i/6)*256,256,256,x-size/2,y-size*240/256,size,size);for(const p of portalPoints()){const x=p.x-camera,y=floorY()-p.h; c.save();c.translate(x,y);c.scale(sizeFactor*170/256,sizeFactor*170/256);c.beginPath();c.moveTo(-65,0);c.lineTo(-65,-122);c.bezierCurveTo(-65,-189,65,-189,65,-122);c.lineTo(65,0);c.closePath();c.clip();const light=c.createRadialGradient(0,-90,5,0,-90,106);light.addColorStop(0,'#fffdf0');light.addColorStop(.58,'#91eaff');light.addColorStop(1,'#527dc7');c.globalAlpha=.8+.15*Math.sin(clock*4);c.fillStyle=light;c.fillRect(-68,-185,136,185);c.restore();sprite(31,x,y,170*sizeFactor);if(p===frostDoors[0]){c.save();c.font='bold 24px Georgia';c.textAlign='center';c.fillStyle='#ffe5a0';c.fillText(portalSide<0?'←':'→',x,y-132*sizeFactor);c.restore();}}c.save();c.translate(frostSwitch.x-camera,floorY()-frostSwitch.h);c.scale(110*sizeFactor/256,110*sizeFactor/256);c.translate(-128,-240);const sx=1024,sy=256;c.drawImage(mechanismAtlas,sx+44,sy+131,167,110,44,131,167,110);c.drawImage(mechanismAtlas,sx+107,sy+131,15,38,123,131,15,38);c.translate(132,176);c.rotate(-.68+1.38*leverPose);c.drawImage(mechanismAtlas,sx+114,sy+80,38,34,-18,-96,38,34);c.drawImage(mechanismAtlas,sx+125,sy+111,15,65,-7,-65,15,65);c.restore();}
-const surfaceAt=(x,h)=>platforms.find(p=>x>=p.a-9&&x<=p.b+9&&Math.abs(p.h-h)<2);
+const jumpWindow = new JumpWindow();
 const stormMechanisms=new Image();
 stormMechanisms.src='../dragonbound/assets/stormreach-mechanisms.webp';
 function stormPlatforms(){const end=levelEnd();if(room===3)return [{a:0,b:1536,h:0,built:true},...[[430,560],[760,890],[1100,1230]].map(([a,b],i)=>({a,b,h:35,lift:true,low:35,high:190+i*20,phase:i*2})),...[[260,415,155],[575,745,190],[905,1085,210],[1245,1450,230]].map(([a,b,h])=>({a,b,h}))];if(room===2)return [{a:0,b:900,h:0,built:true},...[[16,290,775],[280,594,700],[8,214,624],[151,365,600],[445,594,547],[8,171,475],[114,305,432],[279,365,402],[416,580,400],[30,225,267],[188,577,228]].map(([a,b,y])=>({a:a*1.5,b:b*1.5,h:(830-y)*1.5,built:true})),{a:565,b:630,h:215,lift:true,low:215,high:642,phase:0},{a:90,b:205,h:40,step:true}];if(room===1)return [{a:0,b:1536,h:0,built:true},...[[0,390,166],[1146,1536,166],[0,390,338],[1146,1536,338]].map(([a,b,h])=>({a,b,h,built:true})),...[[545,685,117],[695,835,172],[845,985,227],[695,835,282],[545,685,337],[395,535,282]].map(([a,b,h])=>({a,b,h})),...[[424,0],[1112,Math.PI]].map(([x,phase])=>({a:x-57,b:x+57,h:phase?338:62,lift:true,low:62,high:338,phase}))];return [{a:0,b:end+65,h:0},...[[.36,58],[.48,112],[.60,58],[.72,112],[.81,58]].map(([x,h])=>({a:end*x-65,b:end*x+65,h}))];}
@@ -434,10 +439,12 @@ function atlasCameraY() {
   return Math.max(0, Math.min(bottom, realmStage.floor - state.jump - (H-115)));
 }
 function platformStep(dt) {
+  // Remember each moving surface before the realm or level editor advances it.
+  for (const p of platforms) p.previousH = p.h;
   if(studio){
     const step=components.advance(extras,platforms,enemies,dt,world,state.jump,groundedPlatform);
     world+=step.carryX;state.jump+=step.carryH;
-    if(step.launch){vy=step.launch;groundedPlatform=false;fallPeak=fanSafeHeight=state.jump}
+    if(step.launch){jumpWindow.reset();vy=step.launch;groundedPlatform=false;fallPeak=fanSafeHeight=state.jump}
     if(step.portal){
       world=step.portal.x;state.jump=step.portal.h;vy=0;groundedPlatform=true;
       fallPeak=fallOrigin=fanSafeHeight=null;
@@ -448,7 +455,8 @@ function platformStep(dt) {
     world += move.carryX;
     state.jump += move.carryH;
     if (move.launch) {
-      vy = 530;
+      jumpWindow.reset();
+      vy = springSpeed;
       groundedPlatform = false;
       fallPeak = state.jump;
       fanSafeHeight = state.jump;
@@ -461,7 +469,8 @@ function platformStep(dt) {
         .sort((a, b) => b[1] - a[1])[0]
     : null;
   if (fan) {
-    const [x, h, top] = fan;
+    const top = fan[2];
+    jumpWindow.reset();
     fanSafeHeight = top;
     groundedPlatform = false;
     vy = Math.min(185, Math.max(-90, (top - state.jump) * 5));
@@ -471,44 +480,31 @@ function platformStep(dt) {
   if (stormMode() && room >= 1) {
     for (const p of platforms.filter((p) => p.lift)) {
       const old = p.h;
-      const riding =
-        groundedPlatform && world >= p.a - 9 && world <= p.b + 9 && Math.abs(state.jump - old) < 2;
+      const riding = groundedPlatform && standingOn(p, world, state.jump);
       const travel = 0.5 - 0.5 * Math.cos(clock * 0.42 + p.phase);
-      const u = room === 1 ? Math.max(0, Math.min(1, (travel - 0.12) / 0.76)) : travel;
+      const u = Math.max(0, Math.min(1, (travel - 0.12) / 0.76));
       p.h = p.low + (p.high - p.low) * u;
       if (riding) state.jump += p.h - old;
-      else if (
-        p.h > old &&
-        world >= p.a &&
-        world <= p.b &&
-        state.jump >= old &&
-        state.jump <= p.h &&
-        vy <= 0
-      ) {
-        state.jump = p.h;
-        fallDamage(p.h);
-        vy = 0;
-        groundedPlatform = true;
-      }
     }
   }
   const old = state.jump;
-  if (groundedPlatform && !surfaceAt(world, old)) groundedPlatform = false;
+  if (groundedPlatform && !platforms.some(p => standingOn(p, world, old))) {
+    groundedPlatform = false;
+    jumpWindow.walkOff();
+  }
   if (!groundedPlatform || vy > 0) {
     fallOrigin ??= old;
     fallPeak = Math.max(fallPeak ?? old, old);
-    state.jump = old + vy * dt;
+    state.jump = old + vy * dt - (fan ? 0 : gravity * dt * dt / 2);
     fallPeak = Math.max(fallPeak, state.jump);
-    if (!fan) vy -= 650 * dt;
+    if (!fan) vy -= gravity * dt;
     else if (Math.abs(state.jump - fan[2]) < 1) {
       state.jump = fan[2];
       vy = 0;
     }
     if (vy <= 0) fanAscent = false;
     if (vy <= 0) {
-      const landing = platforms
-        .filter((p) => world >= p.a - 9 && world <= p.b + 9 && old >= p.h && state.jump <= p.h)
-        .sort((a, b) => b.h - a.h)[0];
+      const landing = landingSurface(platforms, world, old, state.jump);
       if (landing) {
         state.jump = landing.h;
         fallDamage(landing.h);
@@ -524,6 +520,10 @@ function platformStep(dt) {
     }
   }
   if(quest&&groundedPlatform)airJump=true;
+  if(jumpWindow.advance(dt,groundedPlatform)) startJump();
+  updatePlatformCamera();
+}
+function updatePlatformCamera(){
   cameraY = quest?questCamera():atlasMode
     ? atlasCameraY()
     : stormMode()
@@ -554,7 +554,24 @@ function floorY(){if(quest)return map.floor-cameraY;if(atlasMode)return realmSta
 function actorFloorY(){return floorY()-(frostBP()||stormMode()||elderMode||crystalMode||duneMode||emberMode||voidMode?4:0);}
 function groundOffset(){return actorFloorY()-277;}
 function shadow(c,x,y,rx,ry,alpha=.72){c.save();c.globalAlpha*=alpha;c.translate(x,y);c.scale(1,ry/rx);const q=c.createRadialGradient(0,0,0,0,0,rx);q.addColorStop(0,'#101b32');q.addColorStop(.48,'#101b32');q.addColorStop(.76,'#101b3299');q.addColorStop(1,'#101b3200');c.fillStyle=q;c.beginPath();c.arc(0,0,rx,0,Math.PI*2);c.fill();c.restore();}
-function partyShadows(c){if(platformMode()){const support=(x,h)=>platforms.filter(p=>x>=p.a&&x<=p.b&&p.h<=h+1&&h-p.h<=70).sort((a,b)=>b.h-a.h)[0];const p=support(world,state.jump);if(p)shadow(c,state.x,actorFloorY()-p.h+3,45,10,.4*Math.max(0,1-(state.jump-p.h)/70));if(state.attack==='dragon'){const d=support(state.dragonWorld,state.jump);if(d)shadow(c,state.dragonWorld-camera,actorFloorY()-d.h+3,45,10,.35*Math.max(0,1-(state.jump-d.h)/70));}return;}shadow(c,state.x,actorFloorY()+3,60*(1-state.jump/220),15,.48*(1-state.jump/160));if(state.attack==='dragon'){const size=[60,82,112,158,190][loadout.growth-1],a=Math.min(1,state.attackTime/.32,Math.max(0,(1.35-state.attackTime)/.4));shadow(c,state.dragonWorld-camera,actorFloorY()+2,size*.76,Math.max(15,size*.10),.48*a);}}
+function partyShadows(c){
+ const decks=platformMode()||studioFlat;
+ function cast(x,screenX,h,radius,alpha){
+  let surface=decks?-Infinity:0;
+  if(decks)for(const p of platforms){
+   if(x>=p.a&&x<=p.b&&p.h<=h+1)surface=Math.max(surface,p.h);
+  }
+  const gap=Math.max(0,h-surface),fade=decks?70:160;
+  if(gap<fade)shadow(c,screenX,floorY()-surface+3,radius*(1-gap/220),decks?10:15,alpha*(1-gap/fade));
+ }
+ cast(world,state.x,state.jump,(decks?45:60)*(state.visuals?.wizard??1),decks ? .4 : .48);
+ // The summon stays where it landed, even if the wizard changes ledges.
+ if(state.dragonLife>0){
+  const size=[60,82,112,158,190][loadout.growth-1]*(state.visuals?.dragon??1);
+  const fade=Math.min(1,state.dragonLife/.25,(state.dragonAction?.attackTime??1)/.18);
+  cast(state.dragonWorld,state.dragonWorld-camera,state.dragonHeight,.48*size,.35*fade);
+ }
+}
 function drawObservatoryDoor(c){
  const x=stormDoors[room].x-camera,y=floorY()-stormDoors[room].h,u=observatoryOpen;
  c.save();c.translate(x,y);c.scale(state.visuals?.object??1,state.visuals?.object??1);
@@ -570,7 +587,7 @@ function drawObservatoryDoor(c){
 }
 function background(c){
  if(quest){paintQuest(c,map,im,camera,cameraY,placed&&stormClear(),clock);return}
- if(atlasMode){if(im.naturalWidth)c.drawImage(im,-camera,-cameraY,realmStage.width,realmStage.height);realmStage.draw(c,camera,floorY(),clock,state.visuals?.object);return}if(stormMode()&&room>=1&&im.naturalWidth){c.drawImage(im,-camera,-cameraY,room===2?900:1536,room===2?1350:724);drawStormPlatforms(c);if(towerStorm())drawStormTowerMechanisms(c);if(observatoryStorm()||towerStorm())drawObservatoryDoor(c);return;}if(platformMode()&&!stormMode()){c.drawImage(im,-camera,-cameraY,PW,PH);return;}const iw=im.naturalWidth,ih=im.naturalHeight;if(!iw||!ih){c.fillStyle='#172638';c.fillRect(0,0,W,H);return}
+ if(atlasMode){if(im.naturalWidth)c.drawImage(im,-camera,-cameraY,realmStage.width,realmStage.height);realmStage.draw(c,camera,floorY(),clock,state.visuals?.object);return}if(stormMode()&&room>=1&&im.naturalWidth){c.drawImage(im,-camera,-cameraY,room===2?900:1536,room===2?1350:724);drawStormPlatforms(c);if(towerStorm())drawStormTowerMechanisms(c);if(observatoryStorm()||towerStorm())drawObservatoryDoor(c);return;}if(platformMode()&&!stormMode()){if(im.naturalWidth)c.drawImage(im,-camera,-cameraY,PW,PH);return;}const iw=im.naturalWidth,ih=im.naturalHeight;if(!iw||!ih){c.fillStyle='#172638';c.fillRect(0,0,W,H);return}
  const scale=encounter.prefix==='storm'?skywalkScale():Math.max(W/iw,285/(527*ih/683)),dw=iw*scale,dh=ih*scale,max=Math.max(0,dw-W),offset=Math.min(max,camera);
  c.imageSmoothingEnabled=true;c.drawImage(im,0,0,iw,ih,-offset,stormMode()?H-dh:0,dw,dh);
  if(dh<H){c.fillStyle='#263443';c.fillRect(0,dh,W,H-dh)}drawStormPlatforms(c);
@@ -767,42 +784,17 @@ function placeRoomEnemies() {
   const order = roomOrder();
   if (stormMode()) {
     platforms = stormPlatforms();
-    const slots =
-      room === 3
-        ? [0, 4, 0, 1, 5, 5, 0, 6, 0, 2, 7, 3, 7, 0]
-        : room === 2
-          ? [0, 1, 2, 3, 4, 5, 6, 0, 7, 8, 9, 10, 11, 6, 0, 11]
-          : room === 1
-            ? [0, 0, 1, 5, 6, 7, 0, 8, 9, 10, 0, 4, 3, 2]
-            : [0, 1, 0, 2, 4, 0, 0, 0];
+    // [platform, world x]. Skywalk scales to the viewport. Other rooms
+    // keep the painted coordinates, with clear space at each lift landing.
+    const slots = [
+      [[0,.25],[1],[0,.48],[2],[4],[0,.67],[0,.85],[5]],
+      [[0,305],[0,522],[1,182],[5],[6],[7],[0,1290],[8],[9],[10],[0,966],[4,1241],[3,188],[2,1335]],
+      [[0,292],[1,395],[2,646],[3,150],[4,492],[5,726],[6,68],[0,545],[7,290],[8,480],[9,750],[10,175],[11,580],[6,206],[0,770],[11,760]],
+      [[0,257],[4],[0,396],[1],[5,615],[5,715],[0,699],[6],[0,986],[2],[7,1284],[3],[7,1407],[0,1400]],
+    ][room];
     order.forEach((kind, i) => {
-      const p = platforms[slots[i]],
-        x =
-          observatoryStorm() && i === 11
-            ? 1285
-            : slots[i]
-              ? (p.a + p.b) / 2
-              : levelEnd() *
-                (room === 3
-                  ? [0.18, 0.3, 0.33, 0.39, 0.45, 0.5, 0.56, 0.62, 0.69, 0.75, 0.81, 0.87, 0.92, 0.97]
-                  : room === 2
-                    ? [
-                        0.23, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.65, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.92,
-                        0.5,
-                      ]
-                    : room === 1
-                      ? [0.23, 0.34, 0.43, 0.52, 0.65, 0.74, 0.83, 0.96, 0.5, 0.5, 0.7, 0.5, 0.5, 0.5]
-                      : [0.3, 0.36, 0.48, 0.6, 0.81, 0.72, 0.88, 0.97])[i];
-      const sx =
-        room === 2
-          ? Math.max(
-              p.a + 20,
-              Math.min(
-                p.b - 20,
-                [350, 360, 660, 150, 765, 180, 85, 560, 340, 480, 750, 175, 410, 220, 770, 760][i],
-              ),
-            )
-          : x;
+      const [deck, position] = slots[i], p = platforms[deck];
+      const sx = position === undefined ? (p.a + p.b) / 2 : room ? position : levelEnd() * position;
       enemies.push({
         x: sx,
         anchor: sx,
@@ -844,17 +836,14 @@ function placeRoomEnemies() {
     return;
   }
   if (platformMode()) {
+    // Leave both teleport destinations safe and spread the Glacier
+    // guards along the climb, away from the narrow outcrop past the camera.
     const slots = towerMode()
-      ? [0, 1, 2, 4, 1, 2, 4, 1, 2, 0, 4, 0]
-      : [0, 1, 10, 11, 12, 17, 18, 13, 8, 6];
+      ? [[0,283],[1,64],[2,1020],[4,837],[1,293],[3,539],[4,530],[3,773],[2,1250],[0,937],[4,225],[0,611]]
+      : [[0,363],[1],[10],[11],[12],[3],[5],[13],[8],[6]];
     order.forEach((kind, i) => {
-      const p = platforms[slots[i]],
-        x =
-          i === 0
-            ? 260
-            : towerMode()
-              ? p.a + Math.max(20, (p.b - p.a) * (0.2 + 0.15 * (i % 5)))
-              : (p.a + p.b) / 2;
+      const [deck, position] = slots[i], p = platforms[deck];
+      const x = position ?? (p.a + p.b) / 2;
       enemies.push({
         x,
         anchor: x,
@@ -906,7 +895,7 @@ function placeRoomEnemies() {
   }
   placed = true;
 }
-function resetRoom(){potionDrops.length=0;potionPuffs.length=0;fallOrigin=null;fallPeak=null;fanSafeHeight=null;fallDust=[];fanAscent=false;fanCooldown=0;clearAttacks();observatoryOpen=0;damageLabels.length=0;playerBolts.length=0;state.dragonLife=0;world=65;camera=0;cameraY=0;groundedPlatform=true;state.x=65;state.face=1;state.jump=quest?map.entryHeight:realmStage?.entryHeight||0;if(quest)cameraY=questCamera();vy=0;recoil=0;state.attack=null;state.attackTime=0;state.target=null;state.targetDistance=null;enemies.length=0;shots.length=0;sparks.length=0;spawned=0;spawn=.5;bossSpawned=false;placed=false;mobileQueue=[];}
+function resetRoom(){jumpWindow.reset();potionDrops.length=0;potionPuffs.length=0;fallOrigin=null;fallPeak=null;fanSafeHeight=null;fallDust=[];fanAscent=false;fanCooldown=0;clearAttacks();observatoryOpen=0;damageLabels.length=0;playerBolts.length=0;state.dragonLife=0;world=65;camera=0;cameraY=0;groundedPlatform=true;state.x=65;state.face=1;state.jump=quest?map.entryHeight:realmStage?.entryHeight||0;if(quest)cameraY=questCamera();vy=0;recoil=0;state.attack=null;state.attackTime=0;state.target=null;state.targetDistance=null;enemies.length=0;shots.length=0;sparks.length=0;spawned=0;spawn=.5;bossSpawned=false;placed=false;mobileQueue=[];}
 let bossStartHeight=0;
 let bossIntro=0,bossStart=0,death=null,totalDealt=0;
 const enemyName=k=>k==='bell'?encounter.boss:({tower:{cog:'Cog crawler',wraith:'Frost wraith',sentinel:'Frozen sentinel'},tide:{cog:'Crab',wraith:'Ray',sentinel:'Jelly'},storm:{cog:'Sky drone',wraith:'Wind spirit',sentinel:'Sky griffin'},foundry:{cog:'Mite',wraith:'Drone',sentinel:'Guard'}}[encounter.prefix]?.[k]||k);
@@ -917,6 +906,21 @@ rewardAtlas.src='../dragonbound/assets/reward-atlas.webp';
 function victoryPopup(item){const d=document.getElementById('victoryDialog'),closed=d.querySelector('#victoryClosed'),open=d.querySelector('#victoryOpen'),prize=d.querySelector('#victoryPrize'),btn=d.querySelector('#victoryAction'),label=d.querySelector('#victoryLabel');d.classList.remove('opening','revealed');label.textContent=quest?'Frostveil complete · 13/13 maps!':singleRoom!==null?'Dungeon battle won!':'A special treasure awaits.';btn.textContent='Open victory chest';btn.disabled=false;const paint=()=>{if(!rewardAtlas.naturalWidth)return;for(const [cv,i] of [[closed,2],[open,3]]){cv.width=cv.height=256;const c=cv.getContext('2d'),w=rewardAtlas.naturalWidth/6;c.drawImage(rewardAtlas,i*w,0,w,rewardAtlas.naturalHeight,0,0,256,256);}};paint();rewardAtlas.addEventListener('load',paint,{once:true});prize.width=prize.height=256;const draw=()=>{if(item?.amount){const c=prize.getContext('2d');c.fillStyle='#da9e34';c.font='bold 70px Georgia';c.textAlign='center';c.fillText('+'+item.amount,128,150)}else if(item?.kind==='egg')eggPortrait(prize,item.name);else if(item?.kind)lootPortrait(prize,item.kind,item.id,loadout.gender);};draw();texturesReady.then(draw);d.oncancel=e=>e.preventDefault();d.showModal();btn.onclick=()=>{btn.disabled=true;d.classList.add('opening');setTimeout(()=>{d.classList.add('revealed');label.textContent=item?item.rarity+' · '+item.name+(item.amount?'':item.duplicate?' · +15 BP':' · Added to collection'):reward+' reward (demo)';btn.textContent=gameInfo?'Collect reward · Return to atlas':'Continue';btn.disabled=false;btn.onclick=()=>{d.close();if(gameInfo)bridge.returnToAtlas();};},reduced.checked?0:3200);};}
 function bossDeathFrame(c,dt){death.t+=dt;const t=death.t,x=death.x-camera,y=floorY()-(atlasMode?enemyHeight(death.enemy):0)-100;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);background(c);partyShadows(c);walkingAction(c,loadout,clock,atlases[Math.floor(loadout.costume/5)],state);if(t<1.35){c.save();c.translate(x,actorFloorY()-(atlasMode?enemyHeight(death.enemy):0));c.scale(((stormMode()||atlasMode)&&death.x<world?-1:1)*enemyScale.bell,enemyScale.bell);c.globalAlpha=1-Math.max(0,t-1)*2.8;c.filter='saturate('+Math.max(.15,1-t*.65)+') brightness('+(1+Math.min(t,1)*.5)+')';drawEncounterEnemy(c,death.enemy,clock);c.restore();}const p=Math.max(0,t-1.05);if(p>0){c.save();c.globalAlpha=Math.max(0,1-p/1.3);c.strokeStyle='#ffe4a0';c.lineWidth=4;c.beginPath();c.arc(x,y,12+p*155,0,Math.PI*2);c.stroke();for(let i=0;i<48;i++){const a=i*2.39996,dist=Math.max(0,1-p/1.45)*(35+i%7*9);c.fillStyle=i%2?'#fff5d0':'#bde9dc';c.beginPath();c.arc(x+Math.cos(a)*dist,y+Math.sin(a)*dist-p*65,Math.max(1,4-p*2),0,Math.PI*2);c.fill();}c.restore();}if(t>=2.5){death=null;finishEncounter(true);}}
 
+// Point toward the nearest remaining guard only when the view is empty.
+function guardDirection() {
+  if (!playing || quest || !placed || !platformMode() || fade || bossIntro) return "";
+  let nearest = Infinity, arrow = "";
+  for (const e of enemies) {
+    if (e.dormant || e.hp <= 0) continue;
+    const x = e.x - camera, y = actorFloorY() - enemyHeight(e);
+    if (x >= 0 && x <= W && y > 0 && y <= H + 48) return "";
+    const distance = Math.hypot(e.x - world, enemyHeight(e) - state.jump);
+    if (distance >= nearest) continue;
+    nearest = distance;
+    arrow = (y <= 0 ? "↑" : y > H + 48 ? "↓" : "") + (x < 0 ? "←" : x > W ? "→" : "");
+  }
+  return arrow ? " · " + arrow : "";
+}
 function updateCombatHud() {
   potionHud();
   const hint = document.getElementById("mechanismHint"),
@@ -987,7 +991,7 @@ function updateCombatHud() {
       id.toUpperCase() + " " + Math.floor(value) + " / " + max;
   }
   document.getElementById("combatCount").textContent =
-    score + " / " + (studio?studioCount:singleRoom!==null?roomCounts[singleRoom]+Number(singleRoom===3):roomCounts.reduce((a, b) => a + b, 0) + 1);
+    score + " / " + (studio?studioCount:singleRoom!==null?roomCounts[singleRoom]+Number(singleRoom===3):roomCounts.reduce((a, b) => a + b, 0) + 1) + guardDirection();
 }
 const potionDrops=[], potionPuffs=[], potionStock={hp:0,mp:0};
 try{const saved=JSON.parse(localStorage.getItem('dragonbound.bpPotions')||'{}');for(const k of ['hp','mp'])potionStock[k]=Math.max(0,Math.min(3,Math.floor(Number(saved[k])||0)));}catch{}
@@ -1197,6 +1201,7 @@ function render(c, now) {
   tickBPTime(now);
   state.usePartyScale = encounter.prefix === 'tower' || stormMode() || calibratedAtlas;
   if (entryCountdown) {
+    if(platformMode())updatePlatformCamera();
     last=now;c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.clearRect(0,0,W,H);background(c);state.floorY=floorY();partyShadows(c);walkingAction(c,loadout,clock,atlases[Math.floor(loadout.costume/5)],state);return;
   }
   if (bpPaused||rotationBlocked) {last=now;return;}
@@ -1274,7 +1279,6 @@ function render(c, now) {
   state.version = "2";
   const previousWorld = world;
   if (state.moving) {
-    const beforeLever = world;
     if (!attacks.has("staff") && !attacks.has("melee")) state.face = dir;
     world = Math.max(
       65,
@@ -1349,7 +1353,7 @@ function render(c, now) {
       if (world >= zoneX) {
         const { kind } = mobileQueue.shift(),
           ahead = world + 260 <= levelEnd() + 100;
-        const x = ahead ? world + 260 : world - 260;
+        const x = ahead ? Math.min(levelEnd(),world + 260) : world - 260;
         enemies.push({
           x,
           kind,
@@ -1381,16 +1385,8 @@ function render(c, now) {
 
     for (const e of enemies) {
       if (e.hp <= 0) continue;
-      if(quest&&e.kind!=="bell"&&!e.hit&&!e.burn&&(Math.abs(e.x-world)>425||Math.abs(enemyHeight(e)-state.jump)>185))continue;
-      if (
-        stormMode() &&
-        e.kind !== "bell" &&
-        e.hp > 0 &&
-        (Math.abs(e.x - world) > 245 || (room >= 1 && Math.abs(enemyHeight(e) - state.jump) > 140)) &&
-        !e.engaged
-      )
-        continue;
-      if (stormMode()) e.engaged = true;
+      // Even a distant guard should finish fading in. Only pursuit and
+      // attacks depend on distance, so status timers also keep ticking.
       if (e.arrival > 0) {
         e.arrival = Math.max(0, e.arrival - dt);
         continue;
@@ -1418,7 +1414,7 @@ function render(c, now) {
       }
       const previousX = e.x;
       if (atlasMode) {
-        realmStage.ai(e, dt, clock, world, state.jump, realmHurt, battleLog);
+        realmStage.ai(e, dt, clock, world, state.jump, realmHurt, battleLog, enemies);
         e.stepping = Math.abs(e.x - previousX) > .001;
         if((elderMode||crystalMode||duneMode||emberMode||voidMode)&&e.stepping&&!e.hit){e.strideDistance=(e.strideDistance||0)+Math.abs(e.x-previousX);e.travelFace=-Math.sign(e.x-previousX);}
         continue;
@@ -1441,7 +1437,7 @@ function render(c, now) {
         }
       }
       if (e.freeze > 0) {
-        e.freeze -= dt;
+        e.freeze = Math.max(0,e.freeze-dt);
         if (e.kind !== "bell") {
           if(frostBP()){e.stepping=false;e.guard=false;frostTouch(e);}
           if(stormMode()){e.stepping=false;e.guard=false;stormTouch(e);}
@@ -1478,50 +1474,38 @@ function render(c, now) {
             e.walking = true;
           }
         }
-      } else if (frostBP() && e.kind === "sentinel") {
-        e.knock=0;
-        if(!e.cast&&!e.hit&&!e.guard&&Math.abs(e.x-world)<260){
-          const left=Math.max(65,e.anchor-55,e.platform?e.platform.a+16:65);
-          const right=Math.min(levelEnd(),e.anchor+55,e.platform?e.platform.b-16:levelEnd());
-          const gap=world-e.x;
-          if(Math.abs(gap)>54&&left<=right)e.x=Math.max(left,Math.min(right,e.x+Math.sign(gap)*Math.min(18*dt,Math.abs(gap)-54)));
-        }
-      } else if(stormMode()&&e.kind==="sentinel"){
-        e.knock=0;
-        const left=Math.max(65,e.anchor-55,e.platform?e.platform.a+16:65);
-        const right=Math.min(levelEnd(),e.anchor+55,e.platform?e.platform.b-16:levelEnd());
-        const gap=world-e.x;
-        if(!e.cast&&!e.hit&&!e.guard&&Math.abs(gap)<260&&Math.abs(gap)>54&&left<=right&&Math.abs(enemyHeight(e)-state.jump)<110)
-          e.x=Math.max(left,Math.min(right,e.x+Math.sign(gap)*Math.min(stormBalance.sentinel.speed*dt,Math.abs(gap)-54)));
+      } else if ((frostBP() || stormMode()) && e.kind !== "bell") {
+        const heavy = e.kind === "sentinel";
+        const storm = stormMode();
+        const profile = (storm ? stormBalance : frostBalance)[e.kind];
+        if (heavy) e.knock = 0;
+        if (e.hit > 0) e.x += (e.knock || 0) * dt;
+        else moveGuard(e,dt,world,profile.speed,{
+          near:nearHeight(e,storm && e.kind==="cog" ? 200 : 110),
+          stop:heavy ? 54 : storm ? 39 : 34,
+          leash:heavy ? 55 : Infinity,
+          sight:storm ? 245 : heavy ? 260 : e.platform ? 320 : Infinity,
+          inset:heavy ? 16 : 12, allies:enemies
+        });
       } else if (e.kind === "bell" || e.kind === "sentinel") {
         e.x = e.anchor;
         e.knock = 0;
       } else if (e.hit > 0) {
         e.x += (e.knock || 0) * dt;
-      } else if (e.hp > 0 && e.patrol) {
-        const p = e.patrol;
-        if(!stormMode()||!e.cast)e.x += p.dir * (frostBP()?frostBalance[e.kind].speed||38:stormMode()?stormBalance[e.kind].speed:38) * dt;
-        if (e.x <= p.left) {
-          e.x = p.left;
-          p.dir = 1;
-        } else if (e.x >= p.right) {
-          e.x = p.right;
-          p.dir = -1;
-        }
-      } else if (e.hp > 0 && (e.kind === "wraith" || e.kind === "cog")) {
+      } else {
         const gap = e.x - world;
-        const stop=frostBP()?34:stormMode()?39:48;
-        if (Math.abs(gap) > stop && (!(frostBP()||stormMode())||!e.cast))
-          e.x -= Math.sign(gap) * Math.min((frostBP()?frostBalance[e.kind].speed:stormMode()?stormBalance[e.kind].speed:e.kind === "cog" ? 32 : 45) * dt, Math.abs(gap) - stop);
+        if (Math.abs(gap) > 48)
+          e.x -= Math.sign(gap) * Math.min((e.kind === "cog" ? 32 : 45) * dt, Math.abs(gap) - 48);
       }
       if (e.platform)
         e.x = Math.max(
           e.patrol?.left ?? e.platform.a + 12,
           Math.min(e.patrol?.right ?? e.platform.b - 12, e.x),
         );
+      else if (frostBP() && e.kind !== "bell") e.x = Math.max(32, Math.min(levelEnd()+33, e.x));
       e.stepping = Math.abs(e.x - previousX) > .001;
       if((frostBP()||stormMode())&&e.stepping&&!e.hit)e.strideDistance=(e.strideDistance||0)+Math.abs(e.x-previousX);
-      if(stormMode()&&e.stepping&&!e.hit)e.travelFace=-Math.sign(e.x-previousX);
+      if((stormMode()||frostBP())&&e.stepping&&!e.hit)e.travelFace=-Math.sign(e.x-previousX);
       e.hit = Math.max(0, e.hit - dt);
       e.effectTime = Math.max(0, (e.effectTime || 0) - dt);
       e.pulse = Math.max(0, (e.pulse || 0) - dt);
@@ -1530,17 +1514,20 @@ function render(c, now) {
         (e.kind === "sentinel" ||
           e.kind === "bell" ||
           (stormMode() && (e.kind === "wraith" || e.kind === "cog") && !e.frost)) &&
-        Math.abs(e.x - world) < 440 &&
+        (!stormMode() || e.kind === "bell" || e.engaged) &&
+        Math.abs(e.x - world) < (quest ? 425 : 440) &&
         (nearHeight(e, 100) ||
           (stormMode() && e.kind === "bell") ||
           (stormMode() && room >= 1 && e.kind === "cog" && nearHeight(e, 200)) ||
-          (encounter.prefix === "tower" && e.kind === "sentinel" && enemyHeight(e) > state.jump))
+          (encounter.prefix === "tower" && e.kind === "sentinel" && enemyHeight(e) > state.jump && nearHeight(e,185)))
       ) {
         e.fire -= dt;
         if (
           e.fire <= 0 &&
-          !e.cast && !((frostBP()||stormMode())&&e.guard) &&
-          shots.length < (e.kind === "bell" ? 2 : encounter.prefix === "tower" ? 3 : 1)
+          !e.cast && !e.guard && (!e.hit || e.kind === "bell") &&
+          // Reserve a slot during wind-up so nearby casters cannot all fire at once.
+          shots.length + enemies.filter(other => other.hp > 0 && other.pending).length <
+            (e.kind === "bell" ? 2 : encounter.prefix === "tower" ? 3 : 1)
         ) {
           e.cast = stormMode() ? (e.kind==="bell"?1.15:stormBalance[e.kind].cast) : frostBP()&&e.kind==="sentinel"?1.05:0.7;
           if (e.kind === "bell") {
@@ -1917,7 +1904,7 @@ function render(c, now) {
         state.boltFired = true;
         const speed = stats.projectileSpeed;
         playerBolts.push({
-          tip: calibratedAtlas ? walkingCastTip(loadout.staff,state.visuals) : null,
+          tip: state.usePartyScale ? walkingCastTip(loadout.staff,state.visuals) : null,
           x: world + state.face * 35,
           h: state.jump + 75,
           dir: state.face,
@@ -2026,27 +2013,13 @@ function render(c, now) {
       return;
     }
     if (
-      stormPreview &&
-      room === 2 &&
-      playing &&
-      false &&
-      state.jump < 10 &&
-      spawned === roomOrder().length &&
-      !enemies.some((e) => e.hp > 0) &&
-      world >= levelEnd() - 5 &&
-      dir > 0
-    ) {
-      finishEncounter(true);
-      return;
-    }
-    if (
       playing &&
       room < lastRoom && !fade &&
       (quest?atQuestExit(map,world,state.jump,groundedPlatform,placed&&stormClear()):atlasMode
         ? realmStage.atExit(world, state.jump)
         : observatoryStorm()
-          ? observatoryExit() && dir !== 0
-          : (!platformMode() || state.jump < 10) && stormClear() && world >= levelEnd() - 5 && dir > 0)
+          ? observatoryExit()
+          : !towerStorm() && (!platformMode() || state.jump < 10) && stormClear() && world >= levelEnd() - 5 && dir > 0)
     ) {
       fade = 0.001;
       switched = false;
@@ -2055,7 +2028,7 @@ function render(c, now) {
   }
 
   document.querySelector("#melee").disabled = attacks.has("melee");
-  document.querySelector("#attack").disabled = attacks.has("staff") || (mp < stats.cost && !(atlasMode && realmStage.leverAt(world, state.jump)));
+  document.querySelector("#attack").disabled = attacks.has("staff") || (mp < stats.cost && !(nearLever() || nearPortal() || (atlasMode && realmStage.leverAt(world, state.jump))));
   document.querySelector("#summon").disabled = attacks.has("dragon") || mp < stats.summonCost;
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.globalAlpha = 1;
@@ -2085,7 +2058,7 @@ function render(c, now) {
         e.kind === "wraith" ? 0.32 : 0.48,
       );
     c.translate(x, actorFloorY() - enemyHeight(e));
-    const facing = calibratedAtlas && (e.cast > 0 || e.dash > 0 || e.poseTime > 0) ? -e.dir : (stormMode()||elderMode||crystalMode||duneMode||emberMode||voidMode)&&e.stepping&&!e.cast&&!e.hit&&e.travelFace?e.travelFace:e.x >= world ? 1 : -1;
+    const facing = calibratedAtlas && (e.cast > 0 || e.dash > 0 || e.poseTime > 0) ? -e.dir : e.stepping&&!e.cast&&!e.hit&&e.travelFace?e.travelFace:e.x >= world ? 1 : -1;
     c.scale(facing * enemyScale[e.kind], enemyScale[e.kind]);
     if (!drawEncounterEnemy(c, e, clock)) {
       c.fillStyle = "#9bb8cc";
@@ -2592,7 +2565,11 @@ function render(c, now) {
     c.font = "20px Georgia, serif";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    const label = quest?questHint():voidMode ? "Enter the violet portal" : emberMode ? "Enter the furnace portal" : duneMode ? "Enter the golden portal" : crystalMode ? "Enter the amethyst portal" : atlasMode ? "Enter the emerald portal" : "Walk right to continue →",
+    const label = quest ? questHint()
+      : towerStorm() ? "Use Cast at the summit portal"
+      : observatoryStorm() ? "Enter the upper right portal"
+      : atlasMode && !realmStage.open ? "Activate the mechanism"
+      : voidMode ? "Enter the violet portal" : emberMode ? "Enter the furnace portal" : duneMode ? "Enter the golden portal" : crystalMode ? "Enter the amethyst portal" : atlasMode ? "Enter the emerald portal" : "Walk right to continue →",
       bw = c.measureText(label).width + 36;
     c.fillStyle = "rgba(12,20,32,.78)";
     c.fillRect(W - bw - 12, H - 50, bw, 38);
@@ -2608,7 +2585,36 @@ function render(c, now) {
 const choices=[['growth','Dragon growth',growthNames,1],['element','Dragon type',elements.map(e=>e[0]),0],['gender','Character',['Male','Female'],0],['costume','Costume',costumeNames,0],['staff','Staff',staffNames,0],['book','Rune book',bookNames,0]];
 for(const [key,name,opts,offset] of choices){const label=document.createElement('label');label.textContent=name;const select=document.createElement('select');if(key==='book'){const o=new Option('None','-1');select.add(o)}opts.forEach((v,i)=>select.add(new Option(v,String(i+offset))));select.value=String(loadout[key]);select.onchange=()=>{loadout[key]=Number(select.value)};label.append(select);document.querySelector('#loadout').append(label)}
 for(const key of ['left','right']){const b=document.querySelector('#'+key);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!entryCountdown&&!bpPaused&&!rotationBlocked)held.add(key)};for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>held.delete(key));}
-function jump(){if(!entryCountdown&&!bpPaused&&!rotationBlocked&&playing&&!death&&!fade&&!bossIntro){if(platformMode()||studioFlat){if(groundedPlatform||(quest&&airJump)){if(quest)airJump=groundedPlatform;fanAscent=false;fanSafeHeight=null;fallPeak=state.jump;groundedPlatform=false;vy=quest?375:292;}}else if(!state.jump&&vy===0)vy=292;}}
+function canTraverse(){
+  return playing && !entryCountdown && !bpPaused && !rotationBlocked && !death && !fade && !bossIntro && !won;
+}
+function startJump(){
+  if(quest) airJump = groundedPlatform || jumpWindow.grace > 0;
+  jumpWindow.reset();
+  fanAscent=false;
+  fanSafeHeight=null;
+  fallPeak=state.jump;
+  groundedPlatform=false;
+  vy=quest?375:jumpSpeed;
+}
+function jump(){
+  if(!canTraverse())return;
+  if(!(platformMode()||studioFlat)){
+    if(!state.jump&&vy===0)vy=292;
+    return;
+  }
+  if(quest&&airJump || jumpWindow.press(groundedPlatform))startJump();
+}
+function dropThrough(){
+  if(!canTraverse() || !groundedPlatform || !(platformMode()||studioFlat) ||
+     !canDrop(platforms,world,state.jump))return;
+  jumpWindow.reset();
+  groundedPlatform=false;
+  fanSafeHeight=null;
+  fallOrigin=fallPeak=state.jump;
+  state.jump-=2;
+  vy=-65;
+}
 function attack(kind){if(entryCountdown||bpPaused||rotationBlocked||!playing||fade||bossIntro||death||won||attacks.has(kind)||performance.now()-(lastInputs.get(kind)??-Infinity)<100)return;if(kind==='staff'&&!attacks.size&&portalUse()){lastInputs.set(kind,performance.now());return;}const cost=kind==='melee'?0:kind==='dragon'?stats.summonCost:stats.cost;if(mp>=cost){lastInputs.set(kind,performance.now());mp-=cost;state.attack=kind;state.attackTime=0;state.attackRange=kind==='melee'?65:kind==='dragon'?stats.dragonRange:stats.range;state.magicMode=stats.magicMode;state.castWorld=world;state.castFace=state.face;state.castHeight=state.jump;state.boltFired=false;if(kind==='dragon'){state.dragonFace=state.face;state.dragonWorld=world;state.dragonHeight=state.jump;state.dragonVy=0;state.dragonBlocked=0;state.dragonLife=stats.guardianDuration;state.guardianHP=stats.guardianHP;state.dragonBlockLimit=Infinity;}attackHit=false;const range=kind==='dragon'?stats.dragonRange:stats.range;const distances=enemies.filter(e=>e.hp>0&&!e.dormant&&!e.arrival&&nearHeight(e)).map(e=>(e.x-world)*state.face).filter(d=>d>0&&d<=range);state.targetDistance=distances.length?Math.min(...distances):null;state.target=enemies.filter(e=>e.hp>0&&!e.dormant&&!e.arrival&&nearHeight(e)&&(e.x-world)*state.face===state.targetDistance)[0]||null;state.targetY=state.target?targetScreenY(state.target):235+groundOffset();attacks.set(kind,storeAttack());visualAttack();updateCombatHud();}}
 function summon(){attack('dragon');}
 const field=document.querySelector('#playfield'),full=document.querySelector('#full');
@@ -2622,16 +2628,16 @@ const countdownOverlay=document.createElement('div');countdownOverlay.id='bpCoun
 const bpPause=document.createElement('button');
 bpPause.id='bpPause';
 bpPause.type='button';
-bpPause.textContent='Ⅱ Pause';
+bpPause.textContent='Pause';
 bpPause.setAttribute('aria-label','Pause encounter');
 field.append(bpPause);
 const bossHud=document.createElement('div');bossHud.id='bpBossHud';bossHud.hidden=true;bossHud.innerHTML='<span></span><progress max="100" value="100" aria-label="Boss health"></progress>';field.append(bossHud);
 const bpPausePanel=document.createElement('div');
 bpPausePanel.id='bpPausePanel';
 bpPausePanel.hidden=true;
-bpPausePanel.innerHTML='<div><strong>Encounter paused</strong><button type="button" data-resume>Resume</button><button type="button" data-exit>End encounter</button></div>';
+bpPausePanel.innerHTML='<div><strong>Encounter paused</strong><small>On a ledge, press ↓ or swipe down on the scene to drop.</small><button type="button" data-resume>Resume</button><button type="button" data-exit>End encounter</button></div>';
 field.append(bpPausePanel);
-function pauseBP(value){bpPaused=value;bpTimingLast=null;held.clear();bpPausePanel.hidden=!value;bpPause.setAttribute('aria-pressed',String(value));reportBPTime();}
+function pauseBP(value){bpPausePanel.querySelector('small').hidden=!(platformMode()||studioFlat);dropGesture=null;bpPaused=value;bpTimingLast=null;held.clear();bpPausePanel.hidden=!value;bpPause.setAttribute('aria-pressed',String(value));reportBPTime();}
 bpPause.onclick=e=>{e.preventDefault();e.stopPropagation();if(playing&&!entryCountdown&&!rotationBlocked)pauseBP(true)};
 bpPausePanel.querySelector('[data-resume]').onclick=()=>pauseBP(false);
 bpPausePanel.querySelector('[data-exit]').onclick=()=>{if(!playing||entryCountdown)return;if(!confirm(singleRoom!==null?'End battle and use this attempt?':'End encounter? Your entry fee will not be refunded.'))return;pauseBP(false);expand(false);finishEncounter(false);};
@@ -2647,7 +2653,7 @@ field.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 field.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 const startGame=document.querySelector('#startGame');
 const kit=document.querySelector('#loadout');
-function setPlaying(value){potionDrops.length=0;potionPuffs.length=0;fallOrigin=null;fallPeak=null;fanSafeHeight=null;fallDust=[];fanAscent=false;fanCooldown=0;clearAttacks();damageLabels.length=0;playerBolts.length=0;state.dragonLife=0;playing=value;if(value){bpActiveSeconds=0;bpReportedSeconds=0;bpTimingLast=null;}bossHud.hidden=true;death=null;document.body.classList.toggle('in-combat',value);bossIntro=0;held.clear();kit.querySelectorAll('select').forEach(el=>el.disabled=value);version.disabled=value;startGame.textContent=value?'End encounter':'Enter encounter · '+entryFee+' BP';if(value){clearedStages=0;totalDealt=0;document.getElementById('battleEntries').replaceChildren();battleLog('Your expedition begins.','neutral');state.walkDistance=0;room=0;fade=0;switched=false;selectRoom();stats=combatStats(loadout);hp=stats.hp;mp=stats.mp;damageTaken=0;score=0;recoil=0;hitCooldown=0;world=154;camera=0;cameraY=0;groundedPlatform=true;state.x=154;state.face=1;state.jump=0;vy=0;state.attack=null;state.target=null;state.targetDistance=null;state.moving=false;enemies.length=0;shots.length=0;bossSpawned=false;won=false;spawn=2;spawned=0;placed=false;mobileQueue=[];sparks.length=0;}else{state.attack=null;state.jump=0;state.moving=false;state.x=154;camera=0;cameraY=0;}}
+function setPlaying(value){jumpWindow.reset();potionDrops.length=0;potionPuffs.length=0;fallOrigin=null;fallPeak=null;fanSafeHeight=null;fallDust=[];fanAscent=false;fanCooldown=0;clearAttacks();damageLabels.length=0;playerBolts.length=0;state.dragonLife=0;playing=value;if(value){bpActiveSeconds=0;bpReportedSeconds=0;bpTimingLast=null;}bossHud.hidden=true;death=null;document.body.classList.toggle('in-combat',value);bossIntro=0;held.clear();kit.querySelectorAll('select').forEach(el=>el.disabled=value);version.disabled=value;startGame.textContent=value?'End encounter':'Enter encounter · '+entryFee+' BP';if(value){clearedStages=0;totalDealt=0;document.getElementById('battleEntries').replaceChildren();battleLog('Your expedition begins.','neutral');state.walkDistance=0;room=0;fade=0;switched=false;selectRoom();stats=combatStats(loadout);hp=stats.hp;mp=stats.mp;damageTaken=0;score=0;recoil=0;hitCooldown=0;world=154;camera=0;cameraY=0;groundedPlatform=true;state.x=154;state.face=1;state.jump=0;vy=0;state.attack=null;state.target=null;state.targetDistance=null;state.moving=false;enemies.length=0;shots.length=0;bossSpawned=false;won=false;spawn=2;spawned=0;placed=false;mobileQueue=[];sparks.length=0;}else{state.attack=null;state.jump=0;state.moving=false;state.x=154;camera=0;cameraY=0;}}
 const wallet=document.querySelector('#wallet'),encounterName=document.querySelector('#encounterName'),rewardResult=document.querySelector('#rewardResult');
 function updateWallet(){const skip=document.getElementById('devSkip');skip.hidden=!(singleRoom===null&&gameInfo?.freeEntry&&playing&&room<lastRoom);skip.style.display=skip.hidden?'none':'block';wallet.textContent=(gameInfo?'Balance: ':'Demo balance: ')+bp+' BP · Entry: '+(entryFee?entryFee+' BP':'Free (DEV)');encounterName.textContent=(playing?'Encounter: ':'Next: ')+(playing?encounter.name+' · '+(encounter.prefix==='tower'?frostNames[room]+' · ':'')+'Stage '+(room+1)+'/'+(lastRoom+1):encounters[Number(version.value)].name+' · '+(lastRoom+1)+' stages');startGame.disabled=!playing&&bp<entryFee;if(!playing&&stormPreview&&!gameInfo)startGame.textContent='Enter Stormreach · Free preview';else if(!playing)startGame.textContent=entryFee?'Enter encounter · '+entryFee+' BP':'Enter encounter · Free (DEV)';}
 function playerDefeatFrame(c,dt){death.t+=dt;const t=death.t,x=state.x,y=floorY()-state.jump;c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.clearRect(0,0,W,H);background(c);for(const e of enemies){if(e.hp<=0||e.dormant)continue;c.save();c.translate(e.x-camera,actorFloorY()-enemyHeight(e));c.scale((e.x>=world?1:-1)*enemyScale[e.kind],enemyScale[e.kind]);drawEncounterEnemy(c,e,clock);c.restore();}c.save();c.globalAlpha=t<.8?(reduced.checked?1:.45+.55*Math.sin(t*19)**2):Math.max(0,1-(t-.8)*2.5);state.floorY=floorY();walkingAction(c,loadout,clock,atlases[Math.floor(loadout.costume/5)],state);c.restore();if(t>.5&&t<1.8){const u=(t-.5)/1.3;c.save();c.globalAlpha=1-u;c.fillStyle='#d8f5ff';c.shadowColor='#8edfff';c.shadowBlur=12;for(let i=0;i<35;i++){const a=i*2.39996;c.fillRect(x+Math.cos(a)*u*(20+i%5*8),y-45+Math.sin(a)*u*35-u*55,3,3);}c.restore();}c.fillStyle='rgba(8,13,23,'+Math.max(0,Math.min(1,(t-1.3)/.7))+')';c.fillRect(0,0,W,H);if(t>=2.1){death=null;finishEncounter(false,true);}}
@@ -2668,8 +2674,20 @@ const controls=document.querySelector('#controls');
 for(const event of ['contextmenu','selectstart','dragstart'])controls.addEventListener(event,e=>e.preventDefault());
 for(const [id,fn] of [['jump',jump],['attack',()=>attack('staff')],['melee',()=>attack('melee')],['summon',summon]]){const b=document.querySelector('#'+id);b.addEventListener('pointerdown',e=>{e.preventDefault();if(!b.disabled)fn()});b.addEventListener('click',e=>{if(e.detail===0&&!b.disabled)fn()});}
 for(const [id,key] of Object.entries({left:'←',right:'→',jump:'↑',attack:'A',melee:'S',summon:'D','potion-hp':'1','potion-mp':'2'})){const b=document.getElementById(id);if(b){b.dataset.key=key;b.title=(b.getAttribute('aria-label')||id)+' ('+key+')';}}
+// Swipe the scene itself so a thumb sliding off a control cannot cause a fall.
+let dropGesture=null;
+stage.addEventListener('pointerdown',e=>{
+  if(canTraverse()&&e.pointerType!=='mouse')dropGesture={id:e.pointerId,x:e.clientX,y:e.clientY};
+});
+stage.addEventListener('pointercancel',()=>{dropGesture=null});
+stage.addEventListener('pointerup',e=>{
+  if(dropGesture?.id!==e.pointerId)return;
+  const dy=e.clientY-dropGesture.y;
+  if(dy>32&&dy>Math.abs(e.clientX-dropGesture.x)*1.5)dropThrough();
+  dropGesture=null;
+});
 const keys={ArrowLeft:'left',ArrowRight:'right'};
-window.addEventListener('keydown',e=>{if(entryCountdown||bpPaused||rotationBlocked||/SELECT|INPUT|BUTTON/.test(e.target.tagName))return;const k=keys[e.key];if(k){e.preventDefault();held.add(k)}else if(!e.repeat){if(e.key==='ArrowUp'){e.preventDefault();jump()}else if(e.key.toLowerCase()==='a')attack('staff');else if(e.key.toLowerCase()==='s')attack('melee');else if(e.key.toLowerCase()==='d')summon();else if(e.key==='1')usePotion('hp');else if(e.key==='2')usePotion('mp');}});
+window.addEventListener('keydown',e=>{if(entryCountdown||bpPaused||rotationBlocked||/SELECT|INPUT|BUTTON/.test(e.target.tagName))return;const k=keys[e.key];if(k){e.preventDefault();held.add(k)}else if(!e.repeat){if(e.key==='ArrowUp'){e.preventDefault();jump()}else if(e.key==='ArrowDown'){e.preventDefault();dropThrough()}else if(e.key.toLowerCase()==='a')attack('staff');else if(e.key.toLowerCase()==='s')attack('melee');else if(e.key.toLowerCase()==='d')summon();else if(e.key==='1')usePotion('hp');else if(e.key==='2')usePotion('mp');}});
 window.addEventListener('keyup',e=>{if(keys[e.key])held.delete(keys[e.key])});
 window.addEventListener('blur',()=>held.clear());
 reduced.onchange=()=>motion(reduced.checked);

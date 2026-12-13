@@ -88,3 +88,18 @@ test('Worldroot portal and balcony springs sit on their painted ledges',()=>{
  assert.ok(stage.atExit(stage.exitX,ledge.h+24));
  assert.ok(stage.atExit(stage.exitX,ledge.h-24));
 });
+
+test('a stump golem can walk and guard again after a cast ends between frames',()=>{
+ const stage=new ElderStage(0);
+ const e=stage.spawn(enemyHealth).find(g=>g.species==='stump');
+ Object.assign(e,{arrival:0,cast:.01,dir:-1,move:'strike'});
+ const start=e.x;
+ let guarded=false;
+ for(let i=0;i<120;i++){
+  stage.ai(e,.05,i*.05,start-160,e.platform.h,()=>{},()=>{});
+  assert.equal(e.cast,0);
+  guarded||=e.guard;
+ }
+ assert.ok(guarded);
+ assert.ok(e.x<start);
+});

@@ -1,3 +1,4 @@
+import {moveGuard} from './enemy-movement.mjs';
 import {atScale} from './platform-art.mjs';
 import {battleDeck} from './crystaldeep-art.mjs';
 import {PlatformRoute} from './platform-route.mjs';
@@ -6,22 +7,22 @@ import {drawCrystalEnemy,loadCrystalArt,prop,portal,ring} from './crystaldeep-ar
 const rooms=[
  {title:'Shimmerstone Mines',file:'shimmerstone-mines',w:660,h:220,floor:176,s:2,
   ledges:[[0,142,84],[132,195,114],[253,356,130],[339,431,94],[414,467,66],[535,620,112],[552,660,58]],
-  enemies:[['warden',0,.39],['bat',3,.6],['prowler',0,.68],['prism',6,.19]],exit:[600,112],
+  enemies:[['warden',0,.39],['bat',3,.6],['prowler',0,.61],['prism',4,.55],['prism',6,.19]],exit:[600,112],
   control:['lever',169,176],machine:['engine',104,176],moving:[['cart',206,153,26,-23],['lift',494,176,0,-64]],spring:[451,176],
   hint:'Pull the mine lever with Cast to start the ore cart and the exit lift.'},
  {title:'Amethyst Vault',file:'amethyst-vault',w:660,h:220,floor:199,s:2,
   ledges:[[99,194,169],[115,181,121],[169,273,95],[335,392,167],[410,469,157],[383,474,102],[527,590,142],[558,612,180],[527,644,91]],
-  enemies:[['prowler',0,.25],['prism',1,.8],['bat',4,.5],['warden',0,.75],['prism',8,.12]],exit:[592,180],
+  enemies:[['prowler',0,.18],['prism',1,.84],['bat',4,.5],['warden',0,.68],['bat',6,.46],['prism',8,.12]],exit:[592,180],
   control:['plate',145,169],machine:['forge',85,199],moving:[['bridge',270,199,64,0],['lift',497,199,0,-97]],spring:[207,199],
   hint:'Climb onto the pressure plate above the vault entrance to energise the crystal bridge.'},
  {title:'Sunken Reservoir',file:'sunken-reservoir',w:340,h:372,floor:344,s:2.7,galleryStop:(344-179)/293,
-  ledges:[[0,94,316],[132,169,323],[82,123,291],[213,279,291],[141,204,275],[246,281,241],[62,99,247],[186,232,251],[0,287,179],[6,143,139],[222,275,144],[145,180,130],[200,235,106],[231,281,84],[261,340,51]],
-  enemies:[['warden',0,.48],['bat',4,.78],['prism',6,.5],['prowler',9,.74],['bat',13,.6],['prism',15,.17]],exit:[318,51],
+  ledges:[[0,94,316],[132,169,323],[82,123,291],[213,279,291],[141,204,275],[246,281,241],[62,99,247],[186,232,251],[20,287,179],[6,143,144],[221,282,144],[145,180,130],[200,235,106],[231,281,84],[261,340,51]],
+  enemies:[['warden',0,.59],['bat',4,.78],['prism',6,.5],['prowler',9,.74],['bat',13,.6],['prism',15,.17]],exit:[318,51],
   control:['lever',66,344],machine:['pump',96,344],moving:[['lift',294,344,0,-293]],spring:[145,344],
   hint:'Open the pump valve with Cast. The shaft lift pauses at the gallery and upper tank.'},
  {title:'Obsidian Abyss',file:'obsidian-abyss',w:660,h:220,floor:188,s:2,
   ledges:[[36,139,147],[18,116,105],[134,187,117],[204,257,79],[224,293,125],[277,324,62],[371,650,181]],
-  enemies:[['prowler',0,.22],['prism',1,.65],['bat',5,.55],['warden',7,.4],['bat',7,.83]],exit:[592,181],
+  enemies:[['prowler',0,.17],['prism',1,.54],['bat',5,.55],['warden',7,.4],['bat',7,.83]],exit:[592,181],
   machine:['forge',201,188],moving:[['deck',158,188,0,-71],['bridge',319,176,42,-20]],spring:[263,188],
   hint:'Clear the lava galleries. The Obsidian Colossus guards the arena on the right.'}
 ];
@@ -111,7 +112,7 @@ export class CrystalStage extends PlatformRoute{
    c.save();c.translate(xx,y);c.rotate(p.type==='shard'?p.age*5:Math.atan2(-p.vh,p.v));prop(c,p.type==='shard'?'shard':'bolt',0,p.type==='shard'?15:5,p.type==='shard'?38:28);c.restore()
   }
  }
- ai(e,dt,t,x,h,hurt,log){
+ ai(e,dt,t,x,h,hurt,log,allies){
   e.hit=Math.max(0,(e.hit||0)-dt);e.poseTime=Math.max(0,(e.poseTime||0)-dt);e.effectTime=Math.max(0,(e.effectTime||0)-dt);
   if(e.hp<=0||e.dormant||e.arrival>0)return;
   const p=crystalBalance[e.species],boss=e.kind==='bell',air=['bat','prism'].includes(e.species),ground=e.platform.h,dir=Math.sign(x-e.x)||-1,gap=Math.abs(x-e.x),phase=e.hp/e.maxHp<.4?2:e.hp/e.maxHp<.7?1:0;
@@ -122,10 +123,7 @@ export class CrystalStage extends PlatformRoute{
   e.guard=heavy&&!e.cast&&!e.hit&&!e.poseTime&&((t+e.anchor*.013)%(e.species==='warden'?5:7))<(e.species==='warden'?1.25:.65);
   if(e.dash>0){
    e.dash=Math.max(0,e.dash-dt);e.x+=e.dir*dt*(air?180:206);
-  }else if(!e.cast&&!e.hit&&!e.poseTime&&!e.guard&&Math.abs(h-ground)<130&&gap>(boss?125:heavy?45:36)){
-   const reach=boss?45:heavy?65:Infinity;
-   e.x=clamp(e.x+dir*Math.min(p.speed*dt,gap-(boss?125:heavy?45:36)),e.anchor-reach,e.anchor+reach);
-  }
+  }else moveGuard(e,dt,x,p.speed,{near:Math.abs(h-ground)<130,stop:boss?125:heavy?45:36,leash:boss?45:heavy?65:Infinity,inset:10,allies});
   e.x=clamp(e.x,e.platform.a+10,e.platform.b-10);
   if(e.dash>0){contact();return}
   if(e.cast>0){e.cast=Math.max(0,e.cast-dt);if(e.cast>0){contact();return}e.poseTime=.32;

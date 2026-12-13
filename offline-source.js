@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "8f371816ad3da3468e9b55edd0856f10eedcb66e",
+ "build": "00504fd478059e49eb33f8495934e5e919ac13ee",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -544,8 +544,8 @@ self.sourceRelease={
    "ef7c400ca21ec77bbd3c2c39288e22fd00e43374371973c05944a81bef2f6213"
   ],
   "phaser-demo/walking.html": [
-   178486,
-   "494a8f772a5e2eef0edc85581462bc456b985eba9d34b3db6d911f5af348b199"
+   179535,
+   "8d9938a069ce3a38fed32acf283f96b3e985ecd70b3f5899345508445d6291e5"
   ],
   "stormreach-demo/index.html": [
    14584,
@@ -624,8 +624,8 @@ self.sourceRelease={
    "db51ebc09e4a0c3498608c91e6a1a41e6680e483f32c26b0c9f8455a43688795"
   ],
   "dragonbound/crystaldeep-bp.mjs": [
-   11230,
-   "44bcf2c924f2f43d158b230003f9593e3a0890a6472064aef843bac198859ddc"
+   11205,
+   "94016043494d9486888461eaf88bfba053e96d327b58abdc0dfe7d87660b1884"
   ],
   "dragonbound/crystaldeep-scenes.mjs": [
    9226,
@@ -644,8 +644,8 @@ self.sourceRelease={
    "2e459130e27276110a7300e9d52c33a47a5612659bdbfdd8030b52f84130eebd"
   ],
   "dragonbound/dunewatch-bp.mjs": [
-   10287,
-   "3ce52f1f5399ff4f15cece6be735dfce86773b9b6dc03e8538862114d2f3a799"
+   10270,
+   "312564ef809ca3a4ba41690a8898e645f6f9aca8a439d88845cfc37928663087"
   ],
   "dragonbound/dunewatch-scenes.mjs": [
    6468,
@@ -672,16 +672,16 @@ self.sourceRelease={
    "590d9fee60d3ff2a1992f835763b7a51821929d2a0fc134c498ac56e1c84110f"
   ],
   "dragonbound/effects.mjs": [
-   70394,
-   "c6a8a6faf726c7bdeea40fd06e027630f9c3bb6346d627e7e0320596e9e9dac5"
+   71809,
+   "787fa46ec31e3c39a20f7fc448922194e7e62adbd2c315e43a06cc31211f2274"
   ],
   "dragonbound/elderwood-art.mjs": [
    12487,
    "15b018fc008546b67698c4314184522171151c5cbc0ab3ab0ed7adfc921fa917"
   ],
   "dragonbound/elderwood-bp.mjs": [
-   14112,
-   "096d6acadbc6f8419de3a4076697fef30869ffadbc117b988a635912c050675c"
+   14155,
+   "4a80134e1d6fbed4f0b9b1cd67d6ad0d366327f1856067f3805454e1c0441a03"
   ],
   "dragonbound/elderwood.mjs": [
    14537,
@@ -692,8 +692,8 @@ self.sourceRelease={
    "19c53885c13dff5d07c931642e1ab706caf7b1b585ea543ded1b8409fde40880"
   ],
   "dragonbound/emberfall-bp.mjs": [
-   9793,
-   "63d734fffb7a4b06d8e007c1444ccdb5e6a51ffb995b704f6b7c11ec00439853"
+   9761,
+   "f0e4fd8fb41461fea108bd1af1eea4ee04e7e7846543f18148bdf9e476c2faef"
   ],
   "dragonbound/emberfall-scenes.mjs": [
    5334,
@@ -716,8 +716,8 @@ self.sourceRelease={
    "a713e57d9edb196881b0c0a33a0bcaa82a177e5d787e1267f860441799089546"
   ],
   "dragonbound/enemy-movement.mjs": [
-   2648,
-   "e00a901fa1bde5a74d42c7f5b30ae58cb8d8bb4f243a4721bcaf40f075befb33"
+   4578,
+   "eb69ad371a332a915f3fee837dcdbbc226ed0ed0299255dc2e1af0616964d5f6"
   ],
   "dragonbound/foundry-art.mjs": [
    15560,
@@ -761,7 +761,7 @@ self.sourceRelease={
   ],
   "dragonbound/index.html": [
    6294,
-   "d9e8fac24a60bebe6718b2ab1977d9d4f3dbb65db41d1a2c27082b05822f311a"
+   "a489b8cdfdced3d9875a32470e7bf33e1236be3f83d64639f32cfa60f7cf91c3"
   ],
   "dragonbound/instruments.mjs": [
    9240,
@@ -803,9 +803,13 @@ self.sourceRelease={
    1051,
    "0ee9404b4b7ec0a5c7d7aab5827b1adf037480342bf563f78fb4b78173b85396"
   ],
+  "dragonbound/platform-physics.mjs": [
+   1602,
+   "8a6b674dc87663ec6d5c182d520712da1e2a352e6728f2726e03916d8ff74842"
+  ],
   "dragonbound/platform-route.mjs": [
-   2139,
-   "ceeef5c42b307a4c1bcd9d1ca001549521aaceb39b723b79bc35fe92674e9f9d"
+   2200,
+   "290935125fd37efc7c6f71fe3f3b3ce6fc1d3422f9ec532fa9ec2af62214407f"
   ],
   "dragonbound/practice.mjs": [
    3414,
@@ -844,8 +848,8 @@ self.sourceRelease={
    "356e5a64a4b600ee4f743e6751c9bcd7e1dfaa44d0300b08f5beeb771b2df718"
   ],
   "dragonbound/studio-parts.mjs": [
-   4034,
-   "9e8a9b6802d579133c36f15e2d2ea2c0690d1d71c3529c7d7869954957a0ab12"
+   4065,
+   "885c5609d35d58505e1023810056fbad6316ba0b9221d774d342ad32d825b3f8"
   ],
   "dragonbound/style.css": [
    73319,
@@ -872,8 +876,8 @@ self.sourceRelease={
    "d16a5eee821b62bf673320693c16db233058896aab5b6d524a28a4c8715f677d"
   ],
   "dragonbound/voidlands-bp.mjs": [
-   9593,
-   "b0de2635c38bfa7da0212825a69a18e6cd59db545153c34a3f267669eb4c2e5b"
+   9578,
+   "5d72f07741945aad10ab1e1f7d7a8dc5c474bc4971085f9e3892631d153a4f8f"
   ],
   "dragonbound/voidlands-scenes.mjs": [
    5339,
