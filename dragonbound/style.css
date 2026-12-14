@@ -506,6 +506,15 @@ input[type="range"]{touch-action:pan-y}
 .realm-enter{flex:none;padding:6px 9px;min-height:32px;border:1px solid #b99a60;border-radius:5px;background:transparent;color:var(--text);font-size:11px}
 .realm-sealed-note{color:var(--muted);font-size:11px}
 
+/* Accessible sign-out for shared school devices; never shown to guests. */
+.school-signout{flex:none;margin-left:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);padding:8px 12px;min-height:40px;font-size:13px;font-weight:700;white-space:nowrap}
+.school-signout:hover{border-color:var(--gold)}
+.school-signout[hidden]{display:none!important}
+.school-signout:not([hidden])+.avatar{margin-left:0}
+.school-signout-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.school-signout-actions button{min-height:44px}
+@media(max-width:700px){.school-signout{padding:7px 10px;font-size:12px;min-height:38px}}
+
 /* Google cloud save choice on the new-character screen. */
 .opening-cloud{margin:22px 0 18px;padding:17px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 12%,var(--panel)),var(--panel))}
 .opening-cloud-heading{display:flex;gap:12px;align-items:center;margin-bottom:12px}
