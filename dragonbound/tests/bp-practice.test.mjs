@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
-import {createPracticeBridge, practiceRealms} from '../bp-practice.mjs';
+import {existsSync,readFileSync} from 'node:fs';
+import {createPracticeBridge, practiceRealms, showPracticeMenu} from '../bp-practice.mjs';
 import {realms} from '../content.mjs';
 import {ElderStage} from '../elderwood-bp.mjs';
 import {CrystalStage} from '../crystaldeep-bp.mjs';
@@ -73,4 +73,32 @@ test('realm runs and Frostveil Quest are separate from single-stage practice',()
   }
   for(const options of [{quest:true},{stage:4},{stage:-1},{stage:1.5},{realm:'unknown'},
     {realm:'Stormreach',stage:null,quest:true}]) assert.equal(open(options),null);
+});
+
+test('Frostveil 13-map quest appears in Dev BP Encounter but not normal Frostveil',()=>{
+  const buttons=Object.keys(practiceRealms).map(name=>({dataset:{practiceRealm:name},setAttribute(){},onclick:null}));
+  const quest={hidden:false,onclick:null},run={onclick:null},party={value:'preview'};
+  const deck={innerHTML:'',setAttribute(){},querySelectorAll(){return [];}};
+  const root={
+    innerHTML:'',
+    querySelectorAll(selector){assert.equal(selector,'[data-practice-realm]');return buttons;},
+    querySelector(selector){
+      return {'[data-practice-quest]':quest,'[data-practice-run]':run,
+        '#practice-party':party,'.bp-stages':deck}[selector]||null;
+    }
+  };
+  const launches=[];
+  showPracticeMenu(root,{realm:'Stormreach',stage:null,quest:false,party:'preview'},
+    selection=>launches.push(selection));
+  assert.match(root.innerHTML,/<h1>Dev BP Encounter<\/h1>/);
+  assert.match(root.innerHTML,/data-practice-quest>BP Quest Mode · 13 maps/);
+  assert.equal(quest.hidden,true);
+  buttons.find(b=>b.dataset.practiceRealm==='Frostveil').onclick();
+  assert.equal(quest.hidden,false);
+  quest.onclick();
+  assert.deepEqual(launches,[{realm:'Frostveil',stage:null,quest:true,party:'preview'}]);
+
+  const app=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
+  assert.doesNotMatch(app,/id="quest-enter"|offerTrial\('quest-bp'\)/);
+  assert.match(app,/if\(to==='quest-bp'/);
 });
