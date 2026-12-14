@@ -506,6 +506,23 @@ input[type="range"]{touch-action:pan-y}
 .realm-enter{flex:none;padding:6px 9px;min-height:32px;border:1px solid #b99a60;border-radius:5px;background:transparent;color:var(--text);font-size:11px}
 .realm-sealed-note{color:var(--muted);font-size:11px}
 
+/* Google cloud save choice on the new-character screen. */
+.opening-cloud{margin:22px 0 18px;padding:17px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 12%,var(--panel)),var(--panel))}
+.opening-cloud-heading{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.opening-cloud-heading h2{font-size:21px;line-height:1.2;margin:0 0 4px}
+.opening-cloud-heading p{font-size:13px;line-height:1.4}
+.opening-cloud-emblem{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:10px;background:color-mix(in srgb,var(--gold) 27%,var(--panel));color:var(--gold);font-size:25px}
+.opening-cloud .actions{margin:9px 0 0}
+.opening-cloud .opening-google-button{width:100%;justify-content:center;display:inline-flex;align-items:center;gap:10px}
+.opening-cloud .google-letter{display:inline-grid;place-items:center;background:#fff;color:#4285f4;font:800 16px system-ui,sans-serif;width:25px;height:25px;border-radius:5px}
+.opening-cloud .meta{margin-top:8px;letter-spacing:0;text-transform:none;font:12px/1.4 system-ui,sans-serif}
+.opening-cloud .opening-guest-note{font-size:12px}
+.opening-cloud [data-cloud="use-cloud"],.opening-cloud [data-cloud="use-device"]{width:100%;justify-content:center}
+.opening-divider{display:flex;align-items:center;gap:12px;color:var(--muted);font:700 11px/1.4 system-ui,sans-serif;text-transform:uppercase;letter-spacing:1.6px}
+.opening-divider:before,.opening-divider:after{content:"";height:1px;background:var(--line);flex:1}
+.opening-profile-card .opening-divider+form{margin-top:14px}
+@media(max-width:540px){.opening-cloud{margin:18px 0 15px;padding:14px}.opening-cloud-heading h2{font-size:19px}}
+
 /* Story and onboarding: comfortable touch targets and text insets. */
 .opening-profile-card{padding:clamp(20px,5vw,40px)}
 .opening-profile-card form{display:grid;gap:14px;margin-top:18px}
