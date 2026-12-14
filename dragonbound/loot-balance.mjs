@@ -3,19 +3,19 @@
 export const rarityNames=['Common','Uncommon','Rare','Epic','Legendary'];
 export const lootTables={
   education:{
-    foundational:{equipment:.40,rare:.03,epic:0,legendary:0},
-    intermediate:{equipment:.45,rare:.08,epic:.01,legendary:0},
-    advanced:{equipment:.50,rare:.14,epic:.04,legendary:.005}
+    foundational:{equipment:.40,rare:.08,epic:0,legendary:0},
+    intermediate:{equipment:.45,rare:.15,epic:.03,legendary:0},
+    advanced:{equipment:.50,rare:.25,epic:.08,legendary:.02}
   },
   'bp-single':{
-    foundational:{equipment:.50,rare:.04,epic:0,legendary:0},
-    intermediate:{equipment:.50,rare:.10,epic:.015,legendary:0},
-    advanced:{equipment:.55,rare:.16,epic:.05,legendary:.005}
+    foundational:{equipment:.50,rare:.10,epic:0,legendary:0},
+    intermediate:{equipment:.50,rare:.17,epic:.04,legendary:0},
+    advanced:{equipment:.55,rare:.25,epic:.10,legendary:.02}
   },
   'bp-full':{
-    foundational:{equipment:.55,rare:.06,epic:0,legendary:0},
-    intermediate:{equipment:.65,rare:.12,epic:.02,legendary:0},
-    advanced:{equipment:.75,rare:.20,epic:.07,legendary:.015}
+    foundational:{equipment:.55,rare:.10,epic:0,legendary:0},
+    intermediate:{equipment:.65,rare:.18,epic:.04,legendary:0},
+    advanced:{equipment:.75,rare:.30,epic:.15,legendary:.04}
   }
 };
 const validLevel=n=>Number.isInteger(n)&&n>=1&&n<=5;
@@ -115,9 +115,9 @@ export function lootOdds(s,options={}){
   if(boss){
     odds.equipment=Math.min(.65,odds.equipment+.10);
     if(band==='advanced'){
-      odds.rare=.20;odds.epic=.07;odds.legendary=.01;
+      odds.rare=.30;odds.epic=.10;odds.legendary=.025;
     }else if(band==='intermediate'){
-      odds.rare=.11;odds.epic=.015;
+      odds.rare=.18;odds.epic=.04;
     }
   }
   // Future gear cannot be won early even from full four-stage combat.
