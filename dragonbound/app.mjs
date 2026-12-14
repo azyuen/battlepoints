@@ -215,7 +215,7 @@ function battlePointPage(){
 const combatKeys=realm=>({'bp':frostKeys,'elder-bp':elderKeys,'crystal-bp':crystalKeys,'dune-bp':duneKeys,'void-bp':voidKeys,'ember-bp':emberKeys,'storm-bp':[WINDHAVEN,SKYFORGE,CLOUDSPIRE,STORMHEART]})[realm]||[];
 const combatDiscount=realm=>{const keys=combatKeys(realm);return keys.length===4&&keys.every(k=>state.history.some(h=>h.dungeon===k));};
 const combatFee=realm=>developerMode&&devAllowed()?0:combatDiscount(realm)?100:150;
-const combatPriceText=realm=>(combatLocked()?'<p class="school-combat-locked">🔒 Combat trials locked until 3:30 pm Melbourne time · maths remains available.</p>':'')+combatFee(realm)+' BP per entry · win a special reward chest'+(combatDiscount(realm)?' · Education discount earned':combatFee(realm)?'<br><small>Complete all four educational dungeons in this realm to reduce entry to 100 BP.</small>':' · Developer entry');
+const combatPriceText=realm=>(combatLocked()?'<span class="school-combat-locked">🔒 Combat trials locked until 3:30 pm Melbourne time · maths remains available.</span>':'')+combatFee(realm)+' BP per entry · win a special reward chest'+(combatDiscount(realm)?' · Education discount earned':combatFee(realm)?'<br><small>Complete all four educational dungeons in this realm to reduce entry to 100 BP.</small>':' · Developer entry');
 const trials=['bp','storm-bp','elder-bp','crystal-bp','dune-bp','ember-bp','void-bp'];
 const trialFor=id=>trials.find(t=>combatKeys(t).includes(id));
 let selectedPass=null;
