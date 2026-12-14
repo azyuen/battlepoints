@@ -170,7 +170,7 @@ function battlePointPage(){
  const elder=page==='elder-bp',crystal=page==='crystal-bp',dune=page==='dune-bp',ember=page==='ember-bp',voidlands=page==='void-bp',name=voidlands?'Voidlands':ember?'Emberfall':dune?'Dunewatch':crystal?'Crystaldeep':elder?'Elderwood':'Frostveil';
  if(run()){go('realm');return;}
  encounterTicket=null;
- app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← '+name,'leave-bp','link')+'<span>'+(page==='quest-bp'?'BP Quest Mode':'Battle Point encounter')+'</span></div><iframe title="'+name+(page==='quest-bp'?' BP Quest Mode':' Battle Point encounter')+'" src="../phaser-demo/walking.html?game=1&'+(voidlands?'voidlands=1&':ember?'emberfall=1&':dune?'dunewatch=1&':crystal?'crystaldeep=1&':elder?'elderwood=1&':'')+'v=quests1" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
+ app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← '+name,'leave-bp','link')+'<span>'+(page==='quest-bp'?'BP Quest Mode':'Battle Point encounter')+'</span></div><iframe title="'+name+(page==='quest-bp'?' BP Quest Mode':' Battle Point encounter')+'" src="../phaser-demo/walking.html?game=1&'+(voidlands?'voidlands=1&':ember?'emberfall=1&':dune?'dunewatch=1&':crystal?'crystaldeep=1&':elder?'elderwood=1&':'')+'v=bp-hud2" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
  const back=app.querySelector('[data-act=leave-bp]');back.onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm(leaveMessage()))return;endTrialRecord('Abandoned');encounterTicket=null;go(voidlands?'voidlands':ember?'emberfall':dune?'dunewatch':crystal?'crystaldeep':elder?'elderwood':'realm');};
 }
 const combatKeys=realm=>({'bp':frostKeys,'quest-bp':frostKeys,'elder-bp':elderKeys,'crystal-bp':crystalKeys,'dune-bp':duneKeys,'void-bp':voidKeys,'ember-bp':emberKeys,'storm-bp':[WINDHAVEN,SKYFORGE,CLOUDSPIRE,STORMHEART]})[realm]||[];
@@ -186,7 +186,7 @@ function offerTrial(trial,pass=null){
  popup('<section class="layers"><h2>'+(single?esc(dungeons[pass.dungeon].title):trial==='quest-bp'?'BP Quest Mode':'Combat trial')+'</h2><p>'+
   (single?'One free battle in this dungeon. Win a chest or earn 5 BP if defeated.':((trial==='quest-bp'?'Clear all 13 maps in one run. Tap jump twice to reach high ledges. Recover up to 20 HP between maps.<br>':'')+'Cost '+combatFee(trial)+' BP · Ready?'))+
   '</p><button class="primary" id="trial-start">'+(single?'Play now':'Yes')+'</button><button id="trial-later">'+(single?'Save for later':'Cancel')+'</button>'+
-  (single?'<small>Saved battles are on this realm’s page.</small>':'')+'</section>');
+  (single?'<small>Saved battles appear on the matching dungeon card.</small>':'')+'</section>');
  $('#trial-later').onclick=()=>modal.close();
  $('#trial-start').onclick=()=>{
   selectedPass=pass;
@@ -195,19 +195,20 @@ function offerTrial(trial,pass=null){
  };
 }
 function savedBattles(trial){
- const section=document.createElement('section');
- section.className='panel pad layers';
- section.innerHTML='<h3>Saved battles</h3>';
  for(const id of combatKeys(trial)){
   const passes=state.history.filter(h=>h.dungeon===id&&h.battleReady===true);
   if(!passes.length)continue;
+  const card=Array.from(app.querySelectorAll('.realmstop')).find(el=>el.querySelector('[data-act="dungeon-'+id+'"]'));
+  const pad=card?.querySelector('.pad');
+  if(!pad)continue;
   const btn=document.createElement('button');
-  btn.textContent=dungeons[id].title+' · '+passes.length+' free';
+  btn.type='button';btn.className='saved-battle-pass';
+  btn.innerHTML='<span class="saved-battle-icon" aria-hidden="true"></span><span class="saved-battle-copy"><strong>Saved battle</strong><small>'+passes.length+' free '+(passes.length===1?'attempt':'attempts')+' · Win a chest</small></span><span aria-hidden="true" class="saved-battle-arrow">›</span>';
+  btn.setAttribute('aria-label','Play saved battle: '+dungeons[id].title+', '+passes.length+' free '+(passes.length===1?'attempt':'attempts'));
   btn.disabled=!!run();
   btn.onclick=()=>offerTrial(trial,passes[0]);
-  section.append(btn);
+  pad.append(btn);
  }
- if(section.children.length>1)app.append(section);
 }
 const leaveMessage=()=>encounterTicket.single?'Leave battle? Your free attempt will be used.':'Leave encounter? Your entry fee will not be refunded.';
 window.frostveilEncounter=window.stormreachPreview={
@@ -308,7 +309,7 @@ function realmPage(){
 function stormBattlePage(){
  if(run()){go('stormreach');return;}
  encounterTicket=null;
- app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Stormreach','storm-back','link')+'<span>Battle Point encounter</span></div><iframe title="Stormreach Battle Point encounter" src="../phaser-demo/walking.html?game=1&stormreach=1&v=trials3" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
+ app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Stormreach','storm-back','link')+'<span>Battle Point encounter</span></div><iframe title="Stormreach Battle Point encounter" src="../phaser-demo/walking.html?game=1&stormreach=1&v=bp-hud2" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
  app.querySelector('[data-act=storm-back]').onclick=e=>{e.stopPropagation();if(encounterTicket&&!confirm(leaveMessage()))return;endTrialRecord('Abandoned');encounterTicket=null;go('stormreach');};
 }
 let stormDungeon=0;

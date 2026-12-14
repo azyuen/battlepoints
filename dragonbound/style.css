@@ -827,3 +827,20 @@ body.choosing > :is(header,main,footer){display:none}
 @media(prefers-reduced-motion:reduce){
  :root[data-theme=light][data-ui=storybook] body[data-page=game] .compact-question :is(button,.runes i){animation:none;transition:none}
 }
+
+/* Banked single-dungeon battles belong beside the dungeon that earned them. */
+.realmstop .saved-battle-pass{
+ display:flex;align-items:center;gap:9px;width:100%;min-height:52px;margin:12px 0 1px;
+ padding:7px 9px;text-align:left;border:1px solid #ba914b;border-radius:9px;
+ background:linear-gradient(125deg,#fff9e8,#f4e5c6);color:#593b1c;
+ box-shadow:inset 0 0 0 1px #fff8e7,0 2px 0 #d2b57c;
+}
+.saved-battle-icon{width:42px;height:42px;flex:none;background:url('./assets/reward-atlas.webp') 40% center/600% 100% no-repeat}
+.saved-battle-copy{display:grid;gap:2px;flex:1;min-width:0;overflow-wrap:anywhere}
+.saved-battle-copy strong{font:700 15px/1.15 var(--serif)}
+.saved-battle-copy small{font:600 11px/1.3 system-ui,sans-serif;color:#715129}
+.saved-battle-arrow{font:700 25px/1 var(--serif);flex:none}
+.realmstop .saved-battle-pass:focus-visible{outline:2px solid #08738e;outline-offset:2px}
+:root[data-theme=dark] .realmstop .saved-battle-pass{background:#2c3944;color:#ffe8b9;border-color:#a48959;box-shadow:none}
+:root[data-theme=dark] .saved-battle-copy small{color:#d8c5a2}
+@media(max-width:380px){.saved-battle-icon{width:34px;height:34px}.realmstop .saved-battle-pass{padding:6px;gap:6px}}
