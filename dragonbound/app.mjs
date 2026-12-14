@@ -241,11 +241,11 @@ window.frostveilEncounter=window.stormreachPreview={
  returnToAtlas(){if(trials.includes(page)&&!encounterTicket)go('atlas')},
  finish(success,cleared=0,defeated=false){
   if(!trials.includes(page)||!encounterTicket)return null;
-  const {single,fee}=encounterTicket;
+  const {single,fee,activityId}=encounterTicket;
   endTrialRecord(success?'Victory':defeated?'Defeat':'Abandoned');encounterTicket=null;
   const recovered=single?(defeated&&!success?5:0):!success&&fee?10*Math.max(0,Math.min(3,Math.floor(Number(cleared)||0))):0;
   state.bp+=recovered;
-  const item=success?awardLoot(state,state.history.length+1,Math.random,!single):null;
+  const item=success?awardLoot(state,state.history.length+1,Math.random,{source:single?'bp-single':'bp-full',realm:page,realmKeys:combatKeys(page),dungeon:single?selectedPass?.dungeon:null,activityId}):null;
   save();
   return {bp:state.bp,item,recovered};
  }
