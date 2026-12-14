@@ -24,7 +24,7 @@ test('first foundational chest cannot award Epic or Legendary gear',()=>{
  const o=lootOdds(s);
  assert.deepEqual({equipment:o.equipment,rare:o.rare,epic:o.epic,
    legendary:o.legendary,band:o.band,replay:o.replay},
-   {equipment:.4,rare:.03,epic:0,legendary:0,band:'foundational',replay:false});
+   {equipment:.4,rare:.08,epic:0,legendary:0,band:'foundational',replay:false});
  assert.equal(o.unlocked.distinct,0);
 });
 test('intermediate and advanced loot odds use independent demonstrated maths rather than speed',()=>{
@@ -38,15 +38,15 @@ test('intermediate and advanced loot odds use independent demonstrated maths rat
  assert.equal(demonstratedLevel(s),3);
  let odds=lootOdds(s);
  assert.equal(odds.band,'intermediate');
- assert.equal(odds.rare,.08);
- assert.equal(odds.epic,.01);
+ assert.equal(odds.rare,.15);
+ assert.equal(odds.epic,.03);
  assert.equal(odds.legendary,0);
  s.assessments.push({run:'current',level:5,ok:true,independent:true});
  odds=lootOdds(s);
  assert.equal(odds.level,4);
- assert.equal(odds.rare,.14);
- assert.equal(odds.epic,.04);
- assert.equal(odds.legendary,.005);
+ assert.equal(odds.rare,.25);
+ assert.equal(odds.epic,.08);
+ assert.equal(odds.legendary,.02);
 });
 test('Epic unlocks at six distinct educational dungeons; Legendary at twelve plus advanced independent mastery',()=>{
  const s=advancedState(5);
@@ -79,7 +79,7 @@ test('easy replays are mostly currency; genuinely harder repeats regain normal l
  o=lootOdds(s);
  assert.equal(o.replay,false);
  assert.equal(o.equipment,.5);
- assert.equal(o.legendary,.005);
+ assert.equal(o.legendary,.02);
 });
 test('BP rarity reflects mastery of its actual educational dungeons, not its realm or combat speed',()=>{
  const s=advancedState(12);
@@ -96,13 +96,13 @@ test('BP rarity reflects mastery of its actual educational dungeons, not its rea
  o=lootOdds(s,{source:'bp-full',realm:'bp',realmKeys:keys});
  assert.equal(o.band,'advanced');
  assert.equal(o.equipment,.75);
- assert.equal(o.rare,.20);
- assert.equal(o.epic,.07);
- assert.equal(o.legendary,.015);
+ assert.equal(o.rare,.30);
+ assert.equal(o.epic,.15);
+ assert.equal(o.legendary,.04);
  const single=lootOdds(s,{source:'bp-single',realm:'bp',realmKeys:keys,dungeon:keys[0]});
  assert.equal(single.equipment,.55);
- assert.equal(single.epic,.05);
- assert.equal(single.legendary,.005);
+ assert.equal(single.epic,.10);
+ assert.equal(single.legendary,.02);
 });
 test('BP repeat rewards reset only after new educational progress',()=>{
  const s=advancedState(12);
@@ -151,4 +151,30 @@ test('pre-update equipment remains owned and validated after progress migration'
  s.run=null;
  assert.doesNotThrow(()=>validate(JSON.parse(JSON.stringify(s))));
  assert.ok(s.rpg.owned.costume.includes(16));
+});
+
+test('adjusted rarity drop rates are valid per-chest odds for all tiers',()=>{
+ for(const [source,bands] of Object.entries(lootTables))for(const [band,odds] of Object.entries(bands)){
+  assert.ok(odds.equipment>=odds.rare+odds.epic+odds.legendary,
+   source+' / '+band+' must leave room for Common and Uncommon gear');
+ }
+ assert.deepEqual(lootTables.education,{
+  foundational:{equipment:.40,rare:.08,epic:0,legendary:0},
+  intermediate:{equipment:.45,rare:.15,epic:.03,legendary:0},
+  advanced:{equipment:.50,rare:.25,epic:.08,legendary:.02}
+ });
+ assert.deepEqual(lootTables['bp-full'].advanced,{
+  equipment:.75,rare:.30,epic:.15,legendary:.04
+ });
+ const s=advancedState(12);
+ s.run={id:'boss-first',dungeon:'winter-citadel',ledger:{0:{perfect:true,level:4}}};
+ let boss=lootOdds(s);
+ assert.equal(boss.equipment,.60);
+ assert.equal(boss.rare,.30);
+ assert.equal(boss.epic,.10);
+ assert.equal(boss.legendary,.025);
+ s.history=history(5,4);
+ boss=lootOdds(s);
+ assert.equal(boss.epic,0);
+ assert.equal(boss.legendary,0);
 });
