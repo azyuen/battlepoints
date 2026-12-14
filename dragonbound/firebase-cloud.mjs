@@ -236,7 +236,7 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
         if (!enabled || pending !== null || busy || !account || account.uid!==uid)
           throw Error('Cloud sync is incomplete. Your character remains on this device. Try again when online.');
         prepareClearDevice?.();
-        const snapshot=await Fire.getDoc(Fire.doc(store,'players',uid));
+        const snapshot=await Fire.getDocFromServer(Fire.doc(store,'players',uid));
         if (!snapshot.exists() || snapshot.data().rev!==revision || snapshot.data().payload!==read())
           throw Error('Cloud progress does not match this device. Nothing was cleared; try syncing again.');
       }
