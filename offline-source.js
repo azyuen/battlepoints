@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "bd87d1646bada72d08038c3d65e588946a5d8430",
+ "build": "e6944005794074cd051dfc083fad1c347851e432",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -560,8 +560,8 @@ self.sourceRelease={
    "ff149db14843729e4e4c889fe992b0c9617264b1cae61cbe5ebdfff1ce3eda42"
   ],
   "dragonbound/app.mjs": [
-   88329,
-   "600a25218aa178fd51874f75f06f7f220afcdb0bf562fbb007d32257c60c36df"
+   94270,
+   "5cc39bdbb00a116335829928b454196129121c94190271b72f98e8eaee58059e"
   ],
   "dragonbound/art.mjs": [
    12516,
@@ -768,8 +768,8 @@ self.sourceRelease={
    "9b823120288df06699fa5ffaf81eaf5e309717e1834a14c34b3d577552888ce6"
   ],
   "dragonbound/index.html": [
-   6868,
-   "3a24552948f2469a88d3616b3b5d8a12d4e950d9fae688d614b6007af0c2590c"
+   6888,
+   "22288ef1cd06f66591ecddfe64f9043ec26f164cb9b05ea71e1d94e953619388"
   ],
   "dragonbound/instruments.mjs": [
    9240,
@@ -838,6 +838,10 @@ self.sourceRelease={
   "dragonbound/scenery.mjs": [
    9708,
    "1c3fbc5cabdf588ac43b6f91bd31ed7c601e22bf45b876ab666d8c80f440d67c"
+  ],
+  "dragonbound/school-combat.mjs": [
+   2418,
+   "1c65c0744682d1856bba99dde19f9e8555496e10ef22fa2555f2f3bc366cca5d"
   ],
   "dragonbound/school-session.mjs": [
    563,
