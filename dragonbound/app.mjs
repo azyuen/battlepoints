@@ -53,6 +53,7 @@ const cloud = createCloudSave({
  apply: payload => {
   if(unlockBackup) throw Error('Turn off developer unlock-all before restoring progress.');
   if(localStorage.getItem(KEY)!==lastSaved) throw Error('Browser save changed in another tab. Reload first.');
+  const wasCreatingHero=!Object.keys(state.rpg.dragons).length;
   const restored=validate(JSON.parse(payload));
   const serialized=JSON.stringify(restored);
   localStorage.setItem(KEY,serialized);
@@ -61,7 +62,7 @@ const cloud = createCloudSave({
   storageOK=true;
   loadIssue='';
   developerMode=false;
-  go('profile');
+  go(wasCreatingHero?'atlas':'profile');
  }
 });
 const run=()=>state.run;
@@ -396,9 +397,10 @@ function onboarding(){
   for(const id of ['starter-name','starter-gender'])$('#'+id)?.closest('label')?.remove();
   drawPortraits();return;
  }
- app.innerHTML='<section class="nursery panel opening-profile-card"><div class="kicker">The Seven Realms of Chronosia</div><h1>Become Dragonbound</h1><p>Begin your journey.</p><form id="opening-profile"><label>Your name<input id="opening-name" maxlength="32" required placeholder="Enter your name" value="'+esc(state.name==='Explorer'?'':state.name)+'"></label><label>Wizard<select id="opening-gender"><option>Male</option><option>Female</option></select></label><button class="primary" type="submit">Begin your story →</button></form></section>';
+ app.innerHTML='<section class="nursery panel opening-profile-card"><div class="kicker">The Seven Realms of Chronosia</div><h1>Become Dragonbound</h1><p>Begin your journey.</p><div id="opening-cloud" class="opening-cloud" aria-label="Save your character with Google"></div><div class="opening-divider"><span>Create your character</span></div><form id="opening-profile"><label>Your name<input id="opening-name" maxlength="32" required placeholder="Enter your name" value="'+esc(state.name==='Explorer'?'':state.name)+'"></label><label>Wizard<select id="opening-gender"><option>Male</option><option>Female</option></select></label><button class="primary" type="submit">Begin your story →</button></form></section>';
+ cloud.mount($('#opening-cloud'),{mode:'onboarding'});
  $('#opening-gender').selectedIndex=state.rpg.gender||0;
- $('#opening-profile').onsubmit=e=>{e.preventDefault();const name=$('#opening-name').value.trim();if(!name)return;state.name=name;state.rpg.gender=$('#opening-gender').selectedIndex;state.openingStage='story';save();openingStory(true);};
+ $('#opening-profile').onsubmit=e=>{e.preventDefault();if(cloud.status().conflict){notify('Choose which saved progress to keep above, or switch to guest mode.');return;}const name=$('#opening-name').value.trim();if(!name)return;state.name=name;state.rpg.gender=$('#opening-gender').selectedIndex;state.openingStage='story';save();openingStory(true);};
 }
 function layoutJournal(){
  const panel=app.querySelector('.chronicles');if(!panel)return;
