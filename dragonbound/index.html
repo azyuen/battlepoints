@@ -19,7 +19,7 @@
  apply();
  let current=document.querySelector('meta[name="build-version"]').content;
  // Direct branch hosting uses the checked-in release fingerprint.
- if(current.startsWith('__')) current='72440454fdb5b664236f0b7f0cef7d8594595510'; // source build
+ if(current.startsWith('__')) current='93b1c14e5ce81b31a695e3abb3d6f6462a718cc5'; // source build
  async function boot(){
  const suffix=current.startsWith('__')?'':'?v='+current;
  const build=document.createElement('small');build.textContent=' · Build '+current.slice(0,7);document.querySelector('footer span')?.append(build);
