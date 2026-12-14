@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "65c7afe764c64d7ef02d2376485a40ae8d272e85",
+ "build": "087dab94858775f95a6b83fade5dadc295ce0e40",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -560,8 +560,8 @@ self.sourceRelease={
    "ff149db14843729e4e4c889fe992b0c9617264b1cae61cbe5ebdfff1ce3eda42"
   ],
   "dragonbound/app.mjs": [
-   86483,
-   "214d80400b2f67cf43d9e6055b4fb9de8952e5901cb3dd6d7b01ddfd43626026"
+   87437,
+   "c5ea87bbbe3efd0baffef5eea66d0ed46b78e04ef4af3396ff0326f18503559d"
   ],
   "dragonbound/art.mjs": [
    12516,
@@ -768,12 +768,16 @@ self.sourceRelease={
    "9b823120288df06699fa5ffaf81eaf5e309717e1834a14c34b3d577552888ce6"
   ],
   "dragonbound/index.html": [
-   6678,
-   "c01c6fd1039cddab7b7d97c639e12ecf57ac4629cbff5f34982d2f6b0bb5ab9a"
+   6697,
+   "118355ef851b03b623430adabd5c5c5eeb0d22a2b8f6734babcf58fe24622601"
   ],
   "dragonbound/instruments.mjs": [
    9240,
    "05f7f30c3feef4585c97c11eaf0befb42d163c5fde3c150c594333f937ca1785"
+  ],
+  "dragonbound/loot-balance.mjs": [
+   6426,
+   "4a98cdf992f861ddcae00cc6c0feb48e60e5eb4df230d0f51e840958ac3014ce"
   ],
   "dragonbound/loot.mjs": [
    2301,
@@ -828,8 +832,8 @@ self.sourceRelease={
    "2058334e200d1f101b11b90dc514306b44892832be6146a20226e56472645af3"
   ],
   "dragonbound/rpg.mjs": [
-   6011,
-   "2f065d8eb2e0b006ff386dacbf8a9dc5ad04270daa629942141e6281ad60031f"
+   6792,
+   "742f5c801732d2a1cf77afaf4eb056c7a4844c84e661d951b299dd7b8950e63a"
   ],
   "dragonbound/scenery.mjs": [
    9708,
@@ -844,8 +848,8 @@ self.sourceRelease={
    "fc3e5820fba59f147cccc27dca066d121d9798625f28c7c42c0989917de45fe1"
   ],
   "dragonbound/state.mjs": [
-   11395,
-   "440f34349b1f171eb371f1700fb081f1a3a0c883e7ca034204f4da4167d75ad4"
+   11482,
+   "17269c1d2511459f76dec3f4d19c20e5ef2a7084638e1501ce960f9864e4b0e0"
   ],
   "dragonbound/storage.mjs": [
    6826,
