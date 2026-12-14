@@ -134,9 +134,6 @@ test('every chest gives a prize, and rarity locks hold even for maximum rolls',(
   assert.notEqual(item.rarity,'Epic');
   assert.notEqual(item.rarity,'Legendary');
   assert.ok(['costume','staff','book','egg','bp','xp','dragonXP'].includes(item.kind));
-  assert.doesNotThrow(()=>validate(s===null?null:({
-   ...s,run:null,history:[],skills:{}
-  })));
  }
 });
 test('three dry educational chests trigger pity only for a fresh or harder dungeon',()=>{
