@@ -36,6 +36,8 @@ import {time,mod,actions,lifts,routes} from './math.mjs';
 import {KEY,LEGACY_KEY,fresh,record,validate,newRun,observe,rank,claim,priorities} from './state.mjs';
 import {createCloudSave} from './firebase-cloud.mjs';
 import {clearLocalSession} from './school-session.mjs';
+import {schoolCombatStatus,createParentPin,verifyParentPin,newCombatOverride,
+ SCHOOL_OVERRIDE_KEY,PARENT_COMBAT_MINUTES} from './school-combat.mjs';
 import {observatory} from './observatory.mjs';
 import {practice} from './practice.mjs';
 import {createPracticeBridge, showPracticeMenu} from './bp-practice.mjs';
@@ -47,6 +49,13 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const iconPaths={atlas:'M2 5l6-2 6 2 6-2v14l-6 2-6-2-6 2z M8 3v14m6-12v14',journal:'M3 3h13l3 3v13H3z M7 7h7M7 11h8M7 15h5',collection:'M11 2l8 5v9l-8 5-8-5V7z M3 7l8 5 8-5m-8 5v9',pack:'M5 7h12l2 12H3z M8 7V5a3 3 0 016 0v2',tower:'M4 3h3v3h3V3h3v3h3V3h3v6l-2 2v9H6v-9L4 9z'};
 const icon=n=>'<svg class="icon" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="'+iconPaths[n]+'"/></svg>';
 let state=fresh(),loadIssue='',storageOK=true,lastSaved=null;
+const readSchoolOverride=()=>{
+ try{return JSON.parse(sessionStorage.getItem(SCHOOL_OVERRIDE_KEY)||'null')}catch{return null}
+};
+const schoolCombat=()=>schoolCombatStatus(new Date(),readSchoolOverride(),state.schoolCombatPin);
+const combatLocked=()=>schoolCombat().blocked;
+const schoolLockMessage='Combat trials are locked Monday–Friday, 9:00 am–3:30 pm Melbourne time. Educational maths dungeons remain available.';
+
 try{lastSaved=localStorage.getItem(KEY);const raw=lastSaved;if(raw)state=validate(JSON.parse(raw))}catch{loadIssue='Saved data could not be loaded. Import a backup from Player profile.';storageOK=false}
 let page='atlas',film=null,feedback='',review=null,viewClock=null,activeSince=0,noticeTimer=0;
 const cloud = createCloudSave({
@@ -58,6 +67,7 @@ const cloud = createCloudSave({
  },
  clearDevice: () => {
   clearLocalSession(localStorage,lastSaved);
+  try{sessionStorage.removeItem(SCHOOL_OVERRIDE_KEY)}catch{}
   lastSaved=null;state=fresh();storageOK=true;loadIssue='';
   unlockBackup=null;developerMode=false;activeSince=0;
   if(modal.open)modal.close();
@@ -108,6 +118,9 @@ return '<section class="panel pad"><h3>Activity time</h3><p>Educational dungeons
 
 document.addEventListener('visibilitychange',()=>{tally();activeSince=!document.hidden&&page==='game'?Date.now():0});window.addEventListener('pagehide',tally);setInterval(tally,15000);
 function go(to){
+ if((trials.includes(to)||to==='bp-practice'||to==='bp-playtest')&&combatLocked()){
+  notify(schoolLockMessage);return;
+ }
  if(to==='quest-bp'||(to==='bp-practice'||to==='bp-playtest')&&!canPractice())return;
  if(page==='bp-playtest')delete window.bpPractice;
  if(!trials.includes(to))selectedPass=null;if(page==='fracture'){openingFilm?.stop();openingFilm=null;}if(to==='collection')to='pack';tally();activeSince=0;film?.stop();film=null;page=to;feedback='';review=null;render();scrollTo(0,0)}
@@ -164,6 +177,7 @@ function mapPage(){
 // Keep the developer picker and its session separate from paid encounters.
 let practiceChoice={realm:'Stormreach',stage:null,quest:false,party:'preview'};
 function practicePage(){
+ if(combatLocked()){go('atlas');notify(schoolLockMessage);return}
  if(!canPractice()){go('atlas');return}
  if(page==='bp-practice'){
   showPracticeMenu(app,practiceChoice,choice=>{
@@ -191,6 +205,7 @@ function practicePage(){
 }
 let encounterTicket=null;
 function battlePointPage(){
+ if(combatLocked()){go('atlas');notify(schoolLockMessage);return}
  const elder=page==='elder-bp',crystal=page==='crystal-bp',dune=page==='dune-bp',ember=page==='ember-bp',voidlands=page==='void-bp',name=voidlands?'Voidlands':ember?'Emberfall':dune?'Dunewatch':crystal?'Crystaldeep':elder?'Elderwood':'Frostveil';
  if(run()){go('realm');return;}
  encounterTicket=null;
@@ -205,6 +220,7 @@ const trials=['bp','storm-bp','elder-bp','crystal-bp','dune-bp','ember-bp','void
 const trialFor=id=>trials.find(t=>combatKeys(t).includes(id));
 let selectedPass=null;
 function offerTrial(trial,pass=null){
+ if(combatLocked()){popup('<h2>🔒 Combat locked for school hours</h2><p>'+schoolLockMessage+'</p><p>Your saved battle opportunities and BP remain available after school.</p>');return}
  if(run()||encounterTicket)return;
  const single=!!pass;
  popup('<section class="layers"><h2>'+(single?esc(dungeons[pass.dungeon].title):'Combat trial')+'</h2><p>'+
@@ -229,7 +245,8 @@ function savedBattles(trial){
   btn.type='button';btn.className='saved-battle-pass';
   btn.innerHTML='<span class="saved-battle-icon" aria-hidden="true"></span><span class="saved-battle-copy"><strong>Saved battle</strong><small>'+passes.length+' free '+(passes.length===1?'attempt':'attempts')+' · Win a chest</small></span><span aria-hidden="true" class="saved-battle-arrow">›</span>';
   btn.setAttribute('aria-label','Play saved battle: '+dungeons[id].title+', '+passes.length+' free '+(passes.length===1?'attempt':'attempts'));
-  btn.disabled=!!run();
+  btn.disabled=!!run()||combatLocked();
+  if(combatLocked())btn.title='Combat unlocks at 3:30 pm Melbourne time';
   btn.onclick=()=>offerTrial(trial,passes[0]);
   pad.append(btn);
  }
@@ -237,13 +254,13 @@ function savedBattles(trial){
 const leaveMessage=()=>encounterTicket.single?'Leave battle? Your free attempt will be used.':'Leave encounter? Your entry fee will not be refunded.';
 window.frostveilEncounter=window.stormreachPreview={
  info(){
-  if(!trials.includes(page))return null;
+  if(!trials.includes(page)||combatLocked())return null;
   return {bp:state.bp,quest:false,freeEntry:developerMode&&devAllowed(),entryFee:selectedPass?0:combatFee(page),
    singleRoom:selectedPass?combatKeys(page).indexOf(selectedPass.dungeon):null,loadout:loadout(state)};
  },
  enter(){
   const pass=selectedPass,fee=pass?0:combatFee(page);
-  if(!trials.includes(page)||encounterTicket||run()||state.bp<fee||!storageOK)return null;
+  if(!trials.includes(page)||combatLocked()||encounterTicket||run()||state.bp<fee||!storageOK)return null;
   if(pass){
    if(!pass.battleReady||!state.history.includes(pass)||trialFor(pass.dungeon)!==page)return null;
    delete pass.battleReady;
@@ -315,6 +332,7 @@ function realmPage(){
  document.querySelectorAll('[data-preview]').forEach(canvas=>{const scene=scenes[canvas.dataset.dungeon];if(!scene)return;const im=new Image();im.onload=()=>{if(!canvas.isConnected)return;canvas.width=512;canvas.height=isVoid(canvas.dataset.dungeon)?Math.round(512*im.naturalHeight/im.naturalWidth):280;const c=canvas.getContext('2d');c.drawImage(im,0,0,canvas.width,canvas.height)};im.src=new URL('./assets/'+scene.file,import.meta.url).href;});
 }
 function stormBattlePage(){
+ if(combatLocked()){go('atlas');notify(schoolLockMessage);return}
  if(run()){go('stormreach');return;}
  encounterTicket=null;
  app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('← Stormreach','storm-back','link')+'<span>Battle Point encounter</span></div><iframe title="Stormreach Battle Point encounter" src="../phaser-demo/walking.html?game=1&stormreach=1&v=bp-hud2" allow="fullscreen" style="display:block;width:100vw;max-width:none;margin-left:calc((100% - 100vw)/2);height:calc(100dvh - 112px);border:0;border-radius:0"></iframe></div>';
