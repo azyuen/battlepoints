@@ -160,7 +160,7 @@ function practicePage(){
  url.search=new URLSearchParams({game:1,practice:1,[realm.toLowerCase()]:1,
   v:new URL(import.meta.url).searchParams.get('v')||'practice1'});
  app.innerHTML='<div class="game bp-rehearsal"><div class="playbar">'+
-  button('← Stages','bp-practice','link')+'<span>Developer practice</span>'+
+  button('← Stages','bp-practice','link')+'<span>Dev BP Encounter</span>'+
   button('Restart','bp-restart','link')+'</div><iframe allow="fullscreen"></iframe></div>';
  const frame=app.querySelector('iframe');
  frame.title=realm+' BP practice';
