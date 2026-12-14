@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fresh,newRun,claim,validate} from '../state.mjs';
+import {fresh,record,validate} from '../state.mjs';
 import {awardLoot} from '../rpg.mjs';
 import {lootOdds,lootTables,demonstratedLevel,equipmentUnlocks,advancedMastery,
   uniqueEducationalDungeons,battleMathLevel} from '../loot-balance.mjs';
@@ -13,7 +13,7 @@ function advancedState(count=12){
   const s=fresh();
   s.rpg.dragons.Ember=500;
   s.history=history(count,4);
-  s.skills[0]={masteredTiers:[4]};
+  s.skills[0]={...record(),masteredTiers:[4]};
   s.run={id:'current',dungeon:'snowfall-village',ledger:{0:{level:4,perfect:true},
     1:{level:4,perfect:true}},hardMode:false};
   return s;
@@ -54,7 +54,7 @@ test('Epic unlocks at six distinct educational dungeons; Legendary at twelve plu
  s.history.push(history(6,4).at(-1));
  assert.deepEqual(equipmentUnlocks(s),{distinct:6,epic:true,legendary:false});
  s.history=history(12,4);
- s.skills[0]={masteredTiers:[2,3]};
+ s.skills[0]={...record(),masteredTiers:[2,3]};
  assert.equal(advancedMastery(s),false);
  assert.equal(equipmentUnlocks(s).legendary,false);
  s.skills[0].masteredTiers.push(4);
