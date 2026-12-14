@@ -18,6 +18,7 @@ import {towerEnemiesReady} from './tower-enemies.mjs';
 import {wizardReady,lootPortrait,texturesReady,eggPortrait} from './effects.mjs';
 import {nursery,camp,face,paint,picker,currentItem,previewItem,paintCandidate} from './camp.mjs?v=atlas17';
 import {awardLoot,stageOf,stages,thresholds,names,species,equip,hatch,locked} from './rpg.mjs';
+import {equipmentUnlocks,advancedMastery} from './loot-balance.mjs';
 import {battleView} from './combat-view.mjs';
 import {enemies} from './combat.mjs';
 import {allPlans} from './math.mjs';
@@ -329,6 +330,11 @@ function journal(){
 let pendingDeparture=null;
 function pack(){app.innerHTML=(pendingDeparture&&!run()?'<button class="primary departure-return" data-act="return-departure">Return to '+esc(dungeons[pendingDeparture].title)+' →</button>':'')+'<div class="layers character-layout">'+camp(state,developerMode&&devAllowed())+'</div>'}
 function profile(){app.innerHTML=heading('Expedition camp','Player Profile','Progress saves locally and can sync to your Google account.')+'<section class="panel pad layers"><label class="field">Dragonbound name<input id="name" maxlength="32" value="'+esc(state.name)+'"></label><p>Level '+level()+' · '+state.xp+' XP · '+stage()+'</p><div class="actions">'+(devAllowed()?button(developerMode?'Disable developer mode':'Enable developer mode','dev-toggle'):'')+(canPractice()?button('Dev BP Encounter','bp-practice','primary')+'<a class="primary" href="./editor.html" target="_blank" rel="noopener">BP level editor ↗</a>':'')+(devAllowed()?button(unlockBackup?'Turn off unlock-all sandbox':'Unlock all items and dungeons (sandbox)','dev-unlock'): '')+button('Save name','name','primary')+button('Export save','export')+'<label class="field">Import save<input type="file" id="import" accept=".json,application/json"></label></div></section><section class="panel pad layers appearance-settings"><h2>Settings</h2><label class="field">Appearance<select id="appearance"><option value="system">Follow device (automatic)</option><option value="light">Light</option><option value="dark">Dark</option></select></label><p class="meta">Automatic follows your device’s light and dark appearance.</p><label class="field">Interface style<select id="ui-style"><option value="storybook">Storybook (bright RPG)</option><option value="classic">Classic</option></select></label><p class="meta">Storybook decorates the light theme. Dark appearance stays unchanged.</p></section>';
+ const unlocks=equipmentUnlocks(state),independentlyAdvanced=advancedMastery(state);
+ app.querySelector('.appearance-settings').insertAdjacentHTML('beforebegin',
+  '<section class="panel pad layers gear-milestones"><div><h2>Equipment milestones</h2><p class="sm">Harder independent maths improves chest quality. Easy replays give mostly BP and XP.</p></div>'+
+  '<p><strong>Epic equipment:</strong> '+(unlocks.epic?'Unlocked':unlocks.distinct+' / 6 different educational dungeons completed')+'</p>'+
+  '<p><strong>Legendary equipment:</strong> '+(unlocks.legendary?'Unlocked':Math.min(unlocks.distinct,12)+' / 12 different dungeons · '+(independentlyAdvanced?'Advanced maths mastered':'Master an independent level 4–5 maths set'))+'</p></section>');
  cloud.mount(app.appendChild(Object.assign(document.createElement('section'),{className:'panel pad layers cloud-settings'})));
   window.mountGameStorage?.(app.appendChild(Object.assign(document.createElement('section'),{className:'panel pad layers storage-settings'})));
  const appearance=$('#appearance');appearance.value=window.dragonboundAppearance?.get()||'system';appearance.onchange=()=>window.dragonboundAppearance?.set(appearance.value);
