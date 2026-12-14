@@ -613,3 +613,49 @@ body.choosing > :is(header,main,footer){display:none}
 .download-status{font-weight:700;margin-top:4px}
 .storage-settings{margin-top:16px}
 .storage-settings input{width:18px;height:18px;vertical-align:middle}
+
+/* Developer BP practice */
+.atlas-sidebar .bp-launch{margin-top:10px;width:100%;display:flex;gap:12px;justify-content:space-between;align-items:center;text-align:left;padding:14px 16px;border:1px solid var(--gold);border-radius:10px;background:var(--panel);color:var(--text);font:600 18px var(--serif)}
+.bp-launch small{display:block;color:var(--gold);font:700 10px var(--mono);letter-spacing:1.4px;text-transform:uppercase;margin-bottom:5px}
+.bp-practice{max-width:1180px;margin:0 auto 20px}
+.bp-practice .bp-banner{background:linear-gradient(90deg,#07192af7,#0b1e30c9 32%,#08152a0d 91%),url('./assets/stormreach-skywalk.webp') center 53%/cover;padding:clamp(24px,4.2vw,58px);border:1px solid #d8b77588;border-radius:15px;color:#f9f2e6}
+.bp-banner .eyebrow{color:#ffda98}
+.bp-banner h1{font:normal clamp(36px,4.7vw,60px)/1.06 var(--serif);color:inherit;letter-spacing:-.035em;margin:10px 0 12px}
+.bp-banner p{max-width:38ch;color:#edf3fc;font-size:15px;line-height:1.5;text-shadow:0 1px 4px #061422}
+.bp-realms{display:flex;flex-wrap:wrap;gap:4px;margin:18px 0;border-bottom:1px solid var(--line)}
+.bp-practice .bp-realms button{flex:auto;font-weight:500;font-size:15px;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:13px 10px;border-radius:0;box-shadow:none}
+.bp-practice .bp-realms button[aria-pressed=true],.bp-practice .bp-realms button:hover{color:var(--gold);border-bottom-color:currentColor}
+.bp-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.bp-stages .bp-stage{padding:0 0 17px;display:flex;flex-direction:column;text-align:left;white-space:normal;align-items:stretch;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+.bp-stages .bp-stage:is(:focus-visible,:hover){border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.bp-cover{position:relative;display:block;height:clamp(145px,14vw,190px);margin-bottom:15px;background:#152637}
+.bp-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.bp-cover:before,.bp-cover:after{position:absolute;content:""}
+.bp-cover:before{bottom:10px;right:10px;width:35px;height:35px;background:#071929ed;border-radius:50%;border:1px solid #efca89}
+.bp-cover:after{bottom:21px;right:21px;border-left:12px solid #ffda98;border-block:8px solid transparent}
+.bp-stage .eyebrow,.bp-stage strong{margin:0 15px}
+.bp-stage strong{display:block;margin-top:5px;font:normal 21px/1.2 var(--serif)}
+.bp-options,.bp-options>div,.bp-guide,.bp-options label{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.bp-options{justify-content:space-between;margin:20px 0;font-size:14px}
+.bp-options label{font-weight:600}
+.bp-options select{font-size:14px;font-weight:400;max-width:100%}
+.bp-guide{border-top:1px solid var(--line);padding:18px 0;gap:12px 20px;color:var(--muted);font-size:13px}
+.bp-guide b{color:var(--text);margin-right:3px}
+.playing .game.bp-rehearsal iframe{display:block;width:100%;min-height:0;flex:1;border:0;background:#101f30}
+@media(max-width:820px){
+ .bp-stages{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .bp-stage strong{font-size:18px}
+ .bp-options>div{flex:1 0 100%}
+ .bp-options button{flex:auto}
+ .bp-realms{margin:12px 0 14px}
+}
+@media(max-width:560px){
+ .bp-practice .bp-banner{padding:20px 17px;background-image:linear-gradient(90deg,#07192af2,#08152a77),url('./assets/stormreach-skywalk.webp')}
+ .bp-banner h1{font-size:32px}
+ .bp-banner p{font-size:14px}
+ .bp-practice .bp-realms button{font-size:13px;padding:10px 4px}
+ .bp-cover{height:110px;margin-bottom:12px}
+ .bp-stage strong,.bp-stage .eyebrow{margin-inline:11px}
+ .bp-stage strong{font-size:17px}
+ .bp-options select{padding-inline:6px;font-size:13px}
+}

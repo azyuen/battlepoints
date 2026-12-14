@@ -23,6 +23,7 @@ import {enemies} from './combat.mjs';
 import {allPlans} from './math.mjs';
 let developerMode=false, unlockBackup=null;
 const devAllowed=()=>state.name==='Arkon_Den';
+const canPractice=()=>developerMode&&devAllowed();
 import {reasoning} from './reasoning.mjs';
 import {relicFor,abilities,relics} from './loot.mjs';
 import {playback,shotContext,preview} from './cinema.mjs';
@@ -34,6 +35,7 @@ import {time,mod,actions,lifts,routes} from './math.mjs';
 import {KEY,LEGACY_KEY,fresh,record,validate,newRun,observe,rank,claim,priorities} from './state.mjs';
 import {observatory} from './observatory.mjs';
 import {practice} from './practice.mjs';
+import {createPracticeBridge, showPracticeMenu} from './bp-practice.mjs';
 import {adaptive,challenge} from './adaptive.mjs';
 import {fractionPuzzle,frostDungeons} from './fractions.mjs';
 import {dungeons,unlocked as normallyUnlocked,ranks,expedition} from './dungeons.mjs';
@@ -63,7 +65,10 @@ function activityPanel(){const rows=activity().filter(r=>!r.developer),sum=type=
 return '<section class="panel pad"><h3>Activity time</h3><p>Educational dungeons: <b>'+durationLabel(sum('education'))+'</b> · BP encounters: <b>'+durationLabel(sum('bp'))+'</b></p><p class="sm">Active play time; time away from the game and BP pauses excluded. Older sessions have no detailed timing.</p>'+rows.slice().reverse().map(r=>'<details><summary>'+esc(r.type==='education'?'Education':r.dungeon?'Dungeon battle':r.realm==='quest-bp'?'BP Quest Mode':'BP trial')+' · '+esc(r.dungeon?dungeons[r.dungeon]?.title||r.dungeon:r.realm==='quest-bp'?'Frostveil':r.realm)+' · '+durationLabel(r.seconds)+'</summary><p>Started: '+esc(new Date(r.started).toLocaleString())+'<br>Ended: '+esc(r.ended?new Date(r.ended).toLocaleString():'Not recorded')+'<br>Result: '+esc(r.outcome)+'</p></details>').join('')+'</section>';}
 
 document.addEventListener('visibilitychange',()=>{tally();activeSince=!document.hidden&&page==='game'?Date.now():0});window.addEventListener('pagehide',tally);setInterval(tally,15000);
-function go(to){if(!trials.includes(to))selectedPass=null;if(page==='fracture'){openingFilm?.stop();openingFilm=null;}if(to==='collection')to='pack';tally();activeSince=0;film?.stop();film=null;page=to;feedback='';review=null;render();scrollTo(0,0)}
+function go(to){
+ if((to==='bp-practice'||to==='bp-playtest')&&!canPractice())return;
+ if(page==='bp-playtest')delete window.bpPractice;
+ if(!trials.includes(to))selectedPass=null;if(page==='fracture'){openingFilm?.stop();openingFilm=null;}if(to==='collection')to='pack';tally();activeSince=0;film?.stop();film=null;page=to;feedback='';review=null;render();scrollTo(0,0)}
 function button(label,act,cls=''){return '<button class="'+cls+'" data-act="'+act+'">'+label+'</button>'}
 function heading(k,title,sub='',side=''){return '<div class="heading"><div><div class="eyebrow">'+k+'</div><h1>'+title+'</h1><p class="sub">'+sub+'</p></div>'+side+'</div>'}
 let modalScroll=null;
@@ -94,6 +99,11 @@ function mapPage(){
  realms.map(([name,subject],i)=>'<button class="maplabel '+([0,1,2,3,4,5,6].includes(i)?'available':'sealed')+'" data-realm="'+i+'" aria-pressed="false" aria-label="'+esc(name+' — '+subject)+'" style="left:'+mapAnchors[i][0]+'%;top:'+mapAnchors[i][1]+'%"><span class="realm-diamond">◇</span> '+esc(name)+'</button>').join('')+
  '</div></section><aside class="atlas-sidebar"><div id="realm-selection" class="realm-selection" hidden aria-live="polite"></div>'+
  '<section class="panel atlas-combined" data-nav="pack" style="padding:12px;margin-top:12px;cursor:pointer;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="kicker">Expedition party</span><span style="font-size:12px;color:#b99a60;font-weight:700">◆ '+state.bp+' BP</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:10px;margin-top:8px"><div style="min-width:0"><b style="font-family:Georgia,serif;font-size:1.25em;overflow-wrap:anywhere">'+esc(state.name)+'</b><div class="meta" style="font-size:10px">Dragonbound · Level '+level()+'</div><div style="height:5px;border-radius:5px;background:#8883;overflow:hidden;margin:7px 0 3px"><div style="height:100%;background:#b99a60;width:'+state.xp%100+'%"></div></div><small style="font-size:11px;opacity:.8">'+state.xp+' XP · '+(100-state.xp%100)+' to next</small><div style="margin:10px 0;border-top:1px solid #8883"></div><b style="font-family:Georgia,serif;font-size:1.15em">'+esc(sel)+'</b><div class="meta" style="font-size:10px">'+stage()+'</div><div style="height:5px;border-radius:5px;background:#8883;overflow:hidden;margin:7px 0 3px"><div style="height:100%;background:#8e9ebc;width:'+Math.min(100,thresholds[stageOf(state.rpg.dragons[sel]||0)+1]?100*((state.rpg.dragons[sel]||0)-thresholds[stageOf(state.rpg.dragons[sel]||0)])/Math.max(1,thresholds[stageOf(state.rpg.dragons[sel]||0)+1]-thresholds[stageOf(state.rpg.dragons[sel]||0)]):100)+'%"></div></div><small style="font-size:11px;opacity:.8">'+(state.rpg.dragons[sel]||0)+' dragon XP</small></div><div style="border-radius:10px;background:radial-gradient(ellipse at 50% 70%,#b99a6022,transparent 72%);align-self:stretch;display:flex;align-items:center;justify-content:center"><canvas class="party-preview atlas-portrait" style="width:100%;height:auto;aspect-ratio:16/15;display:block;transform:scaleX(-1)" aria-label="Equipped wizard and dragon"></canvas></div></div></section></aside>';
+ if(canPractice()){
+  $('.atlas-sidebar').insertAdjacentHTML('beforeend',button(
+   '<span><small>Developer mode</small>Improved BP Encounter</span><span aria-hidden="true">→</span>',
+   'bp-practice','bp-launch'));
+ }
  const mapCanvas=$('#map');
  // Normalized island footprints, traced against the 1536 × 1024 atlas.
  const footprints=[
@@ -108,6 +118,34 @@ function mapPage(){
  const inside=(x,y,p)=>{let hit=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)hit=!hit}return hit};
  mapCanvas.addEventListener('click',e=>{const rect=mapCanvas.getBoundingClientRect();if(!rect.width||!rect.height)return;const x=100*(e.clientX-rect.left)/rect.width,y=100*(e.clientY-rect.top)/rect.height;const i=footprints.findIndex(p=>inside(x,y,p));if(i>=0)mapCanvas.parentElement.querySelector('.maplabel[data-realm="'+i+'"]')?.click()});
  const mapImage=new Image();mapImage.onload=()=>{if(!mapCanvas.isConnected)return;mapCanvas.width=mapImage.naturalWidth;mapCanvas.height=mapImage.naturalHeight;mapCanvas.getContext('2d').drawImage(mapImage,0,0);mapCanvas.style.imageRendering='auto';mapCanvas.parentElement.style.aspectRatio='3 / 2';mapCanvas.parentElement.querySelectorAll('.maplabel').forEach((el,i)=>{el.style.left=mapAnchors[i][0]+'%';el.style.top=mapAnchors[i][1]+'%';});};mapImage.onerror=()=>{if(mapCanvas.isConnected)atlas(mapCanvas)};mapImage.src=new URL('./assets/realm-atlas.webp?v=a6d8e992',import.meta.url).href;
+}
+// Keep the developer picker and its session separate from paid encounters.
+let practiceChoice={realm:'Stormreach',stage:null,quest:false,party:'preview'};
+function practicePage(){
+ if(!canPractice()){go('atlas');return}
+ if(page==='bp-practice'){
+  showPracticeMenu(app,practiceChoice,choice=>{
+   if(!canPractice()||page!=='bp-practice')return;
+   practiceChoice=choice;
+   go('bp-playtest');
+  });
+  return;
+ }
+ const session=createPracticeBridge(practiceChoice,loadout(state),
+  ()=>canPractice()&&page==='bp-playtest'&&window.bpPractice===session,
+  ()=>go('bp-practice'));
+ if(!session){go('bp-practice');return}
+ window.bpPractice=session;
+ const realm=practiceChoice.realm;
+ const url=new URL('../phaser-demo/walking.html',import.meta.url);
+ url.search=new URLSearchParams({game:1,practice:1,[realm.toLowerCase()]:1,
+  v:new URL(import.meta.url).searchParams.get('v')||'practice1'});
+ app.innerHTML='<div class="game bp-rehearsal"><div class="playbar">'+
+  button('← Stages','bp-practice','link')+'<span>Developer practice</span>'+
+  button('Restart','bp-restart','link')+'</div><iframe allow="fullscreen"></iframe></div>';
+ const frame=app.querySelector('iframe');
+ frame.title=realm+' BP practice';
+ frame.src=url;
 }
 let encounterTicket=null;
 function battlePointPage(){
@@ -286,7 +324,7 @@ function journal(){
 }
 let pendingDeparture=null;
 function pack(){app.innerHTML=(pendingDeparture&&!run()?'<button class="primary departure-return" data-act="return-departure">Return to '+esc(dungeons[pendingDeparture].title)+' →</button>':'')+'<div class="layers character-layout">'+camp(state,developerMode&&devAllowed())+'</div>'}
-function profile(){app.innerHTML=heading('Expedition camp','Player Profile','Progress is saved on this browser.')+'<section class="panel pad layers"><label class="field">Dragonbound name<input id="name" maxlength="32" value="'+esc(state.name)+'"></label><p>Level '+level()+' · '+state.xp+' XP · '+stage()+'</p><div class="actions">'+(devAllowed()?button(developerMode?'Disable developer mode':'Enable developer mode','dev-toggle'):'')+(developerMode&&devAllowed()?'<a class="primary" href="./editor.html" target="_blank" rel="noopener">BP level editor ↗</a>':'')+(devAllowed()?button(unlockBackup?'Turn off unlock-all sandbox':'Unlock all items and dungeons (sandbox)','dev-unlock'): '')+button('Save name','name','primary')+button('Export save','export')+'<label class="field">Import save<input type="file" id="import" accept=".json,application/json"></label></div></section><section class="panel pad layers appearance-settings"><h2>Settings</h2><label class="field">Appearance<select id="appearance"><option value="system">Follow device (automatic)</option><option value="light">Light</option><option value="dark">Dark</option></select></label><p class="meta">Automatic follows your device’s light and dark appearance.</p></section>';
+function profile(){app.innerHTML=heading('Expedition camp','Player Profile','Progress is saved on this browser.')+'<section class="panel pad layers"><label class="field">Dragonbound name<input id="name" maxlength="32" value="'+esc(state.name)+'"></label><p>Level '+level()+' · '+state.xp+' XP · '+stage()+'</p><div class="actions">'+(devAllowed()?button(developerMode?'Disable developer mode':'Enable developer mode','dev-toggle'):'')+(canPractice()?button('Improved BP Encounter','bp-practice','primary')+'<a class="primary" href="./editor.html" target="_blank" rel="noopener">BP level editor ↗</a>':'')+(devAllowed()?button(unlockBackup?'Turn off unlock-all sandbox':'Unlock all items and dungeons (sandbox)','dev-unlock'): '')+button('Save name','name','primary')+button('Export save','export')+'<label class="field">Import save<input type="file" id="import" accept=".json,application/json"></label></div></section><section class="panel pad layers appearance-settings"><h2>Settings</h2><label class="field">Appearance<select id="appearance"><option value="system">Follow device (automatic)</option><option value="light">Light</option><option value="dark">Dark</option></select></label><p class="meta">Automatic follows your device’s light and dark appearance.</p></section>';
  window.mountGameStorage?.(app.appendChild(Object.assign(document.createElement('section'),{className:'panel pad layers storage-settings'})));
  const appearance=$('#appearance');appearance.value=window.dragonboundAppearance?.get()||'system';appearance.onchange=()=>window.dragonboundAppearance?.set(appearance.value);
  $('#import').onchange=async e=>{if(unlockBackup){notify('Turn off unlock-all before importing');return}try{let file=e.target.files[0];if(!file)return;let candidate=validate(JSON.parse(await file.text()));popup('<h2>Restore this profile?</h2><p>'+esc(candidate.name)+' · '+candidate.xp+' XP. This replaces the profile on this browser.</p>'+button('Restore profile','restore','primary'));$('#sheet [data-act=restore]').onclick=e=>{e.stopPropagation();state=candidate;storageOK=true;loadIssue='';save();modal.close();go('profile');notify('Profile restored')}}catch(err){notify(err.message)}}}
@@ -347,8 +385,8 @@ function layoutJournal(){
  const side=document.createElement('div'),index=document.createElement('div'),chapters=document.createElement('div');side.className='journal-side';index.className='journal-index';index.setAttribute('aria-label','Chronicle chapters');chapters.className='journal-chapters';
  side.append(intro,index);for(const entry of entries){const b=document.createElement('button');b.type='button';b.textContent=entry.querySelector('summary').textContent;b.addEventListener('click',()=>{for(const other of entries)other.open=other===entry;entry.scrollIntoView({block:'nearest'});entry.querySelector('summary').focus({preventScroll:true})});index.append(b);chapters.append(entry);}panel.append(side,chapters);
 }
-function render(){document.body.classList.toggle('playing',(page==='game'||page==='quest-bp'||page==='bp'||page==='storm-bp'||page==='elder-bp'||page==='crystal-bp'||page==='dune-bp'||page==='ember-bp'||page==='void-bp'));document.body.classList.toggle('unlock-sandbox',!!unlockBackup);document.querySelector('nav').innerHTML=[['atlas','Atlas'],['pack','Character'],['journal','Journal']].map(([id,label])=>'<button class="'+(page===id?'on':'')+'" data-nav="'+id+'">'+icon(id)+label+'</button>').join('');
- if(!Object.keys(state.rpg.dragons).length&&page!=='profile'&&page!=='parent'){onboarding();return}if(page==='fracture')openingStory(false);else if(page==='atlas')mapPage();else if(page==='realm'||page==='frostveil'||page==='elderwood')realmPage();else if(page==='crystaldeep')realmPage();else if(page==='dunewatch')dunewatchPage();else if(page==='voidlands')realmPage();else if(page==='emberfall')emberfallPage();else if(page==='stormreach')stormreachPage();else if(page==='storm-education'){app.innerHTML=button('← Stormreach','storm-back','link')+'<iframe title="Stormreach educational dungeons" src="../stormreach-demo/?embedded=1&dungeon='+stormDungeon+'" style="display:block;width:100%;height:calc(100dvh - 112px);border:0"></iframe>'}else if(page==='storm-bp')stormBattlePage();else if(['bp','quest-bp','elder-bp','crystal-bp','dune-bp','ember-bp','void-bp'].includes(page))battlePointPage();else if(page==='game')game();else if(page==='parent')parent();else if(page==='profile')profile();else if(page==='pack')pack();else app.innerHTML=heading('Journal','Dragonbound Chronicles','The history and restoration of Chronosia')+'<div class="layers"><div class="panel pad chronicles">'+journal()+'</div>'+evidencePanel()+'</div>';if(page==='journal')layoutJournal();drawPortraits();if(loadIssue)notify(loadIssue)}
+function render(){document.body.classList.toggle('playing',(page==='bp-playtest'||page==='game'||page==='quest-bp'||page==='bp'||page==='storm-bp'||page==='elder-bp'||page==='crystal-bp'||page==='dune-bp'||page==='ember-bp'||page==='void-bp'));document.body.classList.toggle('unlock-sandbox',!!unlockBackup);document.querySelector('nav').innerHTML=[['atlas','Atlas'],['pack','Character'],['journal','Journal']].map(([id,label])=>'<button class="'+(page===id?'on':'')+'" data-nav="'+id+'">'+icon(id)+label+'</button>').join('');
+ if(!Object.keys(state.rpg.dragons).length&&page!=='profile'&&page!=='parent'){onboarding();return}if(page==='fracture')openingStory(false);else if(page==='atlas')mapPage();else if(page==='bp-practice'||page==='bp-playtest')practicePage();else if(page==='realm'||page==='frostveil'||page==='elderwood')realmPage();else if(page==='crystaldeep')realmPage();else if(page==='dunewatch')dunewatchPage();else if(page==='voidlands')realmPage();else if(page==='emberfall')emberfallPage();else if(page==='stormreach')stormreachPage();else if(page==='storm-education'){app.innerHTML=button('← Stormreach','storm-back','link')+'<iframe title="Stormreach educational dungeons" src="../stormreach-demo/?embedded=1&dungeon='+stormDungeon+'" style="display:block;width:100%;height:calc(100dvh - 112px);border:0"></iframe>'}else if(page==='storm-bp')stormBattlePage();else if(['bp','quest-bp','elder-bp','crystal-bp','dune-bp','ember-bp','void-bp'].includes(page))battlePointPage();else if(page==='game')game();else if(page==='parent')parent();else if(page==='profile')profile();else if(page==='pack')pack();else app.innerHTML=heading('Journal','Dragonbound Chronicles','The history and restoration of Chronosia')+'<div class="layers"><div class="panel pad chronicles">'+journal()+'</div>'+evidencePanel()+'</div>';if(page==='journal')layoutJournal();drawPortraits();if(loadIssue)notify(loadIssue)}
 function numberLine({start,end,ticks,mark}){
  const x=i=>20+240*i/ticks;
  return '<svg viewBox="0 0 280 54" role="img" aria-label="Endpoints at '+start+' and '+end+'. Mark at tick '+mark+' after the left bank, across '+ticks+' equal gaps." style="width:min(100%,360px)"><path d="M20 24h240" stroke="#9acabf"/>'+Array.from({length:ticks+1},(_,i)=>'<path d="M'+x(i)+' 18v12" stroke="#9acabf"/>').join('')+'<circle cx="'+x(mark)+'" cy="24" r="5" fill="#ffd38e"/><g fill="#ddebe6" text-anchor="middle" font-size="12"><text x="20" y="46">'+start+'</text><text x="260" y="46">'+end+'</text></g></svg>';
@@ -486,6 +524,8 @@ function begin(kind='snowfall-village'){
 function openPicker(k,id=currentItem(state,k)){if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;const oldList=modal.open?modal.querySelector('.picker-items'):null;const listY=oldList?.scrollTop||0,dialogY=modal.open?modal.scrollTop:0;popup(picker(state,k,id,developerMode&&devAllowed()));modal.querySelector('#gear-choice').onchange=e=>openPicker(k,e.target.value);const list=modal.querySelector('.picker-items');if(list)list.scrollTop=listY;modal.scrollTop=dialogY;paintCandidate(state,k,id)}
 document.addEventListener('click',e=>{
  let el=e.target.closest('button');if(!el)return;
+ if(el.dataset.act==='bp-practice'){if(canPractice())go('bp-practice');return}
+ if(el.dataset.act==='bp-restart'){if(canPractice()&&page==='bp-playtest')go('bp-playtest');return}
  if(el.dataset.geometryPoint&&run()?.set?.phase==='question'){
   const input=document.querySelector('[data-field="0"]');input.value=el.dataset.geometryPoint;input.dispatchEvent(new Event('change'));el.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));return
  }
@@ -529,4 +569,4 @@ document.addEventListener('click',e=>{
 });
 app.innerHTML='<p class="panel pad" role="status">Preparing your adventurer…</p>';
 const preloadArt=path=>new Promise(resolve=>{const im=new Image();im.onload=im.onerror=resolve;im.src=new URL(path,import.meta.url).href});
-Promise.race([Promise.allSettled([texturesReady,tideArtReady,foundryArtReady,backdropsReady,machineryReady,towerEnemiesReady,preloadArt('./assets/realm-atlas.webp?v=a6d8e992'),preloadArt('./assets/reward-atlas.webp')]),new Promise(resolve=>setTimeout(resolve,window.quickStart?350:3500))]).then(()=>{if(page!=='bp'&&page!=='storm-bp')render();});
+Promise.race([Promise.allSettled([texturesReady,tideArtReady,foundryArtReady,backdropsReady,machineryReady,towerEnemiesReady,preloadArt('./assets/realm-atlas.webp?v=a6d8e992'),preloadArt('./assets/reward-atlas.webp')]),new Promise(resolve=>setTimeout(resolve,window.quickStart?350:3500))]).then(()=>{if(page!=='bp-playtest'&&!trials.includes(page))render();});
