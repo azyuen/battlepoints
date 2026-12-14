@@ -8,6 +8,10 @@
  const media=matchMedia('(prefers-color-scheme: dark)');
  const key='dragonbound.appearance';
  let preference='system';
+ let ui='storybook';
+ try{if(localStorage.getItem('dragonbound.ui')==='classic')ui='classic'}catch{}
+ document.documentElement.dataset.ui=ui;
+ window.dragonboundUI={get:()=>ui,set:value=>{if(!['storybook','classic'].includes(value))return;ui=value;document.documentElement.dataset.ui=ui;try{localStorage.setItem('dragonbound.ui',ui)}catch{}}};
  try{const saved=localStorage.getItem(key);if(['system','light','dark'].includes(saved))preference=saved}catch{}
  function apply(){const dark=preference==='dark'||(preference==='system'&&media.matches);document.documentElement.dataset.theme=dark?'dark':'light';document.querySelector('meta[name="theme-color"]').content=dark?'#151d21':'#f7f4eb'}
  window.dragonboundAppearance={get:()=>preference,set:value=>{if(!['system','light','dark'].includes(value))return;preference=value;try{localStorage.setItem(key,value)}catch{}apply()}};

@@ -659,3 +659,171 @@ body.choosing > :is(header,main,footer){display:none}
  .bp-stage strong{font-size:17px}
  .bp-options select{padding-inline:6px;font-size:13px}
 }
+
+
+/* Storybook — opt-out presentation layer. No gameplay, question, canvas or
+   save-state rules here. Scoped to light appearance; parent and dark UI unchanged. */
+:root[data-theme=light][data-ui=storybook]{
+ --sb-ink:#382919;--sb-gold:#ae7934;--sb-rim:#d7ae65;--sb-paper:#fffaf0;
+ --sb-frame:0 2px 0 #b88945,0 4px 10px #78522524,inset 0 0 0 2px #fff1c9;
+ --sb-button:linear-gradient(180deg,#087c9a 0%,#086784 52%,#07546f 100%);
+ --sb-secondary:linear-gradient(180deg,#fffaf0,#f1e1bf);
+}
+:root[data-theme=light][data-ui=storybook] body:not([data-page=parent]):not(.playing):not(.choosing){
+ background:radial-gradient(ellipse at 50% 0%,#e6f4fa 0,transparent 420px),linear-gradient(#f8f1df,#fffaf0 600px,#f8f1e4);
+}
+:root[data-theme=light][data-ui=storybook] body:not([data-page=parent])>header{
+ background:linear-gradient(110deg,#fffaf0e8,#fff6e5e8),url('./assets/character-background.webp') center 30%/cover;
+ border-bottom:2px solid var(--sb-rim);box-shadow:0 3px 8px #956d3020;
+}
+:root[data-theme=light][data-ui=storybook] body:not([data-page=parent]) .brand{
+ color:#64421d;letter-spacing:-.6px;text-shadow:0 1px #fff8df;
+}
+:root[data-theme=light][data-ui=storybook] body:not([data-page=parent]) .brand img{filter:drop-shadow(0 1px 1px #9c6b41)}
+:root[data-theme=light][data-ui=storybook] body:not([data-page=parent]) :is(nav button,.avatar,.camp-tabs button){
+ border:1px solid var(--sb-gold);background:var(--sb-secondary);color:#55391d;border-radius:8px;
+ box-shadow:inset 0 0 0 2px #fff9e8,0 2px 0 #c8a36a;
+ font-weight:700;text-decoration:none;
+}
+:root[data-theme=light][data-ui=storybook] body:not([data-page=parent]) :is(nav .on,.camp-tabs [aria-pressed=true],.primary,.realm-enter){
+ background:var(--sb-button);border:1px solid #9b6e28;color:#fff;
+ box-shadow:inset 0 0 0 2px #f4d486,0 2px 0 #9b6e28;border-radius:8px;text-decoration:none;
+}
+:root[data-theme=light][data-ui=storybook] body:not([data-page=parent]) :is(nav .on,.primary,.realm-enter):not(:disabled):hover{filter:brightness(1.07)}
+:root[data-theme=light][data-ui=storybook] body:not([data-page=parent]) :is(nav button,.primary,.realm-enter):focus-visible{outline:3px solid #076784;outline-offset:2px}
+:root[data-theme=light][data-ui=storybook] body:not([data-page=parent]) :is(.mapframe,.atlas-combined,.realmtrail>.panel,.loadout,.equipment-slot,.chronicle-entry,.chronicles,.resume-expedition){
+ border:1px solid var(--sb-gold);border-radius:12px;background-color:var(--sb-paper);box-shadow:var(--sb-frame);
+}
+:root[data-theme=light][data-ui=storybook] .mapframe{
+ border:4px solid #d8b16a;outline:1px solid #a77a3b;
+ box-shadow:0 3px 0 #a77a3b,0 6px 15px #77552e30;
+}
+:root[data-theme=light][data-ui=storybook] .mapart:after{inset:3px;border:1px solid #f4d690a0;border-radius:5px}
+:root[data-theme=light][data-ui=storybook] .mapart .maplabel{
+ color:#fff9e8;background:#103e50d9;border:1px solid #d9b779a0;border-radius:5px;
+ text-shadow:0 1px 2px #12313b;box-shadow:0 1px 3px #14313e80;
+}
+:root[data-theme=light][data-ui=storybook] .mapart .maplabel.selected:not(.sealed){
+ color:#fff;background:#096881;border-color:#ffe1a0;box-shadow:0 0 0 2px #f3cf7c;
+}
+:root[data-theme=light][data-ui=storybook] .tab-caption{
+ color:#775020;font:700 16px/1.3 var(--serif);letter-spacing:1px;text-align:center;
+ margin-bottom:12px;
+}
+:root[data-theme=light][data-ui=storybook] .atlas-combined{
+ background:linear-gradient(135deg,#fffdf5,#fff0d5);
+}
+:root[data-theme=light][data-ui=storybook] .atlas-combined .kicker{
+ font:700 13px/1.2 var(--serif);letter-spacing:1px;color:#775020;
+}
+:root[data-theme=light][data-ui=storybook] .atlas-combined .meta{font-family:system-ui,sans-serif;letter-spacing:.5px}
+:root[data-theme=light][data-ui=storybook] .atlas-combined .party-preview{
+ background:transparent;
+}
+:root[data-theme=light][data-ui=storybook] .atlas-combined .party-preview:not(:only-child){border-radius:8px}
+:root[data-theme=light][data-ui=storybook] .atlas-combined div:has(>.party-preview){
+ background:linear-gradient(90deg,#fff3db40,transparent),url('./assets/character-background.webp') center bottom/cover!important;
+ border:1px solid #d8b985;border-radius:9px!important;overflow:hidden;
+}
+:root[data-theme=light][data-ui=storybook] .atlas-combined div[style*="height:5px"][style*="overflow:hidden"]{
+ height:9px!important;border:1px solid #ad8a50;background:#e5d8b9!important;border-radius:5px!important;
+}
+:root[data-theme=light][data-ui=storybook] .atlas-combined div[style*="height:100%;background:#b99a60"]{background:linear-gradient(#51c2da,#08748f)!important}
+:root[data-theme=light][data-ui=storybook] .atlas-combined div[style*="height:100%;background:#8e9ebc"]{background:linear-gradient(#bca7e3,#7659a7)!important}
+:root[data-theme=light][data-ui=storybook] .atlas-sidebar .realm-selection:not([hidden]){
+ border-color:var(--sb-gold);background:var(--sb-paper);box-shadow:var(--sb-frame);padding:12px;
+}
+:root[data-theme=light][data-ui=storybook] .realmtrail>.realmstop .pad{background:linear-gradient(120deg,#fffdf7,#fff1d6)}
+:root[data-theme=light][data-ui=storybook] .realmtrail .trailconnector{
+ color:#9a6d2f;background:linear-gradient(#d7ad62,#d7ad62) center/3px 100% no-repeat;
+}
+:root[data-theme=light][data-ui=storybook] .realmtrail .realmthumb{border-right:1px solid #d2b171}
+:root[data-theme=light][data-ui=storybook] .realmtrail .realmstop.sealed{opacity:.83}
+:root[data-theme=light][data-ui=storybook] body:not([data-page=parent]) :is(.heading h1,.realmstop h2,.chronicle-entry>summary){color:#58391c}
+:root[data-theme=light][data-ui=storybook] .realmtrail button.primary{min-height:44px}
+
+/* Maths focus: decoration outside the actual task, no motion, no texture
+   behind numbers, native inputs and unchanged responsive scene sizing. */
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game{
+ background:#f8edda;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .playbar{
+ background:linear-gradient(#fff8e7,#f5e5c6);border-bottom:2px solid #c9a05a;
+ color:#533716;font:700 14px/1.2 var(--serif);
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .playbar button{
+ font:600 12px/1.2 system-ui,sans-serif;color:#5c421f;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .hero .hud{
+ background:#fff2d6;color:#3f301d;font:600 11px/1.4 system-ui,sans-serif;
+ border-color:#d4ae70;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .hero .rail{background:#f4e5c8}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .hero .rail b{
+ background:#d7c6a4;border-radius:3px;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .hero .rail .done{background:#11819d}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .hero .scene-story{
+ background:#142e43e8;color:#fff9ec;border:1px solid #dcb878;
+ box-shadow:inset 0 0 0 1px #e5c68b44,0 2px 4px #142e4340;
+ border-radius:8px;text-shadow:none;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game>.panel{background:#fffaf0}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .room{
+ background:#fffaf0;color:var(--sb-ink);
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question{
+ border-top:2px solid #c99d58;
+ box-shadow:inset 3px 0 #f0dfbb,inset -3px 0 #f0dfbb;
+ padding:10px max(14px,env(safe-area-inset-right)) 16px max(14px,env(safe-area-inset-left));
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question>p{
+ font:400 16px/1.45 system-ui,sans-serif;color:#302a23;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question .runes{
+ color:#69491d;background:#f8ebcf;border-bottom:1px solid #d5b47a;
+ padding:6px 8px;border-radius:6px;gap:6px 8px;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question .runes i{
+ border:1px solid #b49b70;border-radius:5px;background:#fff9e9;color:#806e50;box-shadow:none;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question .runes i.lit{
+ color:#fff;background:linear-gradient(#1696bb,#086682);border-color:#086682;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question .runes i.cracked{
+ color:#852e28;background:#f7e1db;border-color:#b7675e;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question :is(input:not([type=range]),select){
+ background:#fffefa;color:#292720;border:1px solid #a28f70;border-radius:7px;min-height:44px;font-size:16px;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question :is(input,select):focus-visible{
+ outline:3px solid #08738e;outline-offset:1px;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question .actions{
+ gap:8px;margin-top:9px;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question .actions button{
+ background:var(--sb-secondary);border:1px solid #b38c53;color:#543a22;box-shadow:inset 0 0 0 1px #fff8e9;
+ border-radius:7px;font:600 13px/1.25 system-ui,sans-serif;min-height:44px;padding:8px;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question .actions .primary{
+ background:var(--sb-button);border-color:#a07430;color:#fff;box-shadow:inset 0 0 0 2px #efd18c,0 2px 0 #a07430;
+ font-weight:700;font-size:16px;min-height:48px;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question .actions button[data-act=dev-fill]{
+ background:transparent;border-color:#c8bcaa;color:#6c6154;box-shadow:none;font-size:12px;
+}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question :is(.field,th){color:#65491f}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question td{color:#302a23}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question table{font-size:15px}
+:root[data-theme=light][data-ui=storybook] body[data-page=game].playing .game .compact-question .feedback{background:#f5eddb;color:#3f3323}
+@media(max-width:700px){
+ :root[data-theme=light][data-ui=storybook] body:not([data-page=parent]) .bar{gap:7px;padding-bottom:9px}
+ :root[data-theme=light][data-ui=storybook] body:not([data-page=parent]) .bar nav{border:0;gap:6px}
+ :root[data-theme=light][data-ui=storybook] body:not([data-page=parent]) .bar nav button{min-height:44px;padding:7px 3px}
+ :root[data-theme=light][data-ui=storybook] body:not([data-page=parent]) .brand{font-size:clamp(21px,6vw,29px)}
+ :root[data-theme=light][data-ui=storybook] body:not([data-page=parent]) .brand small{letter-spacing:1.6px;font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ :root[data-theme=light][data-ui=storybook] body[data-page=game] .compact-question :is(button,.runes i){animation:none;transition:none}
+}
