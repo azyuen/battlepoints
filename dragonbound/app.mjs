@@ -290,6 +290,34 @@ window.frostveilEncounter=window.stormreachPreview={
   return {bp:state.bp,item,recovered};
  }
 };
+// School-hours changes are enforced even when a trial was opened before 9 am.
+// Any interrupted paid trial is refunded, and a saved free battle is returned.
+let lastSchoolLock=combatLocked();
+function refreshSchoolCombat(){
+ const lockedNow=combatLocked();
+ if(lockedNow&&(trials.includes(page)||page==='bp-playtest'||page==='bp-practice')){
+  let refunded=false;
+  if(encounterTicket){
+   const ticket=encounterTicket;
+   state.bp+=ticket.fee;
+   if(ticket.single&&selectedPass)selectedPass.battleReady=true;
+   const row=activity().find(x=>x.id===ticket.activityId);
+   if(row){row.outcome='Stopped for school hours · entry refunded';row.ended=new Date().toISOString();}
+   encounterTicket=null;
+   save();
+   refunded=true;
+  }
+  go('atlas');
+  notify('School hours started. Combat paused'+(refunded?' and your BP or free attempt was returned':'')+'. Maths dungeons are available.');
+ }else if(lockedNow!==lastSchoolLock&&
+  ['realm','frostveil','elderwood','crystaldeep','dunewatch','emberfall','voidlands','stormreach','parent'].includes(page)){
+  render();
+ }
+ lastSchoolLock=lockedNow;
+}
+setInterval(refreshSchoolCombat,10000);
+window.addEventListener('focus',refreshSchoolCombat);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSchoolCombat()});
 function emberfallPage(){
  const keys=emberKeys,trial='ember-bp',number='II',cover='emberfall-heart-of-the-volcano',positions=[65,75,48,86];
  const [name,subject]=realms[1];
