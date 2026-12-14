@@ -35,6 +35,7 @@ import {dragons,realms,skills,tower,matches,errorTag,planFeedback} from './conte
 import {time,mod,actions,lifts,routes} from './math.mjs';
 import {KEY,LEGACY_KEY,fresh,record,validate,newRun,observe,rank,claim,priorities} from './state.mjs';
 import {createCloudSave} from './firebase-cloud.mjs';
+import {clearLocalSession} from './school-session.mjs';
 import {observatory} from './observatory.mjs';
 import {practice} from './practice.mjs';
 import {createPracticeBridge, showPracticeMenu} from './bp-practice.mjs';
@@ -51,6 +52,22 @@ let page='atlas',film=null,feedback='',review=null,viewClock=null,activeSince=0,
 const cloud = createCloudSave({
  read: () => JSON.stringify(state),
  verify: payload => validate(JSON.parse(payload)),
+ prepareClearDevice: () => {
+  if(unlockBackup)throw Error('Exit developer unlock-all before signing out of a shared device.');
+  if(localStorage.getItem(KEY)!==lastSaved)throw Error('Browser save changed in another tab. Reload before signing out.');
+ },
+ clearDevice: () => {
+  clearLocalSession(localStorage,lastSaved);
+  lastSaved=null;state=fresh();storageOK=true;loadIssue='';
+  unlockBackup=null;developerMode=false;activeSince=0;
+  if(modal.open)modal.close();
+  go('atlas');
+  notify('Signed out. Your cloud progress is safe; this device is cleared.');
+ },
+ onStatusChange: ({signedIn}) => {
+  const exit=$('#school-signout');
+  if(exit)exit.hidden=!signedIn;
+ },
  apply: payload => {
   if(unlockBackup) throw Error('Turn off developer unlock-all before restoring progress.');
   if(localStorage.getItem(KEY)!==lastSaved) throw Error('Browser save changed in another tab. Reload first.');
@@ -66,6 +83,11 @@ const cloud = createCloudSave({
   go(wasCreatingHero?'atlas':'profile');
  }
 });
+const schoolExit=$('#school-signout');
+if(schoolExit)schoolExit.onclick=()=>{
+ tally();
+ void cloud.signOut({clearAfter:true}).then(ok=>{if(!ok)go('profile')});
+};
 const run=()=>state.run;
 const unlocked=(s,k)=>!!dungeons[k]&&(!!unlockBackup||(developerMode&&devAllowed())||normallyUnlocked(s,k));
 const book={tower,observatory};
