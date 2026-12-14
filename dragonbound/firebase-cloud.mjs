@@ -28,12 +28,13 @@ function summary(payload) {
   } catch { return 'Unreadable profile'; }
 }
 // Existing saves are never silently replaced with a different cloud save.
-export function createCloudSave({read, apply, verify}) {
+export function createCloudSave({read, apply, verify, clearDevice, onStatusChange}) {
   let ui = null, uiMode = 'profile', auth = null, store = null, Auth = null, Fire = null;
   let account = null, enabled = false, conflict = null, revision = null;
-  let loading = false, busy = false, pending = null, timer = null, generation = 0;
+  let loading = false, busy = false, pending = null, timer = null, generation = 0, activeUpload = null, signingOut = false;
   let status = 'Checking Firebase connection…';
   const paint = () => {
+    onStatusChange?.({signedIn:!!account,enabled,conflict:conflict!==null,busy:busy||signingOut,message:status});
     if (!ui || !ui.isConnected) return;
     const onboarding = uiMode === 'onboarding';
     let html = onboarding
@@ -60,7 +61,13 @@ export function createCloudSave({read, apply, verify}) {
       } else {
         html += '<div class="actions"><button type="button" data-cloud="reload">Check cloud again</button></div>';
       }
-      html += '<div class="actions"><button type="button" data-cloud="logout">' + (onboarding ? 'Use guest mode instead' : 'Sign out') + '</button></div>';
+      if (onboarding) {
+        html += '<div class="actions"><button type="button" data-cloud="logout">Use guest mode instead</button></div>';
+      } else {
+        html += '<div class="actions school-signout-actions"><button type="button" class="primary" data-cloud="logout-clear" ' + (signingOut ? 'disabled' : '') + '>Sign out &amp; clear this device</button>';
+        html += '<button type="button" data-cloud="logout" ' + (signingOut ? 'disabled' : '') + '>Sign out (keep local save)</button></div>';
+        html += '<p class="meta">On a shared or school computer, clear the device after your progress is backed up. This does not sign you out of Google in the browser itself.</p>';
+      }
     }
     ui.innerHTML = html;
     for (const b of ui.querySelectorAll('[data-cloud]')) {
@@ -69,6 +76,7 @@ export function createCloudSave({read, apply, verify}) {
         if (action === 'retry') void connect();
         if (action === 'login') signIn();
         if (action === 'logout') void signOutUser();
+        if (action === 'logout-clear') void signOutUser({clearAfter:true});
         if (action === 'reload') void inspect(account?.uid, generation);
         if (action === 'use-cloud') useCloud();
         if (action === 'use-device') useDevice();
@@ -79,7 +87,10 @@ export function createCloudSave({read, apply, verify}) {
   function queue(delay = 1600) {
     if (!enabled || !account || conflict !== null) return;
     clearTimeout(timer);
-    timer = setTimeout(() => void upload(), delay);
+    timer = setTimeout(() => {
+      activeUpload = upload();
+      void activeUpload.finally(() => { activeUpload = null; });
+    }, delay);
   }
   async function upload() {
     if (busy || !enabled || !account || !pending) return;
@@ -200,13 +211,48 @@ export function createCloudSave({read, apply, verify}) {
       paint();
     });
   }
-  async function signOutUser() {
-    enabled = false;
-    conflict = null;
-    pending = null;
-    clearTimeout(timer);
-    try { await Auth.signOut(auth); }
-    catch (error) { status = messageFor(error); paint(); }
+  async function signOutUser({clearAfter=false} = {}) {
+    if (!auth || !Auth || !account || signingOut) return false;
+    if (clearAfter && !confirm('Finish playing on this shared device? Dragonbound will first verify your Google cloud save, then sign out and remove this device’s character, potions and local game progress. Your cloud character will be kept.')) return false;
+    const uid=account.uid;
+    signingOut=true;
+    status=clearAfter?'Checking your cloud backup before signing out…':'Signing out of Dragonbound…';
+    paint();
+    try {
+      if (clearAfter) {
+        if (!store || !Fire || !enabled || conflict !== null)
+          throw Error('Cloud progress is not ready. Resolve any save conflict in Player Profile, or connect to the internet, before clearing this device.');
+        clearTimeout(timer);
+        if (activeUpload) await activeUpload;
+        if (!enabled || !account || account.uid!==uid || conflict !== null)
+          throw Error('Your cloud save could not be confirmed. No local data was removed.');
+        // Include recent updates instead of relying on a delayed automatic sync.
+        pending = read();
+        await upload();
+        if (!enabled || pending !== null || busy || !account || account.uid!==uid)
+          throw Error('Cloud sync is incomplete. Your character remains on this device. Try again when online.');
+        const snapshot=await Fire.getDoc(Fire.doc(store,'players',uid));
+        if (!snapshot.exists() || snapshot.data().rev!==revision || snapshot.data().payload!==read())
+          throw Error('Cloud progress does not match this device. Nothing was cleared; try syncing again.');
+      }
+      // Firebase sign-out must succeed before local data is removed.
+      await Auth.signOut(auth);
+      if (clearAfter) {
+        clearDevice();
+        status='Signed out. This device’s Dragonbound character was cleared; the Google cloud save is safe.';
+      } else {
+        status='Signed out of Dragonbound. Your character is still saved on this device.';
+      }
+      paint();
+      return true;
+    } catch (error) {
+      status=error?.message || messageFor(error);
+      paint();
+      return false;
+    } finally {
+      signingOut=false;
+      paint();
+    }
   }
   async function connect() {
     if (loading || auth) return;
@@ -246,6 +292,7 @@ export function createCloudSave({read, apply, verify}) {
   void connect();
   return {
     mount(element, {mode = 'profile'} = {}) { ui = element; uiMode = mode; paint(); },
+    signOut(options) { return signOutUser(options); },
     changed(payload) { if (enabled && account) { pending = payload; queue(); } },
     status() { return {signedIn:!!account, enabled, conflict:conflict !== null, message:status}; }
   };
