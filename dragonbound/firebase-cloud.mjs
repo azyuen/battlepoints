@@ -28,7 +28,7 @@ function summary(payload) {
   } catch { return 'Unreadable profile'; }
 }
 // Existing saves are never silently replaced with a different cloud save.
-export function createCloudSave({read, apply, verify, clearDevice, onStatusChange}) {
+export function createCloudSave({read, apply, verify, clearDevice, prepareClearDevice, onStatusChange}) {
   let ui = null, uiMode = 'profile', auth = null, store = null, Auth = null, Fire = null;
   let account = null, enabled = false, conflict = null, revision = null;
   let loading = false, busy = false, pending = null, timer = null, generation = 0, activeUpload = null, signingOut = false;
@@ -215,6 +215,10 @@ export function createCloudSave({read, apply, verify, clearDevice, onStatusChang
     if (!auth || !Auth || !account || signingOut) return false;
     if (clearAfter && !confirm('Finish playing on this shared device? Dragonbound will first verify your Google cloud save, then sign out and remove this device’s character, potions and local game progress. Your cloud character will be kept.')) return false;
     const uid=account.uid;
+    if (clearAfter) {
+      try { prepareClearDevice?.(); }
+      catch (error) { status=error.message; paint(); return false; }
+    }
     signingOut=true;
     status=clearAfter?'Checking your cloud backup before signing out…':'Signing out of Dragonbound…';
     paint();
@@ -231,6 +235,7 @@ export function createCloudSave({read, apply, verify, clearDevice, onStatusChang
         await upload();
         if (!enabled || pending !== null || busy || !account || account.uid!==uid)
           throw Error('Cloud sync is incomplete. Your character remains on this device. Try again when online.');
+        prepareClearDevice?.();
         const snapshot=await Fire.getDoc(Fire.doc(store,'players',uid));
         if (!snapshot.exists() || snapshot.data().rev!==revision || snapshot.data().payload!==read())
           throw Error('Cloud progress does not match this device. Nothing was cleared; try syncing again.');
