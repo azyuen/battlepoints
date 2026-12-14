@@ -29,21 +29,25 @@ function summary(payload) {
 }
 // Existing saves are never silently replaced with a different cloud save.
 export function createCloudSave({read, apply, verify}) {
-  let ui = null, auth = null, store = null, Auth = null, Fire = null;
+  let ui = null, uiMode = 'profile', auth = null, store = null, Auth = null, Fire = null;
   let account = null, enabled = false, conflict = null, revision = null;
   let loading = false, busy = false, pending = null, timer = null, generation = 0;
   let status = 'Checking Firebase connection…';
   const paint = () => {
     if (!ui || !ui.isConnected) return;
-    let html = '<h2>Google sign-in & cloud saves</h2>';
-    html += '<p class="meta">Guest play always saves on this device. Sign in to back up and restore your character on other devices.</p>';
+    const onboarding = uiMode === 'onboarding';
+    let html = onboarding
+      ? '<div class="opening-cloud-heading"><span class="opening-cloud-emblem" aria-hidden="true">☁</span><div><h2>Save your adventure</h2><p>Sign in now to keep your character and progress across devices.</p></div></div>'
+      : '<h2>Google sign-in & cloud saves</h2><p class="meta">Guest play always saves on this device. Sign in to back up and restore your character on other devices.</p>';
     if (!auth) {
-      html += '<p role="status">' + safe(status) + '</p><div class="actions"><button type="button" data-cloud="retry">Retry connection</button></div>';
+      html += '<p class="meta" role="status">' + safe(status) + '</p>';
+      if (!loading) html += '<div class="actions"><button type="button" data-cloud="retry">Retry connection</button></div>';
     } else if (!account) {
-      html += '<div class="actions"><button type="button" class="primary" data-cloud="login">Continue with Google</button></div>';
-      html += '<p role="status">' + safe(status) + '</p>';
+      html += '<div class="actions"><button type="button" class="primary opening-google-button" data-cloud="login"><span class="google-letter" aria-hidden="true">G</span> Continue with Google</button></div>';
+      html += '<p class="meta" role="status">' + safe(status) + '</p>';
+      if (onboarding) html += '<p class="meta opening-guest-note">Or create your hero below to play as a guest. You can sign in later.</p>';
     } else {
-      html += '<p>Signed in as <strong>' + safe(account.displayName || account.email || 'Google account') + '</strong></p>';
+      html += '<p>Google connected: <strong>' + safe(account.displayName || account.email || 'Google account') + '</strong></p>';
       html += '<p role="status">' + safe(status) + '</p>';
       if (conflict !== null) {
         html += '<p><strong>Choose which progress to keep:</strong></p>';
@@ -56,7 +60,7 @@ export function createCloudSave({read, apply, verify}) {
       } else {
         html += '<div class="actions"><button type="button" data-cloud="reload">Check cloud again</button></div>';
       }
-      html += '<div class="actions"><button type="button" data-cloud="logout">Sign out</button></div>';
+      html += '<div class="actions"><button type="button" data-cloud="logout">' + (onboarding ? 'Use guest mode instead' : 'Sign out') + '</button></div>';
     }
     ui.innerHTML = html;
     for (const b of ui.querySelectorAll('[data-cloud]')) {
@@ -241,7 +245,7 @@ export function createCloudSave({read, apply, verify}) {
   });
   void connect();
   return {
-    mount(element) { ui = element; paint(); },
+    mount(element, {mode = 'profile'} = {}) { ui = element; uiMode = mode; paint(); },
     changed(payload) { if (enabled && account) { pending = payload; queue(); } },
     status() { return {signedIn:!!account, enabled, conflict:conflict !== null, message:status}; }
   };
