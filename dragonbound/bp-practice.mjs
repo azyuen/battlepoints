@@ -46,8 +46,8 @@ export function showPracticeMenu(root, choice, launch) {
     <section class="bp-practice">
       <div class="bp-banner">
         <div class="eyebrow">Developer mode</div>
-        <h1>Improved BP Encounter</h1>
-        <p>Jump into any stage. Practice costs no BP and leaves your save untouched.</p>
+        <h1>Dev BP Encounter</h1>
+        <p>Test a realm encounter, jump to a stage, or run Frostveil's 13-map quest. No BP costs or rewards; your main save stays untouched.</p>
       </div>
       <div class="bp-realms" role="group" aria-label="Practice realm">
         ${Object.keys(practiceRealms).map(name =>
@@ -62,7 +62,7 @@ export function showPracticeMenu(root, choice, launch) {
           </select>
         </label>
         <div>
-          <button data-practice-quest>Frostveil Quest · 13 maps</button>
+          <button data-practice-quest>BP Quest Mode · 13 maps</button>
           <button data-practice-run class="primary">Play all four stages →</button>
         </div>
       </div>
