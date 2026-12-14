@@ -1,9 +1,10 @@
 import {elements,staffPower,staffNames,costumeNames,bookNames} from './catalogue.mjs';
+import {lootOdds,rarityNames} from './loot-balance.mjs';
 export const species=elements.map(e=>e[0]);
 export const names={costume:costumeNames,staff:staffNames,book:bookNames,egg:species};
 export const thresholds=[0,500,1500,3500,7000];
 export const stages=['Hatchling','Juvenile','Drake','Elder Dragon','Ancient Dragon'];
-export const balance={base:[60,85,115,150,200],staff:[1,1.25,1.55,1.9,2.4],book:[1.1,1.2,1.35,1.55,1.8],rarities:[25,35,25,12,3],duplicatePoints:15,eggInterval:5};
+export const balance={base:[60,85,115,150,200],staff:[1,1.25,1.55,1.9,2.4],book:[1.1,1.2,1.35,1.55,1.8],duplicatePoints:15,eggInterval:5};
 export const tier=(kind,id)=>kind==='staff'?staffPower[id]-1:Math.floor(id/(kind==='book'?10:4));
 export const stageOf=xp=>thresholds.filter(t=>t<=xp).length-1;
 export function inventory(){return {gender:0,owned:{costume:[0],staff:[0],book:[]},equipped:{costume:0,staff:0,book:-1},dragons:{},eggs:[]}}
@@ -38,31 +39,64 @@ export function hatch(s,name){
  s.rpg.eggs=s.rpg.eggs.filter(x=>x!==name);s.rpg.dragons[name]=0;return true;
 }
 
-export function awardLoot(s,completion,random=Math.random,special=false){
+export function awardLoot(s,completion,random=Math.random,options={}){
+ const source=typeof options==='boolean'?(options?'bp-full':'education'):(options.source||'education');
+ const odds=lootOdds(s,{...(typeof options==='object'?options:{}),source});
  const r=s.rpg;
+ const pick=items=>items[Math.min(items.length-1,Math.floor(random()*items.length))];
  const eggs=species.filter(n=>!Object.hasOwn(r.dragons,n)&&!r.eggs.includes(n));
- const pick=items=>items[Math.floor(random()*items.length)];
- const finale=['palace','crown','winter-citadel','stormheart-citadel','elder-guardian'].includes(s.run?.dungeon),replay=!!s.run&&s.history.slice(0,-1).some(h=>h.dungeon===s.run.dungeon&&!h.developer);
- const rollType=random()*100,misses=s.history.slice(0,-1).reverse().findIndex(h=>['costume','staff','book'].includes(h.loot?.kind)&&!h.loot?.duplicate),force=!special&&!replay&&(misses<0?s.history.length-1:misses)>=3;
- const equipment=finale?65:50,egg=finale?15:8,bp=finale?10:18,xp=finale?5:12;
- if(eggs.length&&(special?rollType<6.5:!force&&rollType>=equipment&&rollType<equipment+egg)){
-  const name=pick(eggs);r.eggs.push(name);return {kind:'egg',name,rarity:'Rare'};
+ const recent=(s.history||[]).filter(h=>h&&!h.developer&&h.id!==s.run?.id&&h.loot).slice(-3);
+ const pity=source==='education'&&!odds.replay&&recent.length===3&&
+  recent.every(h=>!['costume','staff','book'].includes(h.loot.kind)||h.loot.duplicate);
+ const equipmentRoll=random();
+ const rewardBonus=(kind,range)=>{
+  const amount=Math.max(1,Math.floor((range[0]+Math.floor(random()*(range[1]-range[0]+1)))*
+    (odds.replay?.5:1)*(odds.boss?1.3:1)));
+  if(kind==='bp')s.bp=(s.bp??0)+amount;
+  else if(kind==='xp')s.xp+=amount;
+  else s.rpg.dragons[s.dragon]=(s.rpg.dragons[s.dragon]||0)+amount;
+  return {kind,amount,name:'+'+amount+' '+
+    ({bp:'Battle Points',xp:'Dragonbound XP',dragonXP:'Dragon XP'}[kind]),rarity:'Bonus'};
+ };
+ // Chests always award a meaningful prize, even when equipment is missed.
+ if(!pity&&equipmentRoll>=odds.equipment){
+  if(eggs.length&&equipmentRoll<odds.equipment+odds.egg){
+   const name=pick(eggs);r.eggs.push(name);return {kind:'egg',name,rarity:'Rare'};
+  }
+  const n=random(),kind=n<.4?'bp':n<.7?'xp':'dragonXP';
+  const ranges=kind==='bp'?(odds.boss?[20,40]:[5,15]):
+   kind==='xp'?(odds.boss?[75,150]:[20,50]):
+   (odds.boss?[100,200]:[25,60]);
+  return rewardBonus(kind,ranges);
  }
- if(!special&&!force&&rollType>=equipment){
-  const kind=rollType<equipment+egg+bp?'bp':rollType<equipment+egg+bp+xp?'xp':'dragonXP';
-  const range=kind==='bp'?(finale?[20,40]:[5,15]):kind==='xp'?(finale?[75,150]:[20,50]):(finale?[100,200]:[25,60]);
-  const amount=Math.max(1,Math.floor((range[0]+Math.floor(random()*(range[1]-range[0]+1)))*(replay?.5:1)));
-  if(kind==='bp')s.bp=(s.bp??0)+amount;else if(kind==='xp')s.xp+=amount;else s.rpg.dragons[s.dragon]=(s.rpg.dragons[s.dragon]||0)+amount;
-  return {kind,amount,name:'+'+amount+' '+({bp:'Battle Points',xp:'Dragonbound XP',dragonXP:'Dragon XP'}[kind]),rarity:'Bonus'};
+ // These rates are per chest. Equipment rarity never outruns maths unlocks.
+ const commonAndUncommon=odds.equipment-odds.rare-odds.epic-odds.legendary;
+ const common=commonAndUncommon*.45;
+ let roll=random()*odds.equipment;
+ let rarity=roll<common?0:roll<commonAndUncommon?1:
+  roll<commonAndUncommon+odds.rare?2:
+  roll<commonAndUncommon+odds.rare+odds.epic?3:4;
+ // Pity guarantees a missing item, never a higher rarity than was rolled.
+ const kinds=['costume','staff','book'];
+ let pool=[],selected=rarity;
+ for(let candidate=rarity;candidate>=0;candidate--){
+  const found=kinds.flatMap(kind=>names[kind].map((_,id)=>({kind,id}))
+   .filter(x=>tier(kind,x.id)===candidate&&!r.owned[kind].includes(x.id)));
+  if(found.length){pool=found;selected=candidate;break;}
  }
- const weights=special?[0,25,40,25,10]:balance.rarities;let roll=random()*100,rarity=0;
- while(rarity<4&&roll>=weights[rarity])roll-=weights[rarity++];
- const kinds=['costume','staff','book'];const available=kinds.filter(k=>names[k].some((_,i)=>tier(k,i)===rarity&&!r.owned[k].includes(i)));const kind=pick(available.length?available:kinds);
- const pool=names[kind].map((_,i)=>i).filter(i=>tier(kind,i)===rarity);
- const missing=pool.filter(i=>!r.owned[kind].includes(i));
- const id=pick(missing.length?missing:pool),duplicate=!missing.length;
- if(duplicate)s.bp=(s.bp??s.xp)+balance.duplicatePoints;else r.owned[kind].push(id);
- return {kind,id,name:names[kind][id],rarity:['Common','Uncommon','Rare','Epic','Legendary'][rarity],duplicate};
+ if(pool.length){
+  const item=pick(pool);
+  r.owned[item.kind].push(item.id);
+  return {kind:item.kind,id:item.id,name:names[item.kind][item.id],
+   rarity:rarityNames[selected],duplicate:false};
+ }
+ // Once all eligible lower-tier gear is owned, duplicates convert to BP.
+ const available=kinds.flatMap(kind=>names[kind].map((_,id)=>({kind,id}))
+  .filter(x=>tier(kind,x.id)===rarity));
+ const duplicate=pick(available);
+ s.bp=(s.bp??0)+balance.duplicatePoints;
+ return {kind:duplicate.kind,id:duplicate.id,name:names[duplicate.kind][duplicate.id],
+  rarity:rarityNames[rarity],duplicate:true};
 }
 export function rewardDragon(s){
  if(s.run.dragonReward)return s.run.dragonReward;
