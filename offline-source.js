@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "00504fd478059e49eb33f8495934e5e919ac13ee",
+ "build": "72440454fdb5b664236f0b7f0cef7d8594595510",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -544,8 +544,8 @@ self.sourceRelease={
    "ef7c400ca21ec77bbd3c2c39288e22fd00e43374371973c05944a81bef2f6213"
   ],
   "phaser-demo/walking.html": [
-   179535,
-   "8d9938a069ce3a38fed32acf283f96b3e985ecd70b3f5899345508445d6291e5"
+   182103,
+   "842ce0da84d0846813266b8a6b09e592caa9ee123665174a78d7bc0b05430dfa"
   ],
   "stormreach-demo/index.html": [
    14584,
@@ -560,8 +560,8 @@ self.sourceRelease={
    "ff149db14843729e4e4c889fe992b0c9617264b1cae61cbe5ebdfff1ce3eda42"
   ],
   "dragonbound/app.mjs": [
-   83553,
-   "a15041deda450e30d46ec583a1dcf7a79238d0abbc8eecabc6fdc1ab9c5c8363"
+   86399,
+   "fad26e51744783026278e17cda332a68aed9980d1719f7801ee83461668d73b5"
   ],
   "dragonbound/art.mjs": [
    12516,
@@ -574,6 +574,10 @@ self.sourceRelease={
   "dragonbound/bosses.mjs": [
    3073,
    "910f3a1b9bcb24265f4bb7da51394fca51a853bfa271881c20698cab7b7b5eb9"
+  ],
+  "dragonbound/bp-practice.mjs": [
+   5374,
+   "cb4d1d0be515f111473dad2e8b7d63b2d1a2c8b83ae7a0139f6657c6b587becd"
   ],
   "dragonbound/camp.mjs": [
    11113,
@@ -719,6 +723,10 @@ self.sourceRelease={
    4578,
    "eb69ad371a332a915f3fee837dcdbbc226ed0ed0299255dc2e1af0616964d5f6"
   ],
+  "dragonbound/firebase-cloud.mjs": [
+   10952,
+   "148e82b8fc0d30b0e28d762d4a57729a13a334e381393544368569cb297ccc1b"
+  ],
   "dragonbound/foundry-art.mjs": [
    15560,
    "77986001368759af74980bed2a4abadf8041bf1023b364ceadbe1aca6203f895"
@@ -760,8 +768,8 @@ self.sourceRelease={
    "9b823120288df06699fa5ffaf81eaf5e309717e1834a14c34b3d577552888ce6"
   ],
   "dragonbound/index.html": [
-   6294,
-   "a489b8cdfdced3d9875a32470e7bf33e1236be3f83d64639f32cfa60f7cf91c3"
+   6334,
+   "733d3aa5116a919763a9f4bfb1d1c99a493bc77f2d088cf886b3091d867ca4f6"
   ],
   "dragonbound/instruments.mjs": [
    9240,
@@ -852,8 +860,8 @@ self.sourceRelease={
    "885c5609d35d58505e1023810056fbad6316ba0b9221d774d342ad32d825b3f8"
   ],
   "dragonbound/style.css": [
-   73319,
-   "9fedc97cc22d4f34a5b697a3a3e622ddbdc7c5cc91de5c933326b626c799f789"
+   77054,
+   "ec3cfccd78b834f5051db8eefcc3f479338e576a7993aa0cf3a38ff957856faf"
   ],
   "dragonbound/tide-art.mjs": [
    13323,

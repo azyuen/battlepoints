@@ -33,6 +33,7 @@ import {clock} from './clock.mjs';
 import {dragons,realms,skills,tower,matches,errorTag,planFeedback} from './content.mjs';
 import {time,mod,actions,lifts,routes} from './math.mjs';
 import {KEY,LEGACY_KEY,fresh,record,validate,newRun,observe,rank,claim,priorities} from './state.mjs';
+import {createCloudSave} from './firebase-cloud.mjs';
 import {observatory} from './observatory.mjs';
 import {practice} from './practice.mjs';
 import {createPracticeBridge, showPracticeMenu} from './bp-practice.mjs';
@@ -46,6 +47,23 @@ const icon=n=>'<svg class="icon" viewBox="0 0 22 22" fill="none" stroke="current
 let state=fresh(),loadIssue='',storageOK=true,lastSaved=null;
 try{lastSaved=localStorage.getItem(KEY);const raw=lastSaved;if(raw)state=validate(JSON.parse(raw))}catch{loadIssue='Saved data could not be loaded. Import a backup from Player profile.';storageOK=false}
 let page='atlas',film=null,feedback='',review=null,viewClock=null,activeSince=0,noticeTimer=0;
+const cloud = createCloudSave({
+ read: () => JSON.stringify(state),
+ verify: payload => validate(JSON.parse(payload)),
+ apply: payload => {
+  if(unlockBackup) throw Error('Turn off developer unlock-all before restoring progress.');
+  if(localStorage.getItem(KEY)!==lastSaved) throw Error('Browser save changed in another tab. Reload first.');
+  const restored=validate(JSON.parse(payload));
+  const serialized=JSON.stringify(restored);
+  localStorage.setItem(KEY,serialized);
+  state=restored;
+  lastSaved=serialized;
+  storageOK=true;
+  loadIssue='';
+  developerMode=false;
+  go('profile');
+ }
+});
 const run=()=>state.run;
 const unlocked=(s,k)=>!!dungeons[k]&&(!!unlockBackup||(developerMode&&devAllowed())||normallyUnlocked(s,k));
 const book={tower,observatory};
@@ -53,7 +71,7 @@ const rooms=()=>{const r=run();if(r.seed===undefined&&book[r.dungeon])return boo
 const level=()=>1+Math.floor(state.xp/100);
 const stage=()=>stages[stageOf(state.rpg.dragons[state.dragon]||0)];
 function save(){if(unlockBackup||!storageOK)return;try{if(localStorage.getItem(KEY)!==lastSaved){storageOK=false;location.reload();return}
- const next=JSON.stringify(state);if(next!==lastSaved){localStorage.setItem(KEY,next);lastSaved=next}}catch{notify('Device storage unavailable. Export a backup from Player profile.')}}
+ const next=JSON.stringify(state);if(next!==lastSaved){localStorage.setItem(KEY,next);lastSaved=next;cloud.changed(next)}}catch{notify('Device storage unavailable. Export a backup from Player profile.')}}
 window.addEventListener('storage',event=>{if(event.key===KEY&&event.newValue!==lastSaved){storageOK=false;location.reload()}});
 function notify(s){$('#notice').textContent=s;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#notice').textContent='',4000)}
 function tally(){if(activeSince){let ms=Math.max(0,Date.now()-activeSince),seconds=Math.floor(ms/1000);state.seconds+=seconds;if(run())run().activeSeconds=(run().activeSeconds||0)+seconds;activeSince+=seconds*1000;save()}}
@@ -324,8 +342,9 @@ function journal(){
 }
 let pendingDeparture=null;
 function pack(){app.innerHTML=(pendingDeparture&&!run()?'<button class="primary departure-return" data-act="return-departure">Return to '+esc(dungeons[pendingDeparture].title)+' →</button>':'')+'<div class="layers character-layout">'+camp(state,developerMode&&devAllowed())+'</div>'}
-function profile(){app.innerHTML=heading('Expedition camp','Player Profile','Progress is saved on this browser.')+'<section class="panel pad layers"><label class="field">Dragonbound name<input id="name" maxlength="32" value="'+esc(state.name)+'"></label><p>Level '+level()+' · '+state.xp+' XP · '+stage()+'</p><div class="actions">'+(devAllowed()?button(developerMode?'Disable developer mode':'Enable developer mode','dev-toggle'):'')+(canPractice()?button('Improved BP Encounter','bp-practice','primary')+'<a class="primary" href="./editor.html" target="_blank" rel="noopener">BP level editor ↗</a>':'')+(devAllowed()?button(unlockBackup?'Turn off unlock-all sandbox':'Unlock all items and dungeons (sandbox)','dev-unlock'): '')+button('Save name','name','primary')+button('Export save','export')+'<label class="field">Import save<input type="file" id="import" accept=".json,application/json"></label></div></section><section class="panel pad layers appearance-settings"><h2>Settings</h2><label class="field">Appearance<select id="appearance"><option value="system">Follow device (automatic)</option><option value="light">Light</option><option value="dark">Dark</option></select></label><p class="meta">Automatic follows your device’s light and dark appearance.</p></section>';
- window.mountGameStorage?.(app.appendChild(Object.assign(document.createElement('section'),{className:'panel pad layers storage-settings'})));
+function profile(){app.innerHTML=heading('Expedition camp','Player Profile','Progress saves locally and can sync to your Google account.')+'<section class="panel pad layers"><label class="field">Dragonbound name<input id="name" maxlength="32" value="'+esc(state.name)+'"></label><p>Level '+level()+' · '+state.xp+' XP · '+stage()+'</p><div class="actions">'+(devAllowed()?button(developerMode?'Disable developer mode':'Enable developer mode','dev-toggle'):'')+(canPractice()?button('Improved BP Encounter','bp-practice','primary')+'<a class="primary" href="./editor.html" target="_blank" rel="noopener">BP level editor ↗</a>':'')+(devAllowed()?button(unlockBackup?'Turn off unlock-all sandbox':'Unlock all items and dungeons (sandbox)','dev-unlock'): '')+button('Save name','name','primary')+button('Export save','export')+'<label class="field">Import save<input type="file" id="import" accept=".json,application/json"></label></div></section><section class="panel pad layers appearance-settings"><h2>Settings</h2><label class="field">Appearance<select id="appearance"><option value="system">Follow device (automatic)</option><option value="light">Light</option><option value="dark">Dark</option></select></label><p class="meta">Automatic follows your device’s light and dark appearance.</p></section>';
+ cloud.mount(app.appendChild(Object.assign(document.createElement('section'),{className:'panel pad layers cloud-settings'})));
+  window.mountGameStorage?.(app.appendChild(Object.assign(document.createElement('section'),{className:'panel pad layers storage-settings'})));
  const appearance=$('#appearance');appearance.value=window.dragonboundAppearance?.get()||'system';appearance.onchange=()=>window.dragonboundAppearance?.set(appearance.value);
  $('#import').onchange=async e=>{if(unlockBackup){notify('Turn off unlock-all before importing');return}try{let file=e.target.files[0];if(!file)return;let candidate=validate(JSON.parse(await file.text()));popup('<h2>Restore this profile?</h2><p>'+esc(candidate.name)+' · '+candidate.xp+' XP. This replaces the profile on this browser.</p>'+button('Restore profile','restore','primary'));$('#sheet [data-act=restore]').onclick=e=>{e.stopPropagation();state=candidate;storageOK=true;loadIssue='';save();modal.close();go('profile');notify('Profile restored')}}catch(err){notify(err.message)}}}
 function download(name,obj){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
