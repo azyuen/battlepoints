@@ -398,8 +398,52 @@ function evidencePanel(){
  const card=(label,value)=>'<div class="panel pad"><div class="kicker">'+label+'</div><h3>'+value+'</h3></div>';
  return '<section class="panel pad"><h3>Learning overview</h3><div class="tilegrid">'+card('Skills assessed',assessed.length+' / '+rows.length)+card('Independent accuracy',total?Math.round(ind/total*100)+'%':'No evidence')+card('Independent solutions',ind)+'</div><p class="sm">Independent means correct on the first attempt without hints or demonstrations. Counts are historical, not a standardised test.</p></section>'+report.groups.map(g=>'<section class="panel pad"><h3>'+g.name+'</h3>'+g.ids.map(i=>{const v=rows[i],rate=v.independentRate;return '<details style="padding:10px 0;border-bottom:1px solid #52605b"><summary>'+esc(v.skill)+' · '+esc(v.estimate)+'</summary><p>Difficulty '+v.difficulty+' / 5 · '+v.independent+' independent / '+v.attempted+' first attempts</p>'+(rate===null?'<p>No assessment evidence yet.</p>':'<progress style="width:100%" max="100" value="'+Math.min(100,rate)+'"></progress><p>'+rate+'% independent · '+v.hints+' hints · '+v.incorrect+' incorrect submissions</p>')+'<p>Distinct recorded contexts: '+v.contexts.length+'</p><p>Observed errors: '+(Object.entries(v.errors).map(([k,n])=>esc(k)+' × '+n).join(', ')||'None recorded')+'</p><p>Last activity: '+esc(v.last?v.last.slice(0,10):'Not assessed')+'</p></details>'}).join('')+'</section>').join('')+'<section class="panel pad"><h3>Suggested next practice</h3><ol>'+report.recommended.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol><p>Priorities combine parent selections and recorded performance. Unassessed skills are not assumed to be weaknesses.</p><h3>Curriculum scope</h3><p>Australian Curriculum Mathematics content areas represented: Measurement, Space and Number, with mathematical reasoning across tasks. Exact year-level alignment has not been validated. Game difficulty is not a school year level.</p></section>';
 }
+function schoolControlPanel(){
+ const status=schoolCombat(),pin=!!state.schoolCombatPin;
+ const detail=status.schoolHours?(status.unlocked?'Temporarily unlocked on this device':'Combat trials currently locked'):'Outside school hours: combat trials available';
+ return '<section class="panel pad layers school-control-panel"><div class="kicker">Parent controls</div>'+
+  '<h2>School-hours combat lock</h2><p>Combat is locked every Monday–Friday, 9:00 am–3:30 pm Melbourne time. Maths dungeons are always available.</p>'+
+  '<p role="status"><strong>'+detail+'</strong></p>'+
+  '<p class="sm">Set a parent PIN to allow a temporary 30-minute override on this device. The override expires automatically, even if the game stays open.</p>'+
+  '<div class="actions">'+button(pin?'Change parent PIN':'Set parent PIN','school-pin')+
+  (pin&&status.schoolHours&&!status.unlocked?button('Unlock combat for 30 minutes','school-unlock','primary'):'')+
+  (pin&&status.unlocked?button('Relock combat now','school-relock'):'')+'</div>'+
+  (!pin?'<p class="meta">The first PIN can be created here by a parent. Set it up before letting your child use the Parent Dashboard.</p>':'')+
+  '<p class="meta">This is a browser-based reminder, not a tamper-proof school restriction; the computer clock can be changed.</p></section>';
+}
+async function parentSchoolAction(action){
+ if(page!=='parent')return;
+ try{
+  if(action==='school-pin'){
+   if(state.schoolCombatPin){
+    const old=prompt('Enter your current parent PIN to change it:');
+    if(old===null)return;
+    if(!await verifyParentPin(state.schoolCombatPin,old))throw Error('Incorrect parent PIN.');
+   }
+   const pin=prompt('Choose a 4–8 digit parent PIN:');
+   if(pin===null)return;
+   if(!/^[0-9]{4,8}$/.test(pin))throw Error('Your parent PIN must be 4–8 digits.');
+   const repeated=prompt('Confirm your new parent PIN:');
+   if(repeated===null)return;
+   if(pin!==repeated)throw Error('The PIN entries do not match.');
+   state.schoolCombatPin=await createParentPin(pin);
+   try{sessionStorage.removeItem(SCHOOL_OVERRIDE_KEY)}catch{}
+   save();parent();notify('Parent PIN saved. School-hours lock is active.');
+  }else if(action==='school-unlock'){
+   if(!state.schoolCombatPin)throw Error('Please set a parent PIN first.');
+   const pin=prompt('Parent PIN — unlock combat for 30 minutes on this device:');
+   if(pin===null)return;
+   if(!await verifyParentPin(state.schoolCombatPin,pin))throw Error('Incorrect parent PIN.');
+   sessionStorage.setItem(SCHOOL_OVERRIDE_KEY,JSON.stringify(newCombatOverride(state.schoolCombatPin)));
+   parent();notify('Combat unlocked for 30 minutes on this device.');
+  }else if(action==='school-relock'){
+   sessionStorage.removeItem(SCHOOL_OVERRIDE_KEY);
+   parent();notify('Combat school-hours lock restored.');
+  }
+ }catch(error){notify(error.message||'Unable to update parent control.');}
+}
 function parent(){const list=priorities(state),seen=Object.entries(state.skills),strong=seen.filter(([,v])=>['Proficient','Mastered'].includes(rank(v))),recent=seen.sort((a,b)=>(b[1].introduced||b[1].last).localeCompare(a[1].introduced||a[1].last)).slice(0,3);
- app.innerHTML=heading('Parent dashboard','Learning Record','In-game estimates of independent performance. These observations are informal.')+'<div class="layers">'+activityPanel()+combatReport()+evidencePanel()+'<div class="tilegrid"><div class="panel"><div class="kicker">Learning priorities</div><p>'+list.slice(0,3).map(i=>skills[i]).join(' · ')+'</p></div><div class="panel"><div class="kicker">Strengths</div><p>'+(strong.map(([k])=>skills[k]).join(', ')||'Gathering independent evidence')+'</p></div><div class="panel"><div class="kicker">Expedition time</div><h3>'+Math.floor(state.seconds/60)+' min</h3><p>'+state.history.length+' dungeons completed</p></div></div><section class="panel pad"><h3>Parent priorities</h3><p>Selected skills appear in watchmaker commissions during the next expedition.</p>'+skills.map((s,i)=>'<label class="check"><input type="checkbox" data-priority="'+i+'" '+(state.priority.includes(i)?'checked':'')+'>'+s+'</label>').join('')+'</section><section class="panel pad"><h3>Skill observations</h3><p>Recently introduced · '+(recent.map(([k])=>skills[k]).join(', ')||'None yet')+'</p><div class="tablewrap"><table><thead><tr><th>Skill</th><th>Estimate</th><th>First try</th><th>Independent</th><th>Hints</th><th>Revision notes</th></tr></thead><tbody>'+skills.map((s,i)=>{let v=state.skills[i]||record();return '<tr><td>'+s+'</td><td>'+rank(v)+'</td><td>'+v.first+' / '+v.attempted+'</td><td>'+v.independent+'</td><td>'+v.hints+'</td><td>'+Object.entries(v.errors).map(([k,n])=>esc(k)+' ×'+n).join(', ')+'</td></tr>'}).join('')+'</tbody></table></div></section><div class="panel pad"><h3>Expedition history</h3>'+state.history.map(h=>'<p>'+esc(h.date.slice(0,10))+' · '+esc(h.dungeon)+' · '+esc(h.rarity)+' chest · '+esc(h.mastery||'Not recorded')+' mastery'+(h.developer?' · Developer test':'')+'</p>').join('')+button('Export learning record','records')+'</div></div>';
+ app.innerHTML=heading('Parent dashboard','Learning Record','In-game estimates of independent performance. These observations are informal.')+'<div class="layers">'+schoolControlPanel()+activityPanel()+combatReport()+evidencePanel()+'<div class="tilegrid"><div class="panel"><div class="kicker">Learning priorities</div><p>'+list.slice(0,3).map(i=>skills[i]).join(' · ')+'</p></div><div class="panel"><div class="kicker">Strengths</div><p>'+(strong.map(([k])=>skills[k]).join(', ')||'Gathering independent evidence')+'</p></div><div class="panel"><div class="kicker">Expedition time</div><h3>'+Math.floor(state.seconds/60)+' min</h3><p>'+state.history.length+' dungeons completed</p></div></div><section class="panel pad"><h3>Parent priorities</h3><p>Selected skills appear in watchmaker commissions during the next expedition.</p>'+skills.map((s,i)=>'<label class="check"><input type="checkbox" data-priority="'+i+'" '+(state.priority.includes(i)?'checked':'')+'>'+s+'</label>').join('')+'</section><section class="panel pad"><h3>Skill observations</h3><p>Recently introduced · '+(recent.map(([k])=>skills[k]).join(', ')||'None yet')+'</p><div class="tablewrap"><table><thead><tr><th>Skill</th><th>Estimate</th><th>First try</th><th>Independent</th><th>Hints</th><th>Revision notes</th></tr></thead><tbody>'+skills.map((s,i)=>{let v=state.skills[i]||record();return '<tr><td>'+s+'</td><td>'+rank(v)+'</td><td>'+v.first+' / '+v.attempted+'</td><td>'+v.independent+'</td><td>'+v.hints+'</td><td>'+Object.entries(v.errors).map(([k,n])=>esc(k)+' ×'+n).join(', ')+'</td></tr>'}).join('')+'</tbody></table></div></section><div class="panel pad"><h3>Expedition history</h3>'+state.history.map(h=>'<p>'+esc(h.date.slice(0,10))+' · '+esc(h.dungeon)+' · '+esc(h.rarity)+' chest · '+esc(h.mastery||'Not recorded')+' mastery'+(h.developer?' · Developer test':'')+'</p>').join('')+button('Export learning record','records')+'</div></div>';
  document.querySelectorAll('[data-priority]').forEach(e=>e.onchange=()=>{state.priority=e.checked?[...state.priority,+e.dataset.priority]:state.priority.filter(i=>i!==+e.dataset.priority);save();parent()})}
 let openingFilm=null;
 function openingStory(first){
@@ -577,6 +621,7 @@ function begin(kind='snowfall-village'){
 function openPicker(k,id=currentItem(state,k)){if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;const oldList=modal.open?modal.querySelector('.picker-items'):null;const listY=oldList?.scrollTop||0,dialogY=modal.open?modal.scrollTop:0;popup(picker(state,k,id,developerMode&&devAllowed()));modal.querySelector('#gear-choice').onchange=e=>openPicker(k,e.target.value);const list=modal.querySelector('.picker-items');if(list)list.scrollTop=listY;modal.scrollTop=dialogY;paintCandidate(state,k,id)}
 document.addEventListener('click',e=>{
  let el=e.target.closest('button');if(!el)return;
+ if(['school-pin','school-unlock','school-relock'].includes(el.dataset.act)){void parentSchoolAction(el.dataset.act);return}
  if(el.dataset.act==='bp-practice'){if(canPractice())go('bp-practice');return}
  if(el.dataset.act==='bp-restart'){if(canPractice()&&page==='bp-playtest')go('bp-playtest');return}
  if(el.dataset.geometryPoint&&run()?.set?.phase==='question'){
