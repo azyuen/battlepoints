@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "bfebddb762323bfa2bd0ef4cc7966c394b5c2188",
+ "build": "bf5919b91975c1715217912afa3c7965db9e2096",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -536,12 +536,16 @@ self.sourceRelease={
  },
  "shell": {
   "index.html": [
-   568,
-   "898d60a6f0625fb488f5505f417dc80723770937d6e2af950832aacc53162d96"
+   3290,
+   "ab874d74d8376612a5f76844a5f2d93f731a561fdb950f8063c8f84898d380be"
+  ],
+  "english/index.html": [
+   35355,
+   "62176ee01d99d05c948f46d3e78263c23432701ec9e3f3d57c50b09e94c7c421"
   ],
   "manifest.webmanifest": [
-   590,
-   "ef7c400ca21ec77bbd3c2c39288e22fd00e43374371973c05944a81bef2f6213"
+   616,
+   "bb98a6ddad60988fd625eb1886f1e3a4a50fe3def51dbaf7d1e44f54404f8d8a"
   ],
   "phaser-demo/walking.html": [
    184999,
@@ -560,8 +564,8 @@ self.sourceRelease={
    "ff149db14843729e4e4c889fe992b0c9617264b1cae61cbe5ebdfff1ce3eda42"
   ],
   "dragonbound/app.mjs": [
-   94276,
-   "068320a01f777cef3c1fbb0b0e01958f7eb1d1a5383825159bc436e5498a1616"
+   96118,
+   "67d62d5ef084b12735dd9eb56fb80696d604ab48ff0c7cb94b8a52f0eeb7e6b4"
   ],
   "dragonbound/art.mjs": [
    12516,
@@ -724,8 +728,8 @@ self.sourceRelease={
    "eb69ad371a332a915f3fee837dcdbbc226ed0ed0299255dc2e1af0616964d5f6"
   ],
   "dragonbound/firebase-cloud.mjs": [
-   14793,
-   "f28472b00460cfad2a20ab6289afa17490c77f5b3922ef548361df2c4674a194"
+   15159,
+   "ddcd2ad193eec33af1df181d7ad1100edd4e083e4fdf97a22cba48e15a2e1a9b"
   ],
   "dragonbound/foundry-art.mjs": [
    15560,
@@ -767,9 +771,13 @@ self.sourceRelease={
    2126,
    "9b823120288df06699fa5ffaf81eaf5e309717e1834a14c34b3d577552888ce6"
   ],
+  "dragonbound/hub.mjs": [
+   2683,
+   "209766d9c289366e1d4688a88e7e192da5c90b0368de7c29c162cdf491cd22ec"
+  ],
   "dragonbound/index.html": [
-   6888,
-   "55455cacb6201718a79f545ff6a915361fb3d9d0e2b0a7de8e7a6959aa6b4c1d"
+   6952,
+   "51e96738bba46ebb2b4b69e5390b454f96da4cc1fc954169db565e64e7667e19"
   ],
   "dragonbound/instruments.mjs": [
    9240,
@@ -838,6 +846,10 @@ self.sourceRelease={
   "dragonbound/scenery.mjs": [
    9708,
    "1c3fbc5cabdf588ac43b6f91bd31ed7c601e22bf45b876ab666d8c80f440d67c"
+  ],
+  "dragonbound/scholar.mjs": [
+   1866,
+   "71b2d8b71a31e8fc0da8f8e2dbd59742e7a3335e33bf6953d852d7cd9ebecd2a"
   ],
   "dragonbound/school-combat.mjs": [
    2418,
