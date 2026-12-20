@@ -19,7 +19,8 @@ function store(){
  raw=next;
 }
 function paint(){
- const waiting=player.english?.rewards?.filter(r=>r.chest&&!r.opened).length||0;
+ const waiting=[...(player.english?.rewards||[]),...(player.maths?.rewards||[])].filter(r=>r.chest&&!r.opened).length;
+ if(get('maths'))get('maths').textContent=player.maths?.run?'Resume your session':'Build skills and solve problems';
  get('balance').textContent=player.name+'  ·  Level '+(1+Math.floor(player.xp/100))+'  ·  '+player.bp+' BP  ·  '+player.xp+' XP'+(waiting?'  ·  '+waiting+' unopened':'');
  if(get('treasure'))get('treasure').textContent=waiting?waiting+' Scholar’s chest'+(waiting===1?'':'s')+' waiting on the Atlas':'Explore the seven realms';
  if(get('practice'))get('practice').textContent=player.english?.s?'Resume your session':'Practise reading, writing and language';
@@ -62,6 +63,12 @@ export function connect(){
  return {
   get data(){return player.english},
   activity:player.activity||[],
+  get player(){return player},
+  saveMaths(){
+   guard();
+   if(blocked)throw Error('Resolve the account conflict first.');
+   store();cloud.changed(raw);paint();
+  },
   save(study,run){
     guard();
     const reward=credit(player,study,run);

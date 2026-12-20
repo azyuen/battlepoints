@@ -34,7 +34,7 @@ export function credit(player,study,run,now=Date.now()){
  return reward;
 }
 export function openScholar(player,award){
- const pending=player.english?.rewards?.find(r=>r.chest&&!r.opened);
+ const pending=[...(player.english?.rewards||[]),...(player.maths?.rewards||[])].find(r=>r.chest&&!r.opened);
  if(!pending||!Object.keys(player.rpg.dragons).length)return;
  const item=award(player,player.history.length+1,Math.random,{source:'bp-single'});
  pending.opened=Date.now();pending.prize=item.name;
