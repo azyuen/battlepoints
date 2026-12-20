@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "76724644b871c0229814b52e3d910a7cb1d07188",
+ "build": "c8adb1837ca275404e64c169d649451ea3f47757",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -540,12 +540,12 @@ self.sourceRelease={
    "16add421f7dd0bbe4c4108acaab56108ef87385ea07996bf39c4b51405dfa3c1"
   ],
   "english/index.html": [
-   35525,
-   "670e7ae0c811903f61dfdfeda2749b0dde7b857e2b305e3a00b7784b35163020"
+   35526,
+   "72df9f8d2058807897e2886595acb67bfed3eefa62ecb303d8e5b29d52527ea4"
   ],
   "maths/index.html": [
-   4776,
-   "c50cc946f8fe03e081fe7e6b0833c60555f820d0c95aa74ab531d3467abd597a"
+   4953,
+   "0049088754a9d2702e22daab26791708d572d66df9006c2cdee5e73035096ef4"
   ],
   "manifest.webmanifest": [
    616,
@@ -776,16 +776,20 @@ self.sourceRelease={
    "9b823120288df06699fa5ffaf81eaf5e309717e1834a14c34b3d577552888ce6"
   ],
   "dragonbound/hub.mjs": [
-   3006,
-   "c53dfcc02222fee73e2e49c41d6f8fff58fe1805f32ec6d9329f026214bb0216"
+   48,
+   "94c177956d486cb7e1c63a4d0564614730ac42748144f05c8bcf6ac8384f28eb"
   ],
   "dragonbound/index.html": [
    7363,
-   "04e6be2d962a400f19deef25f72b7626a3961319b6eb29a725c808e6fb725542"
+   "97d97955cf2919177efc5bd3cac75ed6a5d045e6e3ba1feddc849be004458534"
   ],
   "dragonbound/instruments.mjs": [
    9240,
    "05f7f30c3feef4585c97c11eaf0befb42d163c5fde3c150c594333f937ca1785"
+  ],
+  "dragonbound/learning-profile.mjs": [
+   3006,
+   "c53dfcc02222fee73e2e49c41d6f8fff58fe1805f32ec6d9329f026214bb0216"
   ],
   "dragonbound/loot-balance.mjs": [
    6422,
@@ -810,6 +814,10 @@ self.sourceRelease={
   "dragonbound/math.mjs": [
    2004,
    "9411f6a6a9ce0786c8851b431de6cec2ef8fbb9a49424649725467c31a7ca7a3"
+  ],
+  "dragonbound/maths-view.mjs": [
+   12571,
+   "6ba7297ac507e0a528fbe608edd6d9f2cecec7e612af0e320fe700b1fd82dc7e"
   ],
   "dragonbound/observatory.mjs": [
    3771,
@@ -892,8 +900,8 @@ self.sourceRelease={
    "d6d013505eb10dacbaf8c1d938f99b58d51d46b5eb5c9a1bce7593c7732eb503"
   ],
   "dragonbound/study-view.mjs": [
-   12558,
-   "ce62424840c09947ff445d99292cdd06081fa890b1a8b0284d987f44c250daa0"
+   27,
+   "8377b9efbfc8dc993a459baed0d729f5269364e9fb7e3781ecb52283133e36bc"
   ],
   "dragonbound/style.css": [
    93625,
