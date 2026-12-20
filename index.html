@@ -1,13 +1,28 @@
 <!doctype html>
-<html lang="en-AU">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Dragonbound · The Seven Realms of Chronosia</title>
-  <link rel="manifest" href="./manifest.webmanifest">
-  <script>location.replace('./dragonbound/' + location.search + location.hash);</script>
-  <meta http-equiv="refresh" content="0;url=./dragonbound/">
-<link rel="apple-touch-icon" sizes="180x180" href="./dragonbound/apple-touch-icon.png">
-</head>
-<body><a href="./dragonbound/">Enter Dragonbound</a></body>
-</html>
+<html lang="en-AU"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battle Points · Learning hub</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./dragonbound/apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#18384a;background:#f6f5ee;font:16px/1.55 system-ui}main{width:min(940px,90%);margin:5vh auto}
+header,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header img{width:58px;border-radius:18px}
+h1,h2,b{font:normal 32px Georgia;margin:0}h1{font-size:clamp(37px,6vw,58px);margin:40px 0 24px}small{letter-spacing:2px;text-transform:uppercase;font-weight:700}
+#balance{margin-left:auto;font-weight:600}section{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+a,details,button{background:white;border:1px solid #dadfdc;color:inherit;text-decoration:none;border-radius:16px;padding:16px;cursor:pointer}
+section a{display:flex;flex-direction:column;border:0;min-height:300px;padding:28px;justify-content:flex-end;background:linear-gradient(0deg,#0e293f 2%,#0e293fe6 33%,transparent 90%),url('./dragonbound/dragonbound-icon.png') center 36%/cover;color:white}
+section a+a{background:#cfe8df;color:#123f40;position:relative;overflow:hidden}
+section a+a:before{content:'Aa';font:italic 128px/1 Georgia;color:#17776d;align-self:flex-end;margin:-18px 0 14px}
+section b{margin:8px 0;font-size:36px}section span{min-height:50px}a:hover,button:hover{outline:3px solid #d2a257}
+.row,details{margin-top:20px}summary{font-weight:bold}button{font:inherit;padding:10px;margin:6px}#sync{font-size:14px;font-weight:400}p{overflow-wrap:anywhere}
+@media(max-width:680px){section{grid-template-columns:1fr}section a{min-height:194px;padding:20px}section a+a:before{font-size:62px;margin:0}#balance{margin:0}h1{margin:24px 0}main{margin:24px auto}}
+</style>
+<main><header><img src="dragonbound/apple-touch-icon.png" alt=""><b>Battle Points</b><div id="balance"></div></header>
+<h1>What will you explore?</h1>
+<section><a data-module href="./dragonbound/"><small>Maths & adventure</small><b>Dragonbound ↗</b><span id="treasure">Explore the seven realms</span></a>
+<a data-module href="./english/"><small>Study & assessment</small><b>English ↗</b><span id="practice">Practise reading, writing and language</span></a></section>
+<div class="row"><a data-module href="./english/#parent">Parent dashboard →</a><a data-module href="./english/#assess">English assessments →</a></div>
+<details id="account"><summary>Google account & saves · <span id="sync">Connecting…</span></summary><p>One save includes your adventure and English writing. On shared devices, sign out and clear the device when finished.</p><div id="cloud"></div></details>
+<p>Earn 30 BP, 60 XP and a Scholar’s chest for a qualifying daily English session. Open your chest on the Dragonbound Atlas.</p></main>
+<script type="module">
+import('./dragonbound/hub.mjs').then(({connect})=>connect()).catch(()=>document.getElementById('sync').textContent='Could not load profile. Open Dragonbound to check your save.');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js').then(r=>r.waiting?.postMessage('activate-update')).catch(()=>{});
+</script></html>

@@ -24,7 +24,7 @@ const messageFor = e => {
 function summary(payload) {
   try {
     const p = JSON.parse(payload);
-    return (p.name || 'Explorer') + ' · ' + (Number(p.xp) || 0) + ' XP';
+    return (p.name || 'Explorer') + ' · ' + (Number(p.xp) || 0) + ' XP · ' + (Number(p.bp)||0) + ' BP · ' + (p.english?.log?.length||0) + ' English responses';
   } catch { return 'Unreadable profile'; }
 }
 // Existing saves are never silently replaced with a different cloud save.
@@ -213,7 +213,7 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
   }
   async function signOutUser({clearAfter=false} = {}) {
     if (!auth || !Auth || !account || signingOut) return false;
-    if (clearAfter && !confirm('Finish playing on this shared device? Dragonbound will first verify your Google cloud save, then sign out and remove this device’s character, potions and local game progress. Your cloud character will be kept.')) return false;
+    if (clearAfter && !confirm('Finish playing on this shared device? Dragonbound will first verify your Google cloud save, then sign out and remove this device’s character, potions and linked English work. Your cloud character will be kept.')) return false;
     const uid=account.uid;
     if (clearAfter) {
       try { prepareClearDevice?.(); }
@@ -297,6 +297,14 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
   void connect();
   return {
     mount(element, {mode = 'profile'} = {}) { ui = element; uiMode = mode; paint(); },
+    async flush() {
+      if(!account)return true;
+      clearTimeout(timer);
+      if(activeUpload)await activeUpload;
+      if(!enabled||conflict!==null||busy)return false;
+      if(pending)await upload();
+      return enabled && !busy && !pending && conflict===null;
+    },
     signOut(options) { return signOutUser(options); },
     changed(payload) { if (enabled && account) { pending = payload; queue(); } },
     status() { return {signedIn:!!account, enabled, conflict:conflict !== null, message:status}; }

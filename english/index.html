@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="en-AU"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>English · Battle Points</title>
+<link rel="manifest" href="../manifest.webmanifest"><title>English · Battle Points</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f7f1;color:#192f42;font:16px/1.55 system-ui}header,nav,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;padding:16px max(5%,(100% - 1040px)/2);background:white;border-bottom:1px solid #dedfd9}strong,h1,h2,.title,blockquote{font-family:Georgia,serif;font-weight:normal}strong{font-size:26px}small,.tag{font:bold 11px/1.6 system-ui;text-transform:uppercase;letter-spacing:1.6px;color:#17665f;display:block}button,select,textarea,input{font:inherit;color:inherit;border:1px solid #d4dcd9;background:white;border-radius:12px;padding:12px 17px;max-width:100%}button{cursor:pointer;font-size:15px;font-weight:600}button:hover,button:focus-visible{outline:2px solid #28867a;outline-offset:2px}nav button{border:none;padding:10px}nav .on,.note{background:#e4f2ec;color:#115d54}.primary{color:white;background:#12665e;border:none;padding:14px 22px}main{margin:36px auto;width:90%;max-width:1040px}h1{font-size:clamp(31px,5vw,48px);line-height:1.12;margin:10px 0}h2{font-size:28px;margin:28px 0 14px}.hero,.box,.card{background:white;border-radius:20px;border:1px solid #dee1da;padding:24px}.hero{position:relative;overflow:hidden;background:#15354a;color:white;padding:36px;border:none}.hero small{color:#a6ded3}.hero p{color:#d4e6ed;max-width:460px}.hero .primary{background:#f6c577;color:#142f42}.hero svg{position:absolute;right:1%;top:4%;width:36%;height:92%}.hero section{width:66%;position:relative}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{text-align:left;font-weight:400;display:flex;flex-direction:column;gap:8px}.title{font-size:23px;line-height:1.2}.icon{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;font:italic 26px Georgia;color:#17374b}.muted,footer{color:#516779;font-size:14px}footer{text-align:center;padding:28px}.box{margin:14px 0;overflow-wrap:anywhere}.study{max-width:760px;margin:auto}.option,textarea,input{display:block;width:100%;margin:10px 0;text-align:left}textarea{min-height:134px}blockquote,.sample{white-space:pre-wrap;background:#f8f6ef;padding:20px;margin:16px 0;border-left:4px solid #e3ad5b;font-size:19px}.note{padding:16px;border-radius:13px;margin:16px 0}.warn{background:#fff1db;color:#663f10}progress{accent-color:#12736b;width:100%}summary{cursor:pointer;font-weight:600}label{display:block;margin:14px 0}button:disabled{cursor:default;opacity:.78}button.good{background:#dbf2e6;border-color:teal}button.bad{background:#fff1db}input[type=checkbox]{display:inline;width:auto} @media(max-width:800px){.grid{grid-template-columns:1fr 1fr}header{gap:6px}nav{gap:1px}nav button{font-size:14px;padding:9px}main{margin:18px auto}.hero,.box,.card{padding:19px}.hero section{width:auto}.hero svg{width:100px;height:76px;top:auto;bottom:7px}.hero button{max-width:68%}}@media(max-width:540px){.grid{grid-template-columns:1fr;gap:10px}.card{display:grid;grid-template-columns:48px 1fr;gap:5px 14px}.icon{grid-row:span 2}.title{font-size:21px}}
+
+a{color:#11675d;font-weight:600;text-decoration:none}#account{font-size:14px}#cloud button{margin:4px}#links{max-width:1040px;width:90%;margin:14px auto;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}#account[open]{width:100%}#account[open] summary{padding:8px}#sync{font-weight:400}#balance{font-size:14px}
 </style>
-<header><div><small>Battle Points</small><strong>English</strong></div><nav></nav></header><main></main><footer>Year 4 & beyond · Australian English · Saved in this browser only</footer>
+<header><div><small>Battle Points</small><strong>English</strong></div><nav></nav></header><div id="links"><a data-module href="../">← Hub</a><span id="balance"></span><a data-module href="../dragonbound/">Dragonbound ↗</a><details id="account"><summary>Google account · <span id="sync">Connecting…</span></summary><p>Your writing and rewards share your Dragonbound save. On a school device, sign out and clear the device after use.</p><div id="cloud"></div></details></div><main>Loading English…</main><footer>Year 4 & beyond · Australian English · Shared Dragonbound profile</footer>
 <script>
 const areas=['Ideas Lab','Reading','Writing Workshop','Grammar','Vocabulary','Spelling']
 const desc=['Find fresh angles and build a case','Read between the lines','Develop sentences, plans and stories','Edit for clarity and accuracy','Explore shades of meaning','Listen, spell and spot patterns']
@@ -77,8 +79,24 @@ add(2,l,'Persuasive writing',p+' Write your case for the school magazine.',null,
 const fields={'Three angles':['Reason one','A different reason','A third angle'],'Story seeds':['Possibility one','Possibility two','Possibility three'],Consequences:['Immediate change','What happens because of that?','An unexpected result'],'Essay plan':['Position','First reason and example','Second reason and example','Objection and reply','Closing thought']}
 const levels=['','Year 4 focus','Extension','Challenge']
 const key='bp.english.1',main=document.querySelector('main')
-let db=JSON.parse(localStorage.getItem(key)||'null')||{log:[],done:[],runs:[],s:null},page=0,timer
-const save=()=>{try{localStorage.setItem(key,JSON.stringify(db))}catch{document.querySelector('footer').innerText='Storage full or blocked. Export progress before closing.'}}
+let profile,db,page=0,timer
+function save(run){
+ try{return profile.save(db,run)}
+ catch(e){alert('Could not save changes. Check storage or reload if another tab changed the profile.');throw e}
+}
+function bringAcross(){
+ if(profile.data||db.log.length||db.s||!confirm('Only import your own previous English work. This will move it into this player’s save, including Google backup when connected. Continue?'))return;
+ const data=JSON.parse(localStorage.getItem(key));
+ if(!data)return;
+ data.runs.forEach(r=>r.legacy=true);
+ db=data;save();localStorage.removeItem(key);go(0);
+}
+function overview(){
+ const minutes=n=>Math.round(n/60)+' min'
+ const activity=profile.activity.filter(r=>!r.developer)
+ const total=k=>minutes(activity.filter(r=>r.type===k).reduce((n,r)=>n+(Number(r.seconds)||0),0))
+ return '<div class="box"><small>All subjects · Recorded time</small><p>English '+minutes(db.log.reduce((n,r)=>n+Number(r.seconds),0))+' · Maths '+total('education')+' · Combat '+total('bp')+'</p><p class="muted">English includes breaks between opening and submitting a task.</p><a data-module href="../dragonbound/#parent">Maths progress & school combat settings →</a><h2>English rewards</h2>'+((db.rewards||[]).slice().reverse().map(r=>'<p>'+esc(r.day)+' · '+esc(r.kind)+' · +'+Number(r.bp)+' BP · +'+Number(r.xp)+' XP '+(r.chest?(r.opened?'· '+esc(r.prize):'· Chest waiting'):'')+'</p>').join('')||'No rewards yet.')+'</div>'
+}
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const btn=(label,fn,c='')=>'<button class="'+c+'" onclick="'+fn+'">'+label+'</button>'
 const primary=(label,fn)=>btn(label,fn,'primary')
@@ -104,7 +122,7 @@ return bank.filter(b=>b.m===m&&(!l||b.l===l)&&(!k||b.k===k)&&!used.includes(b.id
 function go(i=page){
 page=i;clearInterval(timer)
 document.querySelector('nav').innerHTML=['Home','Assess','Portfolio','Parent'].map((x,j)=>btn(x,'go('+j+')',i===j?'on':'')).join('')
-main.innerHTML=(db.s?'<div class="note line">In progress · '+db.s.name+primary('Resume','show()')+btn('End early','endEarly()')+'</div>':'')+[home,assess,portfolio,parentView][i]()
+main.innerHTML=(db.s?'<div class="note line">In progress · '+esc(db.s.name)+primary('Resume','show()')+btn('End early','endEarly()')+'</div>':'')+[home,assess,portfolio,parentView][i]()
 scrollTo(0,0)}
 function home(){
 let d=[0,1,2].find(i=>!db.done.includes(i))
@@ -118,6 +136,7 @@ return `<div class="hero"><svg viewBox="0 0 340 240" aria-hidden="true">
 <path d="M64 13v30m-15-15h30m215 33v26m-13-13h26M110 45v14m-7-7h14" stroke="#efc276" stroke-width="3"/></svg>
 <section><small>Daily practice &nbsp; / &nbsp; About 15 minutes</small><h1>Think. Read. Write.</h1><p>Warm up with words, explore a passage and build an idea of your own.</p>${primary('Start session →','daily()')}</section></div>
 ${d===undefined?'':'<div class="line box"><div style="flex:1;min-width:150px"><small>Starting assessment · '+(d+1)+' of 3</small><span class="title">'+names[d]+'</span></div>'+btn('Begin check →','diag('+d+')')+'</div>'}
+<details class="box"><summary>How English earns Dragonbound rewards</summary><p>Once per Melbourne day, finish daily practice with at least three independent correct answers and five words of writing for 30 BP, 60 XP and a Scholar’s chest. Open it on the Atlas.</p><p>Earn 5 BP for a separate practice set with three independent correct answers, and 15 BP for a parent-approved writing set, each once a day. Each starting check earns 20 BP once for at least half correct independently or all writing goals met. Complete every task. XP is twice the BP award. Learn mode is for guided work.</p></details>
 <h2>Learning areas</h2><div class="grid">${areas.map((x,i)=>btn('<span class="icon" style="background:'+['#fce6bc','#dbece5','#e6e3f7','#f8ddd0','#dceaf7','#f4edca'][i]+'">'+['✧','❞','✎','¶','Aa','abc'][i]+'</span><span class="title">'+x+'</span><span class="muted">'+desc[i]+'</span>','setup('+i+')','card')).join('')}</div>`}
 function setup(m){
 main.innerHTML=`<div class="study">${btn('← Home','go(0)')}<h1>${areas[m]}</h1><div class="box"><label>Activity <select id="kind"><option value="">Mixed practice</option>${[...new Set(bank.filter(b=>b.m===m).map(b=>b.k))].map(k=>'<option>'+k+'</option>').join('')}</select></label>
@@ -163,10 +182,10 @@ else{
 if(s.mode!=='Assess')content+=s.help?'<div class="note">'+(open?b.h:guide(b))+'</div>':btn('Show guidance','db.s.help=true;save();show()')
 if(spell)content+='<p>'+primary('▶ Hear word','speak()')+' '+btn('Reader fallback','reveal()')+'</p><input id="word" placeholder="Type the word" aria-label="Spelling" autocomplete="off" autocorrect="off" spellcheck="false" oninput="draft(0,this.value)" onkeydown="if(event.key===\'Enter\')submitAnswer()" value="'+esc(s.draft[0]||'').replaceAll('"','&quot;')+'">'
 else if(open)content+=`<label>Response <select onchange="db.s.method=this.value;save()">${['Typed','Dictated','Scribed'].map(x=>'<option '+(x===s.method?'selected':'')+'>'+x+'</option>').join('')}</select></label><p class="muted">Use your keyboard microphone for dictation, or have someone type your exact words. Your draft saves as you go.</p>`+(fields[b.k]||['Your response']).map((x,i)=>'<label>'+x+'<textarea lang="en-AU" spellcheck="'+(s.mode!=='Assess')+'" rows="'+(fields[b.k]?2:8)+'" oninput="draft('+i+',this.value)">'+esc(s.draft[i]||'')+'</textarea></label>').join('')
-else content+='<div style="margin-top:20px">'+s.order.map(j=>btn(b.a[j],'submitAnswer('+j+')','option')).join('')+'</div>'
+else content+='<div style="margin-top:20px">'+s.order.map(Number).map(j=>btn(b.a[j],'submitAnswer('+j+')','option')).join('')+'</div>'
 if(open||spell)content+=primary('Submit','submitAnswer()')+' '+btn('Skip','submitAnswer(null,true)')
 }
-main.innerHTML=`<div class="study"><div class="line">${btn('Save & exit','go(0)')}<small>${s.mode} · ${s.i+1} of ${s.ids.length}</small><b id="clock"></b></div><progress max="${s.ids.length}" value="${s.i+Number(s.answered)}"></progress><div class="box"><small>${areas[b.m]} / ${b.k}</small>${b.t?'<blockquote>'+b.t+'</blockquote>':''}<h2>${b.q}</h2>${content}</div></div>`
+main.innerHTML=`<div class="study"><div class="line">${btn('Save & exit','go(0)')}<small>${esc(s.mode)} · ${Number(s.i)+1} of ${s.ids.length}</small><b id="clock"></b></div><progress max="${s.ids.length}" value="${Number(s.i)+Number(s.answered)}"></progress><div class="box"><small>${areas[b.m]} / ${b.k}</small>${b.t?'<blockquote>'+b.t+'</blockquote>':''}<h2>${b.q}</h2>${content}</div></div>`
 scrollTo(0,0)
 if(s.end&&!s.answered){timer=setInterval(tick,500);tick()}}
 function tick(){let n=Math.ceil((db.s.end-Date.now())/1000);if(n<=0){clearInterval(timer);submitAnswer(null,false,true)}else by('clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
@@ -189,15 +208,21 @@ return '<strong style="font-size:20px">Check your work</strong><p>'+r.value.trim
 function advance(){let s=db.s;if(++s.i<s.ids.length)return nextTask()
 let rows=db.log.slice(s.start),closed=rows.filter(r=>r.ok!==null)
 if(s.d!==null&&rows.every(r=>r.value)&&!db.done.includes(s.d))db.done.push(s.d)
-db.runs.push({name:s.name,start:s.start,end:db.log.length});db.s=null;save();clearInterval(timer)
-main.innerHTML='<div class="study"><small>'+s.name+'</small><h1>Session review</h1><p>'+(closed.length?closed.filter(r=>r.ok).length+' of '+closed.length+' objective answers correct. ':'')+(rows.length>closed.length?'Writing is saved for human review.':'')+'</p>'+primary('Back home','go(0)')+rows.map(sample).join('')+'</div>';scrollTo(0,0)}
-function sample(r){let b=bank[r.id];return '<div class="box"><small>'+new Date(r.time).toLocaleDateString('en-AU')+' · '+b.k+' · '+r.mode+(r.help?' · Guided':'')+'</small>'+(b.t?'<details><summary>Read passage</summary><blockquote>'+b.t+'</blockquote></details>':'')+'<h2>'+b.q+'</h2>'+review(r)+(r.note?'<p>Feedback · '+esc(r.note)+'</p>':'')+'</div>'}
+const run={name:s.name,start:s.start,end:db.log.length,d:s.d}
+db.runs.push(run);db.s=null;const earned=save(run);clearInterval(timer)
+main.innerHTML='<div class="study"><small>'+esc(s.name)+'</small><h1>Session review</h1>'+(earned?'<div class="note">Dragonbound · +'+earned.bp+' BP · +'+earned.xp+' XP'+(earned.chest?' · Scholar’s chest waiting on the Atlas':'')+'</div>':'')+'<p>'+(closed.length?closed.filter(r=>r.ok).length+' of '+closed.length+' objective answers correct. ':'')+(rows.length>closed.length?'Writing is saved for human review.':'')+'</p>'+primary('Back home','go(0)')+rows.map(sample).join('')+'</div>';scrollTo(0,0)}
+function sample(r){let b=bank[r.id];return '<div class="box"><small>'+new Date(r.time).toLocaleDateString('en-AU')+' · '+b.k+' · '+esc(r.mode)+(r.help?' · Guided':'')+'</small>'+(b.t?'<details><summary>Read passage</summary><blockquote>'+b.t+'</blockquote></details>':'')+'<h2>'+b.q+'</h2>'+review(r)+(r.note?'<p>Feedback · '+esc(r.note)+'</p>':'')+'</div>'}
 function portfolio(){return '<h1>Writing portfolio</h1><p>Ideas, plans and finished pieces from this browser.</p>'+db.log.filter(r=>r.ok===null&&r.value).reverse().map(sample).join('')}
-function rate(n,v){db.log[n].rating=v;save();let y=scrollY;go(3);scrollTo(0,y)}
+function rate(n,v){db.log[n].rating=v;save(db.runs.find(r=>r.start<=n&&n<r.end));let y=scrollY;go(3);scrollTo(0,y)}
 function parentView(){
-return '<h1>Parent review</h1><p>Year 4 starting point with two extension bands. Three consecutive independent successes at the current band move practice up. Two misses move it down. Bands are practice settings, not year-level estimates.</p>'+btn('Export progress','download()')+'<h2>Learning profile</h2><div class="grid">'+areas.map((x,i)=>{
+return '<h1>Parent review</h1>'+overview()+'<p>Year 4 starting point with two extension bands. Three consecutive independent successes at the current band move practice up. Two misses move it down. Bands are practice settings, not year-level estimates.</p>'+btn('Export progress','download()')+'<h2>Learning profile</h2><div class="grid">'+areas.map((x,i)=>{
 let rows=historyFor(i),ind=rows.filter(r=>!r.help&&(r.ok??r.rating)!=null),weak=[...new Set(ind.slice(-8).filter(r=>!(r.ok??r.rating)).map(r=>bank[r.id].k))]
-return '<div class="box"><small>'+levels[level(i)]+'</small><span class="title">'+x+'</span><p>'+ind.filter(r=>r.ok??r.rating).length+' / '+ind.length+' independent successes<br>'+rows.filter(r=>r.help).length+' guided tasks</p>'+(weak.length?'Revisit · '+weak.join(', '):'')+'</div>'}).join('')+'</div><h2>Review writing</h2><p>Look for relevant, distinct ideas, specific detail and clear organisation. Mark the goal met if the response satisfies the prompt. Leave uncertain samples unrated. Times include breaks.</p>'+db.log.filter(r=>r.ok===null&&r.value).reverse().map(r=>'<details class="box"><summary>'+bank[r.id].k+' · '+r.method+' · '+(r.rating==null?'Awaiting review':r.rating?'Goal met':'Revisit')+'</summary>'+sample(r)+'<p>First input '+r.first+'s · Total '+r.seconds+'s</p><textarea aria-label="Feedback" placeholder="One strength and one next step" oninput="db.log['+r.n+'].note=this.value;save()">'+esc(r.note||'')+'</textarea>'+btn('Goal met','rate('+r.n+',true)')+btn('Revisit','rate('+r.n+',false)')+'</details>').join('')+'<h2>Answer history</h2>'+db.log.filter(r=>r.ok!==null).reverse().map(r=>'<details><summary>'+(r.ok?'Correct':'Revisit')+' · '+bank[r.id].k+' · '+new Date(r.time).toLocaleDateString('en-AU')+'</summary>'+sample(r)+'</details>').join('')}
+return '<div class="box"><small>'+levels[level(i)]+'</small><span class="title">'+x+'</span><p>'+ind.filter(r=>r.ok??r.rating).length+' / '+ind.length+' independent successes<br>'+rows.filter(r=>r.help).length+' guided tasks</p>'+(weak.length?'Revisit · '+weak.join(', '):'')+'</div>'}).join('')+'</div><h2>Review writing</h2><p>Look for relevant, distinct ideas, specific detail and clear organisation. Mark the goal met if the response satisfies the prompt. Leave uncertain samples unrated. Times include breaks.</p>'+db.log.filter(r=>r.ok===null&&r.value).reverse().map(r=>'<details class="box"><summary>'+bank[r.id].k+' · '+esc(r.method)+' · '+(r.rating==null?'Awaiting review':r.rating?'Goal met':'Revisit')+'</summary>'+sample(r)+'<p>First input '+Number(r.first)+'s · Total '+Number(r.seconds)+'s</p><textarea aria-label="Feedback" placeholder="One strength and one next step" oninput="db.log['+Number(r.n)+'].note=this.value;save()">'+esc(r.note||'')+'</textarea>'+btn('Goal met','rate('+Number(r.n)+',true)')+btn('Revisit','rate('+Number(r.n)+',false)')+'</details>').join('')+'<h2>Answer history</h2>'+db.log.filter(r=>r.ok!==null).reverse().map(r=>'<details><summary>'+(r.ok?'Correct':'Revisit')+' · '+bank[r.id].k+' · '+new Date(r.time).toLocaleDateString('en-AU')+'</summary>'+sample(r)+'</details>').join('')}
 function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='english-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-go()
+import('../dragonbound/hub.mjs').then(({connect})=>{
+ profile=connect()
+ db=profile.data||{log:[],done:[],runs:[],s:null}
+ go(location.hash==='#parent'?3:location.hash==='#assess'?1:0)
+ if(!profile.data&&localStorage.getItem(key))main.insertAdjacentHTML('afterbegin','<div class="note">Earlier device-only English work found. '+btn('Import my work','bringAcross()')+'</div>')
+}).catch(()=>{main.textContent='Could not open the shared profile. Check your connection and Dragonbound save, then reload.'})
 </script></html>

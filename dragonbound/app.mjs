@@ -34,6 +34,7 @@ import {clock} from './clock.mjs';
 import {dragons,realms,skills,tower,matches,errorTag,planFeedback} from './content.mjs';
 import {time,mod,actions,lifts,routes} from './math.mjs';
 import {KEY,LEGACY_KEY,fresh,record,validate,newRun,observe,rank,claim,priorities} from './state.mjs';
+import {openScholar} from './scholar.mjs';
 import {createCloudSave} from './firebase-cloud.mjs';
 import {clearLocalSession} from './school-session.mjs';
 import {schoolCombatStatus,createParentPin,verifyParentPin,newCombatOverride,
@@ -57,7 +58,7 @@ const combatLocked=()=>schoolCombat().blocked;
 const schoolLockMessage='Combat trials are locked Monday–Friday, 9:00 am–3:30 pm Melbourne time. Educational maths dungeons remain available.';
 
 try{lastSaved=localStorage.getItem(KEY);const raw=lastSaved;if(raw)state=validate(JSON.parse(raw))}catch{loadIssue='Saved data could not be loaded. Import a backup from Player profile.';storageOK=false}
-let page='atlas',film=null,feedback='',review=null,viewClock=null,activeSince=0,noticeTimer=0;
+let page=globalThis.location?.hash==='#parent'?'parent':'atlas',film=null,feedback='',review=null,viewClock=null,activeSince=0,noticeTimer=0;
 const cloud = createCloudSave({
  read: () => JSON.stringify(state),
  verify: payload => validate(JSON.parse(payload)),
@@ -147,9 +148,35 @@ function showScene(q,mode='idle',done,context){
  film={stop(){active=false;inner?.stop()},finish};
  createPanoramaPlayback(canvas,r.dungeon,r.introPending?-1:r.step,loadout(state),mode,finish,valid,r.reviewId!==undefined,{cycle:r.set?.index||0,final:r.cleared}).then(p=>{if(!valid()){p?.stop();return}inner=p;if(!p){canvas.style.background='url(assets/'+scenes[r.dungeon]?.file+') center bottom/cover';console.error('Scene asset unavailable',r.dungeon);if(mode==='success')finish()}}).catch(error=>{console.error('Educational scene failed',r.dungeon,error);if(valid()){canvas.style.background='url(assets/'+scenes[r.dungeon]?.file+') center bottom/cover';if(mode==='success')finish()}});
 }
+function learningLinks(){
+ const pending=state.english?.rewards?.filter(r=>r.chest&&!r.opened).length||0;
+ return '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0"><a data-module href="../" style="color:inherit">← Learning hub</a><a data-module href="../english/" style="color:inherit">English ↗</a>'+
+ (pending?'<button class="primary" id="scholar-open">Open Scholar’s chest · '+pending+'</button>':'')+'</div>';
+}
+addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
+document.addEventListener('click',async event=>{
+ const link=event.target.closest('a[data-module]');
+ if(link&&!event.ctrlKey&&!event.metaKey){
+  event.preventDefault();
+  tally();
+  if(await cloud.flush()||confirm('Cloud save is not ready. Continue with device progress?'))location.assign(link.href);
+ }
+ if(!event.target.closest('#scholar-open')||page!=='atlas')return;
+ if(unlockBackup||!storageOK||cloud.status().conflict||lastSaved!==localStorage.getItem(KEY)){
+  notify('Return to your regular profile and check saved progress first.');return;
+ }
+ const copy=JSON.parse(JSON.stringify(state));
+ const item=openScholar(copy,awardLoot);
+ if(!item)return;
+ const next=JSON.stringify(copy);
+ try{localStorage.setItem(KEY,next)}catch{notify('Storage full. Your chest is still waiting.');return}
+ state=copy;lastSaved=next;cloud.changed(next);
+ render();
+ popup('<section class="panel pad"><div class="kicker">English · Scholar’s chest</div><h2>'+esc(item.name)+'</h2><p>Your reward has been added to Dragonbound.</p></section>');
+});
 function mapPage(){
  const r=run(),sel=state.dragon,mapAnchors=[[50,59.5],[28,30.5],[70,31],[17,59],[29,90],[68,90],[83,58]];
- app.innerHTML='<div class="kicker tab-caption">Chronosia · World map</div>'+(r?'<section class="panel resume-expedition"><div><small>Expedition in progress</small><b>'+esc(dungeons[r.dungeon]?.title||'Current dungeon')+'</b></div>'+button('Continue expedition →','continue','primary')+'</section>':'')+
+ app.innerHTML=learningLinks()+'<div class="kicker tab-caption">Chronosia · World map</div>'+(r?'<section class="panel resume-expedition"><div><small>Expedition in progress</small><b>'+esc(dungeons[r.dungeon]?.title||'Current dungeon')+'</b></div>'+button('Continue expedition →','continue','primary')+'</section>':'')+
  '<section class="mapframe" aria-label="Seven-realm world map"><div class="mapart"><canvas id="map" aria-label="Illustrated island kingdoms"></canvas>'+
  realms.map(([name,subject],i)=>'<button class="maplabel '+([0,1,2,3,4,5,6].includes(i)?'available':'sealed')+'" data-realm="'+i+'" aria-pressed="false" aria-label="'+esc(name+' — '+subject)+'" style="left:'+mapAnchors[i][0]+'%;top:'+mapAnchors[i][1]+'%"><span class="realm-diamond">◇</span> '+esc(name)+'</button>').join('')+
  '</div></section><aside class="atlas-sidebar"><div id="realm-selection" class="realm-selection" hidden aria-live="polite"></div>'+
@@ -471,7 +498,7 @@ async function parentSchoolAction(action){
  }catch(error){notify(error.message||'Unable to update parent control.');}
 }
 function parent(){const list=priorities(state),seen=Object.entries(state.skills),strong=seen.filter(([,v])=>['Proficient','Mastered'].includes(rank(v))),recent=seen.sort((a,b)=>(b[1].introduced||b[1].last).localeCompare(a[1].introduced||a[1].last)).slice(0,3);
- app.innerHTML=heading('Parent dashboard','Learning Record','In-game estimates of independent performance. These observations are informal.')+'<div class="layers">'+schoolControlPanel()+activityPanel()+combatReport()+evidencePanel()+'<div class="tilegrid"><div class="panel"><div class="kicker">Learning priorities</div><p>'+list.slice(0,3).map(i=>skills[i]).join(' · ')+'</p></div><div class="panel"><div class="kicker">Strengths</div><p>'+(strong.map(([k])=>skills[k]).join(', ')||'Gathering independent evidence')+'</p></div><div class="panel"><div class="kicker">Expedition time</div><h3>'+Math.floor(state.seconds/60)+' min</h3><p>'+state.history.length+' dungeons completed</p></div></div><section class="panel pad"><h3>Parent priorities</h3><p>Selected skills appear in watchmaker commissions during the next expedition.</p>'+skills.map((s,i)=>'<label class="check"><input type="checkbox" data-priority="'+i+'" '+(state.priority.includes(i)?'checked':'')+'>'+s+'</label>').join('')+'</section><section class="panel pad"><h3>Skill observations</h3><p>Recently introduced · '+(recent.map(([k])=>skills[k]).join(', ')||'None yet')+'</p><div class="tablewrap"><table><thead><tr><th>Skill</th><th>Estimate</th><th>First try</th><th>Independent</th><th>Hints</th><th>Revision notes</th></tr></thead><tbody>'+skills.map((s,i)=>{let v=state.skills[i]||record();return '<tr><td>'+s+'</td><td>'+rank(v)+'</td><td>'+v.first+' / '+v.attempted+'</td><td>'+v.independent+'</td><td>'+v.hints+'</td><td>'+Object.entries(v.errors).map(([k,n])=>esc(k)+' ×'+n).join(', ')+'</td></tr>'}).join('')+'</tbody></table></div></section><div class="panel pad"><h3>Expedition history</h3>'+state.history.map(h=>'<p>'+esc(h.date.slice(0,10))+' · '+esc(h.dungeon)+' · '+esc(h.rarity)+' chest · '+esc(h.mastery||'Not recorded')+' mastery'+(h.developer?' · Developer test':'')+'</p>').join('')+button('Export learning record','records')+'</div></div>';
+ app.innerHTML=heading('Parent dashboard','Learning Record','In-game estimates of independent performance. These observations are informal.')+'<div class="layers">'+'<a data-module class="panel pad" href="../english/#parent" style="color:inherit">English progress, rewards & writing review →</a>'+schoolControlPanel()+activityPanel()+combatReport()+evidencePanel()+'<div class="tilegrid"><div class="panel"><div class="kicker">Learning priorities</div><p>'+list.slice(0,3).map(i=>skills[i]).join(' · ')+'</p></div><div class="panel"><div class="kicker">Strengths</div><p>'+(strong.map(([k])=>skills[k]).join(', ')||'Gathering independent evidence')+'</p></div><div class="panel"><div class="kicker">Expedition time</div><h3>'+Math.floor(state.seconds/60)+' min</h3><p>'+state.history.length+' dungeons completed</p></div></div><section class="panel pad"><h3>Parent priorities</h3><p>Selected skills appear in watchmaker commissions during the next expedition.</p>'+skills.map((s,i)=>'<label class="check"><input type="checkbox" data-priority="'+i+'" '+(state.priority.includes(i)?'checked':'')+'>'+s+'</label>').join('')+'</section><section class="panel pad"><h3>Skill observations</h3><p>Recently introduced · '+(recent.map(([k])=>skills[k]).join(', ')||'None yet')+'</p><div class="tablewrap"><table><thead><tr><th>Skill</th><th>Estimate</th><th>First try</th><th>Independent</th><th>Hints</th><th>Revision notes</th></tr></thead><tbody>'+skills.map((s,i)=>{let v=state.skills[i]||record();return '<tr><td>'+s+'</td><td>'+rank(v)+'</td><td>'+v.first+' / '+v.attempted+'</td><td>'+v.independent+'</td><td>'+v.hints+'</td><td>'+Object.entries(v.errors).map(([k,n])=>esc(k)+' ×'+n).join(', ')+'</td></tr>'}).join('')+'</tbody></table></div></section><div class="panel pad"><h3>Expedition history</h3>'+state.history.map(h=>'<p>'+esc(h.date.slice(0,10))+' · '+esc(h.dungeon)+' · '+esc(h.rarity)+' chest · '+esc(h.mastery||'Not recorded')+' mastery'+(h.developer?' · Developer test':'')+'</p>').join('')+button('Export learning record','records')+'</div></div>';
  document.querySelectorAll('[data-priority]').forEach(e=>e.onchange=()=>{state.priority=e.checked?[...state.priority,+e.dataset.priority]:state.priority.filter(i=>i!==+e.dataset.priority);save();parent()})}
 let openingFilm=null;
 function openingStory(first){
