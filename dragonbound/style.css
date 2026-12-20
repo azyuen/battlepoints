@@ -871,3 +871,31 @@ body.choosing > :is(header,main,footer){display:none}
 :root[data-theme=dark] .realmstop .saved-battle-pass{background:#2c3944;color:#ffe8b9;border-color:#a48959;box-shadow:none}
 :root[data-theme=dark] .saved-battle-copy small{color:#d8c5a2}
 @media(max-width:380px){.saved-battle-icon{width:34px;height:34px}.realmstop .saved-battle-pass{padding:6px;gap:6px}}
+
+/* Keep account controls together at the right of the Dragonbound banner. */
+.bar .banner-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
+.banner-actions :is(.hub-link,button){display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;min-width:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;color:var(--text);background:var(--panel);font:700 13px/1.15 system-ui;text-decoration:none;white-space:nowrap;box-shadow:none}
+.banner-actions svg{display:block;pointer-events:none;width:21px;height:21px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linejoin:round}
+.banner-actions .hub-link svg{width:16px;height:16px}
+:root[data-theme=light][data-ui=storybook] .banner-actions :is(.hub-link,button){color:#55391d;border-color:#caa971;background:linear-gradient(#fff9e8,#f4e3bf)}
+.banner-actions :is(.hub-link,button):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:950px){
+ body>header .bar{flex-wrap:wrap;row-gap:6px;padding-block:8px}
+ body>header .bar nav{order:3;flex:1 0 100%;justify-content:space-between;margin:0}
+ body>header .bar nav:empty{display:none}
+ body>header .bar nav button{flex:1;justify-content:center}
+}
+@media(max-width:520px){
+ body>header .bar .brand small{display:none}
+ body>header .bar .brand{gap:6px}
+ .bar .banner-actions{gap:5px}
+ .banner-actions .hub-link{padding:0 9px;font-size:12px}
+ .banner-actions .hub-link svg{display:none}
+}
+@media(max-width:374px){
+ body>header .bar .brand img{display:none}
+}
+@media(max-width:314px){
+ .banner-actions .hub-link span{display:none}
+ .banner-actions .hub-link svg{display:block}
+}

@@ -75,10 +75,6 @@ const cloud = createCloudSave({
   go('atlas');
   notify('Signed out. Your cloud progress is safe; this device is cleared.');
  },
- onStatusChange: ({signedIn}) => {
-  const exit=$('#school-signout');
-  if(exit)exit.hidden=!signedIn;
- },
  apply: payload => {
   if(unlockBackup) throw Error('Turn off developer unlock-all before restoring progress.');
   if(localStorage.getItem(KEY)!==lastSaved) throw Error('Browser save changed in another tab. Reload first.');
@@ -94,11 +90,6 @@ const cloud = createCloudSave({
   go(wasCreatingHero?'atlas':'profile');
  }
 });
-const schoolExit=$('#school-signout');
-if(schoolExit)schoolExit.onclick=()=>{
- tally();
- void cloud.signOut({clearAfter:true}).then(ok=>{if(!ok)go('profile')});
-};
 const run=()=>state.run;
 const unlocked=(s,k)=>!!dungeons[k]&&(!!unlockBackup||(developerMode&&devAllowed())||normallyUnlocked(s,k));
 const book={tower,observatory};
@@ -148,10 +139,9 @@ function showScene(q,mode='idle',done,context){
  film={stop(){active=false;inner?.stop()},finish};
  createPanoramaPlayback(canvas,r.dungeon,r.introPending?-1:r.step,loadout(state),mode,finish,valid,r.reviewId!==undefined,{cycle:r.set?.index||0,final:r.cleared}).then(p=>{if(!valid()){p?.stop();return}inner=p;if(!p){canvas.style.background='url(assets/'+scenes[r.dungeon]?.file+') center bottom/cover';console.error('Scene asset unavailable',r.dungeon);if(mode==='success')finish()}}).catch(error=>{console.error('Educational scene failed',r.dungeon,error);if(valid()){canvas.style.background='url(assets/'+scenes[r.dungeon]?.file+') center bottom/cover';if(mode==='success')finish()}});
 }
-function learningLinks(){
+function scholarChest(){
  const pending=state.english?.rewards?.filter(r=>r.chest&&!r.opened).length||0;
- return '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0"><a data-module href="../" style="color:inherit">← Learning hub</a><a data-module href="../english/" style="color:inherit">English ↗</a>'+
- (pending?'<button class="primary" id="scholar-open">Open Scholar’s chest · '+pending+'</button>':'')+'</div>';
+ return pending?'<button class="primary" id="scholar-open">Open Scholar’s chest · '+pending+'</button>':'';
 }
 addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 document.addEventListener('click',async event=>{
@@ -176,7 +166,7 @@ document.addEventListener('click',async event=>{
 });
 function mapPage(){
  const r=run(),sel=state.dragon,mapAnchors=[[50,59.5],[28,30.5],[70,31],[17,59],[29,90],[68,90],[83,58]];
- app.innerHTML=learningLinks()+'<div class="kicker tab-caption">Chronosia · World map</div>'+(r?'<section class="panel resume-expedition"><div><small>Expedition in progress</small><b>'+esc(dungeons[r.dungeon]?.title||'Current dungeon')+'</b></div>'+button('Continue expedition →','continue','primary')+'</section>':'')+
+ app.innerHTML=scholarChest()+'<div class="kicker tab-caption">Chronosia · World map</div>'+(r?'<section class="panel resume-expedition"><div><small>Expedition in progress</small><b>'+esc(dungeons[r.dungeon]?.title||'Current dungeon')+'</b></div>'+button('Continue expedition →','continue','primary')+'</section>':'')+
  '<section class="mapframe" aria-label="Seven-realm world map"><div class="mapart"><canvas id="map" aria-label="Illustrated island kingdoms"></canvas>'+
  realms.map(([name,subject],i)=>'<button class="maplabel '+([0,1,2,3,4,5,6].includes(i)?'available':'sealed')+'" data-realm="'+i+'" aria-pressed="false" aria-label="'+esc(name+' — '+subject)+'" style="left:'+mapAnchors[i][0]+'%;top:'+mapAnchors[i][1]+'%"><span class="realm-diamond">◇</span> '+esc(name)+'</button>').join('')+
  '</div></section><aside class="atlas-sidebar"><div id="realm-selection" class="realm-selection" hidden aria-live="polite"></div>'+
@@ -424,13 +414,15 @@ function journal(){
 }
 let pendingDeparture=null;
 function pack(){app.innerHTML=(pendingDeparture&&!run()?'<button class="primary departure-return" data-act="return-departure">Return to '+esc(dungeons[pendingDeparture].title)+' →</button>':'')+'<div class="layers character-layout">'+camp(state,developerMode&&devAllowed())+'</div>'}
-function profile(){app.innerHTML=heading('Expedition camp','Player Profile','Progress saves locally and can sync to your Google account.')+'<section class="panel pad layers"><label class="field">Dragonbound name<input id="name" maxlength="32" value="'+esc(state.name)+'"></label><p>Level '+level()+' · '+state.xp+' XP · '+stage()+'</p><div class="actions">'+(devAllowed()?button(developerMode?'Disable developer mode':'Enable developer mode','dev-toggle'):'')+(canPractice()?button('Dev BP Encounter','bp-practice','primary')+'<a class="primary" href="./editor.html" target="_blank" rel="noopener">BP level editor ↗</a>':'')+(devAllowed()?button(unlockBackup?'Turn off unlock-all sandbox':'Unlock all items and dungeons (sandbox)','dev-unlock'): '')+button('Save name','name','primary')+button('Export save','export')+'<label class="field">Import save<input type="file" id="import" accept=".json,application/json"></label></div></section><section class="panel pad layers appearance-settings"><h2>Settings</h2><label class="field">Appearance<select id="appearance"><option value="system">Follow device (automatic)</option><option value="light">Light</option><option value="dark">Dark</option></select></label><p class="meta">Automatic follows your device’s light and dark appearance.</p><label class="field">Interface style<select id="ui-style"><option value="storybook">Storybook (bright RPG)</option><option value="classic">Classic</option></select></label><p class="meta">Storybook decorates the light theme. Dark appearance stays unchanged.</p></section>';
+function profile(){app.innerHTML=heading('Player Profile','Settings','Progress saves locally and can sync to your Google account.')+'<section class="panel pad layers"><label class="field">Dragonbound name<input id="name" maxlength="32" value="'+esc(state.name)+'"></label><p>Level '+level()+' · '+state.xp+' XP · '+stage()+'</p><div class="actions">'+(devAllowed()?button(developerMode?'Disable developer mode':'Enable developer mode','dev-toggle'):'')+(canPractice()?button('Dev BP Encounter','bp-practice','primary')+'<a class="primary" href="./editor.html" target="_blank" rel="noopener">BP level editor ↗</a>':'')+(devAllowed()?button(unlockBackup?'Turn off unlock-all sandbox':'Unlock all items and dungeons (sandbox)','dev-unlock'): '')+button('Save name','name','primary')+button('Export save','export')+'<label class="field">Import save<input type="file" id="import" accept=".json,application/json"></label></div></section><section class="panel pad layers appearance-settings"><h2>Settings</h2><label class="field">Appearance<select id="appearance"><option value="system">Follow device (automatic)</option><option value="light">Light</option><option value="dark">Dark</option></select></label><p class="meta">Automatic follows your device’s light and dark appearance.</p><label class="field">Interface style<select id="ui-style"><option value="storybook">Storybook (bright RPG)</option><option value="classic">Classic</option></select></label><p class="meta">Storybook decorates the light theme. Dark appearance stays unchanged.</p></section>';
  const unlocks=equipmentUnlocks(state),independentlyAdvanced=advancedMastery(state);
  app.querySelector('.appearance-settings').insertAdjacentHTML('beforebegin',
   '<section class="panel pad layers gear-milestones"><div><h2>Equipment milestones</h2><p class="sm">Harder independent maths improves chest quality. Easy replays give mostly BP and XP.</p></div>'+
   '<p><strong>Epic equipment:</strong> '+(unlocks.epic?'Unlocked':unlocks.distinct+' / 6 different educational dungeons completed')+'</p>'+
   '<p><strong>Legendary equipment:</strong> '+(unlocks.legendary?'Unlocked':Math.min(unlocks.distinct,12)+' / 12 different dungeons · '+(independentlyAdvanced?'Advanced maths mastered':'Master an independent level 4–5 maths set'))+'</p></section>');
- cloud.mount(app.appendChild(Object.assign(document.createElement('section'),{className:'panel pad layers cloud-settings'})));
+ const accountPanel=Object.assign(document.createElement('section'),{className:'panel pad layers cloud-settings'});
+ app.querySelector('.gear-milestones').before(accountPanel);
+ cloud.mount(accountPanel);
   window.mountGameStorage?.(app.appendChild(Object.assign(document.createElement('section'),{className:'panel pad layers storage-settings'})));
  const appearance=$('#appearance');appearance.value=window.dragonboundAppearance?.get()||'system';appearance.onchange=()=>window.dragonboundAppearance?.set(appearance.value);
  const uiStyle=$('#ui-style');uiStyle.value=window.dragonboundUI?.get()||'storybook';uiStyle.onchange=()=>window.dragonboundUI?.set(uiStyle.value);

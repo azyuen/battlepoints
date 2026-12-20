@@ -33,14 +33,19 @@ test('school sign-out refuses to erase another tab’s modified save',()=>{
  assert.equal(local.getItem(KEY),'newer changes');
  assert.equal(local.getItem('dragonbound.bpPotions'),'saved');
 });
-test('shared-device button is in main header and Google panel has both sign-out choices',()=>{
+test('banner links to hub and settings, with both sign-out choices inside settings',()=>{
  const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  const cloud=readFileSync(new URL('../firebase-cloud.mjs',import.meta.url),'utf8');
  const app=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
- assert.match(index,/id="school-signout"[^>]+hidden/);
+ const header=index.split('<header>')[1].split('</header>')[0];
+ assert.doesNotMatch(header,/sign.out|english/i);
+ assert.match(header,/data-nav="profile" aria-label="Settings"/);
+ assert.match(header,/href="..\/" aria-label="Learning hub"/);
  assert.match(cloud,/data-cloud="logout-clear"/);
  assert.match(cloud,/Sign out \(keep local save\)/);
- assert.match(app,/cloud\.signOut\(\{clearAfter:true\}\)/);
+ assert.match(app,/cloud\.mount\(accountPanel\)/);
+ assert.ok(cloud.includes("if (action === 'logout-clear') void signOutUser({clearAfter:true})"));
+ assert.ok(!app.includes('href="../english/"'));
 });
 test('school logout verifies the cloud payload before Firebase sign-out and local deletion',()=>{
  const source=readFileSync(new URL('../firebase-cloud.mjs',import.meta.url),'utf8');
