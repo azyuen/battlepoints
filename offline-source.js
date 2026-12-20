@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "c8adb1837ca275404e64c169d649451ea3f47757",
+ "build": "00650ce9294800bcfbde537ea504dca64a709c8f",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -536,16 +536,20 @@ self.sourceRelease={
  },
  "shell": {
   "index.html": [
-   3726,
-   "16add421f7dd0bbe4c4108acaab56108ef87385ea07996bf39c4b51405dfa3c1"
+   3739,
+   "44fb4cfe4e060bca9ecb2545c3a9a2ce70552154471c2d2f16ef317f5be9bc1f"
+  ],
+  "hub/index.html": [
+   3756,
+   "c3195bee88f313fc764fe27d5f46825cd524ea299d874d623dc01d5faaa6eea6"
   ],
   "english/index.html": [
    35526,
    "72df9f8d2058807897e2886595acb67bfed3eefa62ecb303d8e5b29d52527ea4"
   ],
   "maths/index.html": [
-   4953,
-   "0049088754a9d2702e22daab26791708d572d66df9006c2cdee5e73035096ef4"
+   4957,
+   "a1ff68acf45d97ebcbc4e478746ccc29c1c60bbabe514640f3463bdabcc460cc"
   ],
   "manifest.webmanifest": [
    616,
@@ -781,7 +785,7 @@ self.sourceRelease={
   ],
   "dragonbound/index.html": [
    7363,
-   "97d97955cf2919177efc5bd3cac75ed6a5d045e6e3ba1feddc849be004458534"
+   "ebd0308d95e19fdea4a910d19a0cd8ab5a0ca0958c06a8da916f05d01a141abe"
   ],
   "dragonbound/instruments.mjs": [
    9240,
