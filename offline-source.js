@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "570368eba4135e584800ed4ba99575cbcef1148e",
+ "build": "76724644b871c0229814b52e3d910a7cb1d07188",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -536,12 +536,16 @@ self.sourceRelease={
  },
  "shell": {
   "index.html": [
-   3290,
-   "ab874d74d8376612a5f76844a5f2d93f731a561fdb950f8063c8f84898d380be"
+   3726,
+   "16add421f7dd0bbe4c4108acaab56108ef87385ea07996bf39c4b51405dfa3c1"
   ],
   "english/index.html": [
-   35355,
-   "62176ee01d99d05c948f46d3e78263c23432701ec9e3f3d57c50b09e94c7c421"
+   35525,
+   "670e7ae0c811903f61dfdfeda2749b0dde7b857e2b305e3a00b7784b35163020"
+  ],
+  "maths/index.html": [
+   4776,
+   "c50cc946f8fe03e081fe7e6b0833c60555f820d0c95aa74ab531d3467abd597a"
   ],
   "manifest.webmanifest": [
    616,
@@ -564,8 +568,8 @@ self.sourceRelease={
    "ff149db14843729e4e4c889fe992b0c9617264b1cae61cbe5ebdfff1ce3eda42"
   ],
   "dragonbound/app.mjs": [
-   95647,
-   "9a551d072b22f83bc4577468be6024f61b99159015340266a37fc57386a56787"
+   95805,
+   "e5dce8c812ce1c54dac0ad92ead6c5bdd04d5dc1fd86fe11d09c0e891f2f9396"
   ],
   "dragonbound/art.mjs": [
    12516,
@@ -772,12 +776,12 @@ self.sourceRelease={
    "9b823120288df06699fa5ffaf81eaf5e309717e1834a14c34b3d577552888ce6"
   ],
   "dragonbound/hub.mjs": [
-   2683,
-   "209766d9c289366e1d4688a88e7e192da5c90b0368de7c29c162cdf491cd22ec"
+   3006,
+   "c53dfcc02222fee73e2e49c41d6f8fff58fe1805f32ec6d9329f026214bb0216"
   ],
   "dragonbound/index.html": [
    7363,
-   "eaf60f0201cb3c09ca2e33e181eaf79d4f13b7638457b86ebe73825aa50b91a5"
+   "04e6be2d962a400f19deef25f72b7626a3961319b6eb29a725c808e6fb725542"
   ],
   "dragonbound/instruments.mjs": [
    9240,
@@ -848,8 +852,8 @@ self.sourceRelease={
    "1c3fbc5cabdf588ac43b6f91bd31ed7c601e22bf45b876ab666d8c80f440d67c"
   ],
   "dragonbound/scholar.mjs": [
-   1866,
-   "71b2d8b71a31e8fc0da8f8e2dbd59742e7a3335e33bf6953d852d7cd9ebecd2a"
+   1907,
+   "59c2e7cef69ca50118e6fdf2adea10312fb0b55662c0b739880f14d557ac1df5"
   ],
   "dragonbound/school-combat.mjs": [
    2418,
@@ -882,6 +886,14 @@ self.sourceRelease={
   "dragonbound/studio-parts.mjs": [
    4065,
    "885c5609d35d58505e1023810056fbad6316ba0b9221d774d342ad32d825b3f8"
+  ],
+  "dragonbound/study-maths.mjs": [
+   18599,
+   "d6d013505eb10dacbaf8c1d938f99b58d51d46b5eb5c9a1bce7593c7732eb503"
+  ],
+  "dragonbound/study-view.mjs": [
+   12558,
+   "ce62424840c09947ff445d99292cdd06081fa890b1a8b0284d987f44c250daa0"
   ],
   "dragonbound/style.css": [
    93625,
