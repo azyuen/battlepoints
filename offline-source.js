@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "bf5919b91975c1715217912afa3c7965db9e2096",
+ "build": "570368eba4135e584800ed4ba99575cbcef1148e",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -564,8 +564,8 @@ self.sourceRelease={
    "ff149db14843729e4e4c889fe992b0c9617264b1cae61cbe5ebdfff1ce3eda42"
   ],
   "dragonbound/app.mjs": [
-   96118,
-   "67d62d5ef084b12735dd9eb56fb80696d604ab48ff0c7cb94b8a52f0eeb7e6b4"
+   95647,
+   "9a551d072b22f83bc4577468be6024f61b99159015340266a37fc57386a56787"
   ],
   "dragonbound/art.mjs": [
    12516,
@@ -776,8 +776,8 @@ self.sourceRelease={
    "209766d9c289366e1d4688a88e7e192da5c90b0368de7c29c162cdf491cd22ec"
   ],
   "dragonbound/index.html": [
-   6952,
-   "51e96738bba46ebb2b4b69e5390b454f96da4cc1fc954169db565e64e7667e19"
+   7363,
+   "eaf60f0201cb3c09ca2e33e181eaf79d4f13b7638457b86ebe73825aa50b91a5"
   ],
   "dragonbound/instruments.mjs": [
    9240,
@@ -884,8 +884,8 @@ self.sourceRelease={
    "885c5609d35d58505e1023810056fbad6316ba0b9221d774d342ad32d825b3f8"
   ],
   "dragonbound/style.css": [
-   91963,
-   "91f48cd707fa55f9b747e67944e95c7f1dfe9381983ce9fdd34795931cde971e"
+   93625,
+   "ca846667c648cbc77b93059c8887bc75292fb5712d66f764e61ceffb2f1188c1"
   ],
   "dragonbound/tide-art.mjs": [
    13323,
