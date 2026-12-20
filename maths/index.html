@@ -17,4 +17,9 @@ button.link{background:none;border:0;padding:6px;color:#12665e}
 <div id="links"><a data-module href="../">← Learning hub</a><span id="balance"></span><details id="account"><summary>Account · <span id="sync">Connecting…</span></summary><div id="cloud"></div></details></div>
 <main>Loading maths…</main>
 <footer>Year 4 & beyond · Australian English · Shared Dragonbound profile</footer>
-<script type="module" src="../dragonbound/study-view.mjs"></script></html>
+<script>
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('../service-worker.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
+}
+</script>
+<script type="module"  src="../dragonbound/maths-view.mjs"></script></html>
