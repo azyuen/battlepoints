@@ -899,3 +899,9 @@ body.choosing > :is(header,main,footer){display:none}
  .banner-actions .hub-link span{display:none}
  .banner-actions .hub-link svg{display:block}
 }
+
+/* Parent realm focus */
+.realm-focus-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 12px}
+.realm-focus-options .check{align-items:center;min-height:38px}
+.realm-focus-notice{margin:10px 0;border-left:4px solid #b99a60}
+.realm-focus-notice p{margin:4px 0 0}

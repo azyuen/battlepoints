@@ -56,3 +56,22 @@ iOS web apps; try opening the game in Safari before assuming the save is lost.
 - For sign-in issues check Authentication → Authorized domains for
   azyuen.github.io. If cloud saving says "Firestore access denied",
   verify the Firestore database exists and publish firestore.rules.
+
+## Account parent controls (realm focus and combat override)
+
+Publish the updated repository `firestore.rules` in Firebase Console → Firestore
+Database → Rules. The new `parentControls/{uid}` document uses the same owner-only
+access policy as the character save, but is independent from saved XP and dungeon
+progress. GitHub Pages deployment cannot publish Firebase rules.
+
+On the first connection, the existing account PIN is migrated from its cloud save
+(if present), otherwise the device's existing PIN is used. Sign in to the same
+Google account on both devices and open the Parent Dashboard. Once it reports
+“Synced across signed-in devices”, changes propagate to connected Dragonbound
+sessions, even if progress sync is in conflict. Offline sessions use the last
+known restrictions until the specified expiry; they cannot receive new changes
+until online. An account without a connection cannot change its parent controls.
+
+These controls are lightweight application-level safeguards, not an independent
+parent account or a security boundary against a child who can modify browser
+storage, clock, or Firestore calls using the shared Google account.
