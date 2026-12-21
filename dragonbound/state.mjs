@@ -83,6 +83,13 @@ export function validate(s){
  }
  if(s.version===1){s.rpg=inventory();s.version=2;if(r?.battle)r.gatePassed=true}
  if(s.bp===undefined){s.bp=s.xp+s.coins+s.crystals;s.coins=0;s.crystals=0;}if(!ints(s.bp))throw Error('Invalid Battle Points balance.');
+ if(s.pausedExpeditions!==undefined){
+  if(!obj(s.pausedExpeditions)||Object.keys(s.pausedExpeditions).length>Object.keys(dungeons).length)throw Error('Invalid paused expeditions.');
+  for(const [key,paused] of Object.entries(s.pausedExpeditions)){
+   if(!obj(paused)||paused.dungeon!==key||!Object.hasOwn(dungeons,key)||r?.dungeon===key)throw Error('Invalid paused expedition.');
+   validate({...s,run:paused,pausedExpeditions:undefined});
+  }
+ }
  validateInventory(s.rpg);if(Object.keys(s.rpg.dragons).length&&!Object.hasOwn(s.rpg.dragons,s.dragon))throw Error("Equipped dragon is missing.");
  return s;
 }

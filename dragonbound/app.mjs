@@ -37,6 +37,7 @@ import {KEY,LEGACY_KEY,fresh,record,validate,newRun,observe,rank,claim,prioritie
 import {openScholar} from './scholar.mjs';
 import {createCloudSave} from './firebase-cloud.mjs';
 import {clearLocalSession} from './school-session.mjs';
+import {PARENT_CONTROLS_KEY,REALM_IDS,FOCUS_MINUTES,normalizeControls,activeFocus,realmAllowed,makeFocus,readControlCache,cacheControls} from './parent-controls.mjs';
 import {schoolCombatStatus,createParentPin,verifyParentPin,newCombatOverride,
  SCHOOL_OVERRIDE_KEY,PARENT_COMBAT_MINUTES} from './school-combat.mjs';
 import {observatory} from './observatory.mjs';
@@ -53,13 +54,61 @@ let state=fresh(),loadIssue='',storageOK=true,lastSaved=null;
 const readSchoolOverride=()=>{
  try{return JSON.parse(sessionStorage.getItem(SCHOOL_OVERRIDE_KEY)||'null')}catch{return null}
 };
-const schoolCombat=()=>schoolCombatStatus(new Date(),readSchoolOverride(),state.schoolCombatPin);
+const schoolCombat=()=>schoolCombatStatus(new Date(),parentSettings.override,parentSettings.pin);
 const combatLocked=()=>schoolCombat().blocked;
 const schoolLockMessage='Combat trials are locked Monday–Friday, 9:00 am–3:30 pm Melbourne time. Educational maths dungeons remain available.';
 
 try{lastSaved=localStorage.getItem(KEY);const raw=lastSaved;if(raw)state=validate(JSON.parse(raw))}catch{loadIssue='Saved data could not be loaded. Import a backup from Player profile.';storageOK=false}
 let page=globalThis.location?.hash==='#parent'?'parent':'atlas',film=null,feedback='',review=null,viewClock=null,activeSince=0,noticeTimer=0;
+let cachedControls=readControlCache(localStorage),controlUid=cachedControls?.uid||null,legacyMigrationPin=null;
+let parentSettings=normalizeControls(cachedControls?.controls||{pin:state.schoolCombatPin,override:readSchoolOverride()});
+let controlState=cachedControls?.uid?'cached':'guest',controlBusy=false;
+const realmNames=()=>REALM_IDS.filter(id=>activeFocus(parentSettings)?.allowed.includes(id)).map(id=>realms[REALM_IDS.indexOf(id)][0]);
+const focusNotice=()=> 'Realm focus: '+realmNames().join(', ')+' only until '+new Date(activeFocus(parentSettings)?.expiresAt||0).toLocaleString('en-AU',{timeZone:'Australia/Melbourne',dateStyle:'medium',timeStyle:'short'})+' (Melbourne).';
+const allowedRealm=id=>realmAllowed(parentSettings,id);
+const dungeonRealm=id=>pageRealm(trialFor(id))||(id&&Object.hasOwn(dungeons,id)?'frostveil':null);
+function pageRealm(to){
+ if(REALM_IDS.includes(to))return to;
+ if(to==='game')return dungeonRealm(run()?.dungeon);
+ if(to==='realm'||to==='bp'||to==='quest-bp')return 'frostveil';
+ if(to==='storm-education')return 'stormreach';
+ if(to==='bp-playtest')return practiceChoice.realm.toLowerCase();
+ return {'storm-bp':'stormreach','elder-bp':'elderwood','crystal-bp':'crystaldeep','dune-bp':'dunewatch','ember-bp':'emberfall','void-bp':'voidlands'}[to];
+}
+function controlChanged(next,ready){
+ const old=JSON.stringify(parentSettings),previous=controlState;
+ parentSettings=normalizeControls(next);
+ controlState=controlUid?(ready?'synced':'cached'):'guest';
+ cacheControls(localStorage,controlUid,parentSettings);
+ if(old!==JSON.stringify(parentSettings)||previous!==controlState)refreshSchoolCombat(true);
+}
+async function writeControls(next){
+ if(controlUid){
+  if(controlState!=='synced')throw Error('Sign in and connect to Firebase before changing account parent controls.');
+  await cloud.writeParentControls(next);
+ }else{
+  controlChanged(next,true);
+ }
+}
+
 const cloud = createCloudSave({
+ parentControls:{
+  account(uid){
+   if(uid){
+    const cache=readControlCache(localStorage);
+    legacyMigrationPin=!controlUid?parentSettings.pin:controlUid===uid?parentSettings.pin:null;
+    if(controlUid!==uid){
+     parentSettings=normalizeControls(cache?.uid===uid?cache.controls:{pin:!controlUid?parentSettings.pin:null});
+    }
+    controlUid=uid;controlState='connecting';refreshSchoolCombat(true);
+   }else{
+    controlState=controlUid?'cached':'guest';refreshSchoolCombat(true);
+   }
+  },
+  legacyPin:()=>legacyMigrationPin,
+  receive:controlChanged,
+  error(error){controlState='error';console.warn('Parent controls:',error);refreshSchoolCombat(true);}
+ },
  read: () => JSON.stringify(state),
  verify: payload => validate(JSON.parse(payload)),
  prepareClearDevice: () => {
@@ -69,6 +118,8 @@ const cloud = createCloudSave({
  clearDevice: () => {
   clearLocalSession(localStorage,lastSaved);
   try{sessionStorage.removeItem(SCHOOL_OVERRIDE_KEY)}catch{}
+  try{localStorage.removeItem(PARENT_CONTROLS_KEY)}catch{}
+  cachedControls=null;controlUid=null;legacyMigrationPin=null;parentSettings=normalizeControls(null);controlState='guest';
   lastSaved=null;state=fresh();storageOK=true;loadIssue='';
   unlockBackup=null;developerMode=false;activeSince=0;
   if(modal.open)modal.close();
@@ -91,6 +142,18 @@ const cloud = createCloudSave({
  }
 });
 const run=()=>state.run;
+function suspendRestrictedRun(){
+ const r=run();
+ if(!r||allowedRealm(dungeonRealm(r.dungeon)))return false;
+ tally();activeSince=0;
+ (state.pausedExpeditions??={})[r.dungeon]=r;
+ state.run=null;save();return true;
+}
+function resumePausedRun(kind){
+ const r=state.pausedExpeditions?.[kind];
+ if(!r||run()||!allowedRealm(dungeonRealm(kind)))return false;
+ delete state.pausedExpeditions[kind];state.run=r;save();go('game');return true;
+}
 const unlocked=(s,k)=>!!dungeons[k]&&(!!unlockBackup||(developerMode&&devAllowed())||normallyUnlocked(s,k));
 const book={tower,observatory};
 const rooms=()=>{const r=run();if(r.seed===undefined&&book[r.dungeon])return book[r.dungeon](r,state);if(r.dungeon==='tower'&&!state.history.length&&!r.hardMode)return tower(r);return expedition(r.hardMode?{...r,seed:((r.seed||0)+(r.revision||0)*104729)>>>0}:r);};
@@ -98,7 +161,7 @@ const level=()=>1+Math.floor(state.xp/100);
 const stage=()=>stages[stageOf(state.rpg.dragons[state.dragon]||0)];
 function save(){if(unlockBackup||!storageOK)return;try{if(localStorage.getItem(KEY)!==lastSaved){storageOK=false;location.reload();return}
  const next=JSON.stringify(state);if(next!==lastSaved){localStorage.setItem(KEY,next);lastSaved=next;cloud.changed(next)}}catch{notify('Device storage unavailable. Export a backup from Player profile.')}}
-window.addEventListener('storage',event=>{if(event.key===KEY&&event.newValue!==lastSaved){storageOK=false;location.reload()}});
+window.addEventListener('storage',event=>{if(event.key===KEY&&event.newValue!==lastSaved){storageOK=false;location.reload()}else if(event.key===PARENT_CONTROLS_KEY&&!controlUid){const cached=readControlCache(localStorage);if(cached&&!cached.uid)controlChanged(cached.controls,true)}});
 function notify(s){$('#notice').textContent=s;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#notice').textContent='',4000)}
 function tally(){if(activeSince){let ms=Math.max(0,Date.now()-activeSince),seconds=Math.floor(ms/1000);state.seconds+=seconds;if(run())run().activeSeconds=(run().activeSeconds||0)+seconds;activeSince+=seconds*1000;save()}}
 function activity(){return Array.isArray(state.activity)?state.activity:(state.activity=[])}
@@ -110,6 +173,7 @@ return '<section class="panel pad"><h3>Activity time</h3><p>Educational dungeons
 
 document.addEventListener('visibilitychange',()=>{tally();activeSince=!document.hidden&&page==='game'?Date.now():0});window.addEventListener('pagehide',tally);setInterval(tally,15000);
 function go(to){
+ if(!allowedRealm(pageRealm(to))){notify(focusNotice());return;}
  if((trials.includes(to)||to==='bp-practice'||to==='bp-playtest')&&combatLocked()){
   notify(schoolLockMessage);return;
  }
@@ -165,10 +229,11 @@ document.addEventListener('click',async event=>{
  popup('<section class="panel pad"><div class="kicker">Study · Scholar’s chest</div><h2>'+esc(item.name)+'</h2><p>Your reward has been added to Dragonbound.</p></section>');
 });
 function mapPage(){
+ suspendRestrictedRun();
  const r=run(),sel=state.dragon,mapAnchors=[[50,59.5],[28,30.5],[70,31],[17,59],[29,90],[68,90],[83,58]];
- app.innerHTML=scholarChest()+'<div class="kicker tab-caption">Chronosia · World map</div>'+(r?'<section class="panel resume-expedition"><div><small>Expedition in progress</small><b>'+esc(dungeons[r.dungeon]?.title||'Current dungeon')+'</b></div>'+button('Continue expedition →','continue','primary')+'</section>':'')+
+ app.innerHTML=scholarChest()+'<div class="kicker tab-caption">Chronosia · World map</div>'+(activeFocus(parentSettings)?'<section class="panel pad realm-focus-notice"><strong>🔒 Realm focus</strong><p>'+esc(focusNotice())+'</p></section>':'')+(!r&&Object.keys(state.pausedExpeditions||{}).length?'<section class="panel pad layers"><strong>Paused expeditions</strong>'+Object.keys(state.pausedExpeditions).map(id=>'<div class="actions"><span>'+esc(dungeons[id]?.title||id)+'</span>'+(allowedRealm(dungeonRealm(id))?button('Resume','dungeon-'+id,'primary'):'<small>🔒 Realm focus</small>')+'</div>').join('')+'</section>':'')+(r?'<section class="panel resume-expedition"><div><small>Expedition in progress</small><b>'+esc(dungeons[r.dungeon]?.title||'Current dungeon')+'</b></div>'+(allowedRealm(dungeonRealm(r.dungeon))?button('Continue expedition →','continue','primary'):'<div><small>Paused by realm focus</small>'+button('Abandon paused expedition','quit','link')+'</div>')+'</section>':'')+
  '<section class="mapframe" aria-label="Seven-realm world map"><div class="mapart"><canvas id="map" aria-label="Illustrated island kingdoms"></canvas>'+
- realms.map(([name,subject],i)=>'<button class="maplabel '+([0,1,2,3,4,5,6].includes(i)?'available':'sealed')+'" data-realm="'+i+'" aria-pressed="false" aria-label="'+esc(name+' — '+subject)+'" style="left:'+mapAnchors[i][0]+'%;top:'+mapAnchors[i][1]+'%"><span class="realm-diamond">◇</span> '+esc(name)+'</button>').join('')+
+ realms.map(([name,subject],i)=>'<button class="maplabel '+(allowedRealm(REALM_IDS[i])?'available':'sealed')+'" data-realm="'+i+'" aria-pressed="false" aria-label="'+esc(name+' — '+subject)+'" style="left:'+mapAnchors[i][0]+'%;top:'+mapAnchors[i][1]+'%"><span class="realm-diamond">◇</span> '+esc(name)+'</button>').join('')+
  '</div></section><aside class="atlas-sidebar"><div id="realm-selection" class="realm-selection" hidden aria-live="polite"></div>'+
  '<section class="panel atlas-combined" data-nav="pack" style="padding:12px;margin-top:12px;cursor:pointer;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="kicker">Expedition party</span><span style="font-size:12px;color:#b99a60;font-weight:700">◆ '+state.bp+' BP</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:10px;margin-top:8px"><div style="min-width:0"><b style="font-family:Georgia,serif;font-size:1.25em;overflow-wrap:anywhere">'+esc(state.name)+'</b><div class="meta" style="font-size:10px">Dragonbound · Level '+level()+'</div><div style="height:5px;border-radius:5px;background:#8883;overflow:hidden;margin:7px 0 3px"><div style="height:100%;background:#b99a60;width:'+state.xp%100+'%"></div></div><small style="font-size:11px;opacity:.8">'+state.xp+' XP · '+(100-state.xp%100)+' to next</small><div style="margin:10px 0;border-top:1px solid #8883"></div><b style="font-family:Georgia,serif;font-size:1.15em">'+esc(sel)+'</b><div class="meta" style="font-size:10px">'+stage()+'</div><div style="height:5px;border-radius:5px;background:#8883;overflow:hidden;margin:7px 0 3px"><div style="height:100%;background:#8e9ebc;width:'+Math.min(100,thresholds[stageOf(state.rpg.dragons[sel]||0)+1]?100*((state.rpg.dragons[sel]||0)-thresholds[stageOf(state.rpg.dragons[sel]||0)])/Math.max(1,thresholds[stageOf(state.rpg.dragons[sel]||0)+1]-thresholds[stageOf(state.rpg.dragons[sel]||0)]):100)+'%"></div></div><small style="font-size:11px;opacity:.8">'+(state.rpg.dragons[sel]||0)+' dragon XP</small></div><div style="border-radius:10px;background:radial-gradient(ellipse at 50% 70%,#b99a6022,transparent 72%);align-self:stretch;display:flex;align-items:center;justify-content:center"><canvas class="party-preview atlas-portrait" style="width:100%;height:auto;aspect-ratio:16/15;display:block;transform:scaleX(-1)" aria-label="Equipped wizard and dragon"></canvas></div></div></section></aside>';
  if(canPractice()){
@@ -199,13 +264,14 @@ function practicePage(){
  if(page==='bp-practice'){
   showPracticeMenu(app,practiceChoice,choice=>{
    if(!canPractice()||page!=='bp-practice')return;
+   if(!allowedRealm(choice.realm.toLowerCase())){notify(focusNotice());return;}
    practiceChoice=choice;
    go('bp-playtest');
   });
   return;
  }
  const session=createPracticeBridge(practiceChoice,loadout(state),
-  ()=>canPractice()&&page==='bp-playtest'&&window.bpPractice===session,
+  ()=>canPractice()&&allowedRealm(practiceChoice.realm.toLowerCase())&&!combatLocked()&&page==='bp-playtest'&&window.bpPractice===session,
   ()=>go('bp-practice'));
  if(!session){go('bp-practice');return}
  window.bpPractice=session;
@@ -237,6 +303,7 @@ const trials=['bp','storm-bp','elder-bp','crystal-bp','dune-bp','ember-bp','void
 const trialFor=id=>trials.find(t=>combatKeys(t).includes(id));
 let selectedPass=null;
 function offerTrial(trial,pass=null){
+ if(!allowedRealm(pageRealm(trial))){notify(focusNotice());return;}
  if(combatLocked()){popup('<h2>🔒 Combat locked for school hours</h2><p>'+schoolLockMessage+'</p><p>Your saved battle opportunities and BP remain available after school.</p>');return}
  if(run()||encounterTicket)return;
  const single=!!pass;
@@ -272,12 +339,14 @@ const leaveMessage=()=>encounterTicket.single?'Leave battle? Your free attempt w
 window.frostveilEncounter=window.stormreachPreview={
  info(){
   if(!trials.includes(page)||combatLocked())return null;
+  if(!allowedRealm(pageRealm(page)))return null;
   return {bp:state.bp,quest:false,freeEntry:developerMode&&devAllowed(),entryFee:selectedPass?0:combatFee(page),
    singleRoom:selectedPass?combatKeys(page).indexOf(selectedPass.dungeon):null,loadout:loadout(state)};
  },
  enter(){
   const pass=selectedPass,fee=pass?0:combatFee(page);
   if(!trials.includes(page)||combatLocked()||encounterTicket||run()||state.bp<fee||!storageOK)return null;
+  if(!allowedRealm(pageRealm(page)))return null;
   if(pass){
    if(!pass.battleReady||!state.history.includes(pass)||trialFor(pass.dungeon)!==page)return null;
    delete pass.battleReady;
@@ -298,6 +367,7 @@ window.frostveilEncounter=window.stormreachPreview={
  returnToAtlas(){if(trials.includes(page)&&!encounterTicket)go('atlas')},
  finish(success,cleared=0,defeated=false){
   if(!trials.includes(page)||!encounterTicket)return null;
+  if(!allowedRealm(pageRealm(page))||combatLocked()){refreshSchoolCombat();return null;}
   const {single,fee,activityId}=encounterTicket;
   endTrialRecord(success?'Victory':defeated?'Defeat':'Abandoned');encounterTicket=null;
   const recovered=single?(defeated&&!success?5:0):!success&&fee?10*Math.max(0,Math.min(3,Math.floor(Number(cleared)||0))):0;
@@ -309,28 +379,30 @@ window.frostveilEncounter=window.stormreachPreview={
 };
 // School-hours changes are enforced even when a trial was opened before 9 am.
 // Any interrupted paid trial is refunded, and a saved free battle is returned.
-let lastSchoolLock=combatLocked();
-function refreshSchoolCombat(){
- const lockedNow=combatLocked();
- if(lockedNow&&(trials.includes(page)||page==='bp-playtest'||page==='bp-practice')){
+let lastSchoolLock=combatLocked(),lastFocus=JSON.stringify(activeFocus(parentSettings));
+function refreshSchoolCombat(force=false){
+ const lockedNow=combatLocked(),focus=JSON.stringify(activeFocus(parentSettings)),restricted=!allowedRealm(pageRealm(page));
+ const suspended=suspendRestrictedRun();
+ if(restricted||lockedNow&&(trials.includes(page)||page==='bp-playtest'||page==='bp-practice')){
+  if(modal.open)modal.close();
   let refunded=false;
   if(encounterTicket){
    const ticket=encounterTicket;
    state.bp+=ticket.fee;
    if(ticket.single&&selectedPass)selectedPass.battleReady=true;
    const row=activity().find(x=>x.id===ticket.activityId);
-   if(row){row.outcome='Stopped for school hours · entry refunded';row.ended=new Date().toISOString();}
+   if(row){row.outcome=restricted?'Stopped by realm focus · entry refunded':'Stopped for school hours · entry refunded';row.ended=new Date().toISOString();}
    encounterTicket=null;
    save();
    refunded=true;
   }
   go('atlas');
-  notify('School hours started. Combat paused'+(refunded?' and your BP or free attempt was returned':'')+'. Maths dungeons are available.');
- }else if(lockedNow!==lastSchoolLock&&
-  ['realm','frostveil','elderwood','crystaldeep','dunewatch','emberfall','voidlands','stormreach','parent'].includes(page)){
+  notify(restricted?focusNotice()+(refunded?' Your BP or free attempt was returned.':' Your expedition progress is saved.'):'School hours started. Combat paused'+(refunded?' and your BP or free attempt was returned':'')+'. Maths dungeons are available.');
+ }else if((suspended||force===true||focus!==lastFocus||lockedNow!==lastSchoolLock)&&
+  ['atlas','realm','frostveil','elderwood','crystaldeep','dunewatch','emberfall','voidlands','stormreach','parent'].includes(page)){
   render();
  }
- lastSchoolLock=lockedNow;
+ lastSchoolLock=lockedNow;lastFocus=focus;
 }
 setInterval(refreshSchoolCombat,10000);
 window.addEventListener('focus',refreshSchoolCombat);
@@ -343,7 +415,7 @@ function emberfallPage(){
  const cards=keys.map((id,i)=>{
   const d=dungeons[id],file="emberfall-"+id,active=r?.dungeon===id,open=unlocked(state,id),history=state.history.filter(h=>h.dungeon===id);
   const status=active?'In progress':history.length?ranks[Math.max(0,...history.map(h=>ranks.indexOf(h.mastery)))]+' mastery':open?'Unexplored':'Sealed';
-  return '<article class="panel realmstop"><div class="realmthumb"><img src="assets/'+file+'.webp" alt="'+d.title+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:'+('50% '+positions[i]+'%')+'"></div><div class="pad"><div class="kicker">'+status+'</div><h2>'+d.title+'</h2><p>'+d.focus+'</p>'+(!open?'<p class="meta">Requires '+dungeons[d.requires[0]].title+'</p>':'')+'<button class="primary" data-act="dungeon-'+id+'" '+(!open||r&&!active?'disabled':'')+'>'+(active?'Resume expedition →':!open?'Locked':r?'Expedition in progress':'Enter dungeon →')+'</button></div></article>';
+  return '<article class="panel realmstop"><div class="realmthumb"><img src="assets/'+file+'.webp" alt="'+d.title+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:'+('50% '+positions[i]+'%')+'"></div><div class="pad"><div class="kicker">'+status+'</div><h2>'+d.title+'</h2><p>'+d.focus+'</p>'+(!open?'<p class="meta">Requires '+dungeons[d.requires[0]].title+'</p>':'')+'<button class="primary" data-act="dungeon-'+id+'" '+(!open||r&&!active?'disabled':'')+'>'+((active||state.pausedExpeditions?.[id])?'Resume expedition →':!open?'Locked':r?'Expedition in progress':'Enter dungeon →')+'</button></div></article>';
  }).join('<div class="trailconnector">◆</div>');
  app.innerHTML=button('← Atlas','pause','link')+heading('Realm '+number+' · '+subject,name,keys.filter(id=>state.history.some(h=>h.dungeon===id)).length+' / 4 dungeons explored')+'<div class="realmtrail">'+cards+'<div class="trailconnector">◆</div><article class="panel" style="overflow:hidden"><div style="min-height:116px;padding:18px;background:linear-gradient(90deg,#142a3bef,#142a3b55),url(assets/'+cover+'.webp) center '+positions[3]+'%/cover;color:#fff5d9"><div class="kicker" style="color:#eed6a0">✦ Battle Point Encounter</div><h2 style="font-size:1.2rem;color:#fffaf0;margin:8px 0">'+name+' combat trial</h2><span style="font-size:.72rem;color:#eed6a0">Four-stage combat challenge</span></div><div class="pad"><p>'+combatPriceText(trial)+'</p><button id="realm-trial" class="primary" style="width:100%;background:'+(short?'#a33b3b':'#945329')+';color:white" '+(short||run()||combatLocked()?'disabled':'')+'>'+(combatLocked()?'🔒 School-hours lock':short?'Need '+fee+' BP':'Enter combat trial →')+'</button></div></article></div>';
  $('#realm-trial').onclick=()=>offerTrial(trial);
@@ -355,7 +427,7 @@ function dunewatchPage(){
  const cards=duneKeys.map((id,i)=>{
   const d=dungeons[id],file=duneFiles[i],active=r?.dungeon===id,open=unlocked(state,id),history=state.history.filter(h=>h.dungeon===id);
   const status=active?'In progress':history.length?ranks[Math.max(0,...history.map(h=>ranks.indexOf(h.mastery)))]+' mastery':open?'Unexplored':'Sealed';
-  return '<article class="panel realmstop"><div class="realmthumb"><img src="assets/dunewatch-'+file+'.webp" alt="'+d.title+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:'+(file==='sanctum'?'80% center':file==='observatory'?'50% 25%':'50% center')+'"></div><div class="pad"><div class="kicker">'+status+'</div><h2>'+d.title+'</h2><p>'+d.focus+'</p>'+(!open?'<p class="meta">Requires '+dungeons[d.requires[0]].title+'</p>':'')+'<button class="primary" data-act="dungeon-'+id+'" '+(!open||r&&!active?'disabled':'')+'>'+(active?'Resume expedition →':!open?'Locked':r?'Expedition in progress':'Enter dungeon →')+'</button></div></article>';
+  return '<article class="panel realmstop"><div class="realmthumb"><img src="assets/dunewatch-'+file+'.webp" alt="'+d.title+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:'+(file==='sanctum'?'80% center':file==='observatory'?'50% 25%':'50% center')+'"></div><div class="pad"><div class="kicker">'+status+'</div><h2>'+d.title+'</h2><p>'+d.focus+'</p>'+(!open?'<p class="meta">Requires '+dungeons[d.requires[0]].title+'</p>':'')+'<button class="primary" data-act="dungeon-'+id+'" '+(!open||r&&!active?'disabled':'')+'>'+((active||state.pausedExpeditions?.[id])?'Resume expedition →':!open?'Locked':r?'Expedition in progress':'Enter dungeon →')+'</button></div></article>';
  }).join('<div class="trailconnector">◆</div>');
  app.innerHTML=button('← Atlas','pause','link')+heading('Realm I · Probability & Statistics','Dunewatch',duneKeys.filter(id=>state.history.some(h=>h.dungeon===id)).length+' / 4 dungeons explored')+'<div class="realmtrail">'+cards+'<div class="trailconnector">◆</div><article class="panel" style="overflow:hidden"><div style="min-height:116px;padding:18px;background:linear-gradient(90deg,#142a3bef,#142a3b55),url(assets/dunewatch-sanctum.webp) center 48%/cover;color:#fff5d9"><div class="kicker" style="color:#eed6a0">✦ Battle Point Encounter</div><h2 style="font-size:1.2rem;color:#fffaf0;margin:8px 0">Dunewatch combat trial</h2><span style="font-size:.72rem;color:#eed6a0">Four-stage combat challenge</span></div><div class="pad"><p>'+combatPriceText('dune-bp')+'</p><button id="dune-trial" class="primary" style="width:100%;background:'+(short?'#a33b3b':'#806035')+';color:white" '+(short||run()||combatLocked()?'disabled':'')+'>'+(combatLocked()?'🔒 School-hours lock':short?'Need '+fee+' BP':'Enter combat trial →')+'</button></div></article></div>';
  $('#dune-trial').onclick=()=>offerTrial('dune-bp');
@@ -370,7 +442,7 @@ function realmPage(){
  const [name,subject]=realms[realm],fee=combatFee(trial);
  const r=run();
  const card=(kind)=>{const d=dungeons[kind],open=unlocked(state,kind),history=state.history.filter(h=>h.dungeon===kind),active=r?.dungeon===kind,best=history.reduce((n,h)=>Math.max(n,ranks.indexOf(h.mastery||'Bronze')),0);
- return '<article class="panel realmstop '+(!open?'sealed':'')+'"><div class="realmthumb"><canvas class="scenery" data-preview="'+d.art+'" data-dungeon="'+kind+'" aria-label="'+d.title+'"></canvas></div><div class="pad"><div class="kicker">'+(active?'In progress':history.length?ranks[best]+' mastery':open?'Unexplored':'Sealed')+'</div><h2>'+d.title+'</h2><p>'+d.focus+'</p><p class="meta">'+(open?(history.length?'Completed '+history.length+' times':''):'Requires '+d.requires.filter(k=>!state.history.some(h=>h.dungeon===k)).map(k=>dungeons[k].title).join(', '))+'</p><button class="primary" data-act="dungeon-'+kind+'" '+(!open||(r&&!active)?'disabled':'')+'>'+(active?'Resume expedition →':!open?'Locked':r?'Expedition in progress':'Enter dungeon →')+'</button></div></article>';};
+ return '<article class="panel realmstop '+(!open?'sealed':'')+'"><div class="realmthumb"><canvas class="scenery" data-preview="'+d.art+'" data-dungeon="'+kind+'" aria-label="'+d.title+'"></canvas></div><div class="pad"><div class="kicker">'+(active?'In progress':history.length?ranks[best]+' mastery':open?'Unexplored':'Sealed')+'</div><h2>'+d.title+'</h2><p>'+d.focus+'</p><p class="meta">'+(open?(history.length?'Completed '+history.length+' times':''):'Requires '+d.requires.filter(k=>!state.history.some(h=>h.dungeon===k)).map(k=>dungeons[k].title).join(', '))+'</p><button class="primary" data-act="dungeon-'+kind+'" '+(!open||(r&&!active)?'disabled':'')+'>'+((active||state.pausedExpeditions?.[kind])?'Resume expedition →':!open?'Locked':r?'Expedition in progress':'Enter dungeon →')+'</button></div></article>';};
  app.innerHTML=button('← Atlas','pause','link')+heading('Realm '+number+' · '+subject,name,keys.filter(k=>state.history.some(h=>h.dungeon===k)).length+' / 4 dungeons explored')+'<div class="realmtrail">'+keys.map(card).join('<div class="trailconnector">◆</div>')+'<div class="trailconnector">◆</div><article class="panel" style="overflow:hidden;border:1px solid #b5a071;background:#fffaf0;box-shadow:0 3px 12px #78602f16"><div style="position:relative;min-height:116px;padding:18px;background:linear-gradient(90deg,#142a3bef,#142a3b55),url(assets/'+cover+') center 48%/cover;color:#fff5d9"><div class="kicker" style="color:#eed6a0">✦ Battle Point Encounter</div><h2 style="font-size:1.2rem;color:#fffaf0;margin:8px 0"> ' +name+' combat trial</h2><span style="font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:#eed6a0">Four-stage combat challenge</span></div><div style="padding:16px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;gap:12px"><div aria-hidden="true" style="flex:none;width:64px;height:64px;background:url(assets/reward-atlas.webp) 40% center/600% 100% no-repeat"></div><p style="margin:0">'+combatPriceText(trial)+'</p></div><button id="bp-enter" style="width:100%;background:'+((state.bp<fee)?'#a33b3b':'#405f56')+';color:#fffaf0" class="primary" '+(r||state.bp<fee||combatLocked()?'disabled':'')+'>'+(combatLocked()?'🔒 School-hours lock':(state.bp<fee)?'Need '+fee+' BP':'Enter combat trial →')+'</button></div></article></div>';
  $('#bp-enter').onclick=()=>offerTrial(trial);
  savedBattles(trial);
@@ -388,7 +460,7 @@ function stormreachPage(){
  const fee=combatFee('storm-bp');
  const names=['Windhaven Village','Skyforge','Cloudspire Observatory','Stormheart Citadel'],focus=['Understanding fractions','Equivalent fractions & arithmetic','Decimals & percentages','Advanced fraction reasoning'],files=['windhaven','skyforge','cloudspire','stormheart'],counts=[7,6,5,5];let progress={};try{progress=JSON.parse(localStorage.getItem('dragonbound.stormreach.demo.v1'))?.progress||{}}catch{}
  const complete=i=>i===0?state.history.some(h=>h.dungeon===WINDHAVEN):Array.from({length:counts[i]+1},(_,j)=>progress[i+':'+j]?.done).every(Boolean);
- const cards=names.map((name,i)=>{if(i<4){const key=[WINDHAVEN,SKYFORGE,CLOUDSPIRE,STORMHEART][i],r=run(),active=r?.dungeon===key,open=unlocked(state,key),history=state.history.filter(h=>h.dungeon===key),best=history.reduce((n,h)=>Math.max(n,ranks.indexOf(h.mastery||'Bronze')),0);return '<article class="panel realmstop '+(!open?'sealed':'')+'"><div class="realmthumb" style="background:url(assets/'+(['stormreach-skywalk.webp','stormreach-observatory.webp','stormreach-tower.webp','stormreach-sky-docks.webp'][i])+') center/cover"></div><div class="pad"><div class="kicker">'+(active?'In progress':history.length?ranks[best]+' mastery':open?'Unexplored':'Sealed')+'</div><h2>'+name+'</h2><p>'+focus[i]+'</p><p class="meta">'+(open?(history.length?'Completed '+history.length+' times':''):'Requires '+dungeons[dungeons[key].requires[0]].title)+'</p><button class="primary" data-act="dungeon-'+key+'" '+(!open||r&&!active?'disabled':'')+'>'+(active?'Resume expedition →':!open?'Locked':r?'Expedition in progress':'Enter dungeon →')+'</button></div></article>'}let started=Object.keys(progress).some(k=>k.startsWith(i+':'));return '<article class="panel realmstop"><div class="realmthumb" style="background:url(assets/'+files[i]+'-panorama.webp) center/cover"></div><div class="pad"><div class="kicker">'+(complete(i)?'Mastered':started?'In progress':'Unexplored')+'</div><h2>'+name+'</h2><p>'+focus[i]+'</p><p class="meta">'+(complete(i)?'Dungeon mastered':started?'Skills mastered '+Array.from({length:counts[i]},(_,j)=>progress[i+':'+j]?.done).filter(Boolean).length+' / '+counts[i]:'')+'</p><button class="primary" data-act="storm-education-'+i+'" '+(run()?'disabled':'')+'>'+(started&&!complete(i)?'Resume expedition →':'Enter dungeon →')+'</button></div></article>'}).join('<div class="trailconnector">◆</div>');
+ const cards=names.map((name,i)=>{if(i<4){const key=[WINDHAVEN,SKYFORGE,CLOUDSPIRE,STORMHEART][i],r=run(),active=r?.dungeon===key,open=unlocked(state,key),history=state.history.filter(h=>h.dungeon===key),best=history.reduce((n,h)=>Math.max(n,ranks.indexOf(h.mastery||'Bronze')),0);return '<article class="panel realmstop '+(!open?'sealed':'')+'"><div class="realmthumb" style="background:url(assets/'+(['stormreach-skywalk.webp','stormreach-observatory.webp','stormreach-tower.webp','stormreach-sky-docks.webp'][i])+') center/cover"></div><div class="pad"><div class="kicker">'+(active?'In progress':history.length?ranks[best]+' mastery':open?'Unexplored':'Sealed')+'</div><h2>'+name+'</h2><p>'+focus[i]+'</p><p class="meta">'+(open?(history.length?'Completed '+history.length+' times':''):'Requires '+dungeons[dungeons[key].requires[0]].title)+'</p><button class="primary" data-act="dungeon-'+key+'" '+(!open||r&&!active?'disabled':'')+'>'+((active||state.pausedExpeditions?.[key])?'Resume expedition →':!open?'Locked':r?'Expedition in progress':'Enter dungeon →')+'</button></div></article>'}let started=Object.keys(progress).some(k=>k.startsWith(i+':'));return '<article class="panel realmstop"><div class="realmthumb" style="background:url(assets/'+files[i]+'-panorama.webp) center/cover"></div><div class="pad"><div class="kicker">'+(complete(i)?'Mastered':started?'In progress':'Unexplored')+'</div><h2>'+name+'</h2><p>'+focus[i]+'</p><p class="meta">'+(complete(i)?'Dungeon mastered':started?'Skills mastered '+Array.from({length:counts[i]},(_,j)=>progress[i+':'+j]?.done).filter(Boolean).length+' / '+counts[i]:'')+'</p><button class="primary" data-act="storm-education-'+i+'" '+(run()?'disabled':'')+'>'+(started&&!complete(i)?'Resume expedition →':'Enter dungeon →')+'</button></div></article>'}).join('<div class="trailconnector">◆</div>');
  app.innerHTML=button('← Atlas','pause','link')+
  heading('Realm VI · '+realms[5][1],'Stormreach',names.filter((_,i)=>complete(i)).length+' / 4 dungeons explored')+
  '<div class="realmtrail">'+cards+'<div class="trailconnector">◆</div><article class="panel" style="overflow:hidden;border:1px solid #b5a071;background:var(--panel);box-shadow:0 3px 12px #78602f16">'+
@@ -446,48 +518,66 @@ function evidencePanel(){
  return '<section class="panel pad"><h3>Learning overview</h3><div class="tilegrid">'+card('Skills assessed',assessed.length+' / '+rows.length)+card('Independent accuracy',total?Math.round(ind/total*100)+'%':'No evidence')+card('Independent solutions',ind)+'</div><p class="sm">Independent means correct on the first attempt without hints or demonstrations. Counts are historical, not a standardised test.</p></section>'+report.groups.map(g=>'<section class="panel pad"><h3>'+g.name+'</h3>'+g.ids.map(i=>{const v=rows[i],rate=v.independentRate;return '<details style="padding:10px 0;border-bottom:1px solid #52605b"><summary>'+esc(v.skill)+' · '+esc(v.estimate)+'</summary><p>Difficulty '+v.difficulty+' / 5 · '+v.independent+' independent / '+v.attempted+' first attempts</p>'+(rate===null?'<p>No assessment evidence yet.</p>':'<progress style="width:100%" max="100" value="'+Math.min(100,rate)+'"></progress><p>'+rate+'% independent · '+v.hints+' hints · '+v.incorrect+' incorrect submissions</p>')+'<p>Distinct recorded contexts: '+v.contexts.length+'</p><p>Observed errors: '+(Object.entries(v.errors).map(([k,n])=>esc(k)+' × '+n).join(', ')||'None recorded')+'</p><p>Last activity: '+esc(v.last?v.last.slice(0,10):'Not assessed')+'</p></details>'}).join('')+'</section>').join('')+'<section class="panel pad"><h3>Suggested next practice</h3><ol>'+report.recommended.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol><p>Priorities combine parent selections and recorded performance. Unassessed skills are not assumed to be weaknesses.</p><h3>Curriculum scope</h3><p>Australian Curriculum Mathematics content areas represented: Measurement, Space and Number, with mathematical reasoning across tasks. Exact year-level alignment has not been validated. Game difficulty is not a school year level.</p></section>';
 }
 function schoolControlPanel(){
- const status=schoolCombat(),pin=!!state.schoolCombatPin;
- const detail=status.schoolHours?(status.unlocked?'Temporarily unlocked on this device':'Combat trials currently locked'):'Outside school hours: combat trials available';
+ const status=schoolCombat(),pin=!!parentSettings.pin,focus=activeFocus(parentSettings),remote=!!controlUid;
+ const detail=status.schoolHours?(status.unlocked?'Temporarily unlocked':'Combat trials currently locked'):'Outside school hours: combat trials available';
+ const syncLabel=controlState==='synced'?'Synced across signed-in devices':controlState==='guest'?'Guest mode · this device only':controlState==='error'?'Parent sync unavailable · check Firebase rules/connection':'Waiting for account connection · last known settings still apply';
+ const disabled=remote&&controlState!=='synced';
  return '<section class="panel pad layers school-control-panel"><div class="kicker">Parent controls</div>'+
-  '<h2>School-hours combat lock</h2><p>Combat is locked every Monday–Friday, 9:00 am–3:30 pm Melbourne time. Maths dungeons are always available.</p>'+
+  '<p class="meta" role="status">'+esc(syncLabel)+'</p>'+
+  '<div class="actions">'+button(pin?'Change parent PIN':'Set parent PIN','school-pin')+'</div>'+
+  (!pin?'<p class="meta">Set a PIN before letting your child change these controls.</p>':'')+
+  '<h2>Realm focus</h2><p>Choose which realms can be played. All others will be locked for the selected period, including their combat trials.</p>'+
+  '<p role="status"><strong>'+esc(focus?focusNotice():'All seven realms available')+'</strong></p>'+
+  '<div class="realm-focus-options">'+realms.map(([name,subject],i)=>'<label class="check"><input type="checkbox" data-focus-realm="'+REALM_IDS[i]+'" '+((focus?.allowed||REALM_IDS).includes(REALM_IDS[i])?'checked':'')+'>'+esc(name)+' · '+esc(subject)+'</label>').join('')+'</div>'+
+  '<label class="field">Focus duration<select id="focus-duration">'+FOCUS_MINUTES.map(m=>'<option value="'+m+'" '+(m===60?'selected':'')+'>'+ (m<60?m+' minutes':m<1440?m/60+' hour'+(m===60?'':'s'):m/1440+' day'+(m===1440?'':'s'))+'</option>').join('')+'</select></label>'+
+  '<div class="actions">'+button('Apply realm focus','school-focus','primary')+(focus?button('Clear realm focus','school-clear-focus'):'')+'</div>'+
+  '<h2>School-hours combat lock</h2><p>Combat is locked every Monday–Friday, 9:00 am–3:30 pm Melbourne time. Allowed maths realms remain available.</p>'+
   '<p role="status"><strong>'+detail+'</strong></p>'+
-  '<p class="sm">Set a parent PIN to allow a temporary 30-minute override on this device. The override expires automatically, even if the game stays open.</p>'+
-  '<div class="actions">'+button(pin?'Change parent PIN':'Set parent PIN','school-pin')+
-  (pin&&status.schoolHours&&!status.unlocked?button('Unlock combat for 30 minutes','school-unlock','primary'):'')+
+  '<div class="actions">'+(pin&&status.schoolHours&&!status.unlocked?button('Unlock combat for 30 minutes','school-unlock','primary'):'')+
   (pin&&status.unlocked?button('Relock combat now','school-relock'):'')+'</div>'+
-  (!pin?'<p class="meta">The first PIN can be created here by a parent. Set it up before letting your child use the Parent Dashboard.</p>':'')+
-  '<p class="meta">This is a browser-based reminder, not a tamper-proof school restriction; the computer clock can be changed.</p></section>';
+  (disabled?'<p class="meta">Account changes require an online connection. Try reloading after reconnecting.</p>':'')+
+  '<p class="meta">Parent PINs and timed settings follow the same Google account when online. This is an in-game safeguard, not tamper-proof parental control.</p></section>';
 }
 async function parentSchoolAction(action){
- if(page!=='parent')return;
+ if(page!=='parent'||controlBusy)return;
+ controlBusy=true;
  try{
+  if(unlockBackup)throw Error('Exit the developer sandbox before changing parent settings.');
+  if(controlUid&&controlState!=='synced')throw Error('Account parent controls are not connected. Reconnect and reload before changing them.');
+  const current=parentSettings,existing=current.pin;
+  // Snapshot selections before any async PIN verification / remote refresh.
+  const selected=[...document.querySelectorAll('[data-focus-realm]:checked')].map(el=>el.dataset.focusRealm);
+  const minutes=Number($('#focus-duration')?.value);
+  if(existing){
+   const pin=prompt('Enter your parent PIN:');
+   if(pin===null)return;
+   if(!await verifyParentPin(existing,pin))throw Error('Incorrect parent PIN.');
+  }else if(action!=='school-pin')throw Error('Please set a parent PIN first.');
+  let next={...current},message='';
   if(action==='school-pin'){
-   if(state.schoolCombatPin){
-    const old=prompt('Enter your current parent PIN to change it:');
-    if(old===null)return;
-    if(!await verifyParentPin(state.schoolCombatPin,old))throw Error('Incorrect parent PIN.');
-   }
    const pin=prompt('Choose a 4–8 digit parent PIN:');
    if(pin===null)return;
    if(!/^[0-9]{4,8}$/.test(pin))throw Error('Your parent PIN must be 4–8 digits.');
    const repeated=prompt('Confirm your new parent PIN:');
    if(repeated===null)return;
    if(pin!==repeated)throw Error('The PIN entries do not match.');
-   state.schoolCombatPin=await createParentPin(pin);
-   try{sessionStorage.removeItem(SCHOOL_OVERRIDE_KEY)}catch{}
-   save();parent();notify('Parent PIN saved. School-hours lock is active.');
+   next.pin=await createParentPin(pin);
+   next.override=null;message='Parent PIN saved.';
   }else if(action==='school-unlock'){
-   if(!state.schoolCombatPin)throw Error('Please set a parent PIN first.');
-   const pin=prompt('Parent PIN — unlock combat for 30 minutes on this device:');
-   if(pin===null)return;
-   if(!await verifyParentPin(state.schoolCombatPin,pin))throw Error('Incorrect parent PIN.');
-   sessionStorage.setItem(SCHOOL_OVERRIDE_KEY,JSON.stringify(newCombatOverride(state.schoolCombatPin)));
-   parent();notify('Combat unlocked for 30 minutes on this device.');
+   next.override=newCombatOverride(existing);message='Combat unlocked for 30 minutes.';
   }else if(action==='school-relock'){
-   sessionStorage.removeItem(SCHOOL_OVERRIDE_KEY);
-   parent();notify('Combat school-hours lock restored.');
-  }
+   next.override=null;message='Combat school-hours lock restored.';
+  }else if(action==='school-focus'){
+   next.focus=makeFocus(selected,minutes);message='Realm focus applied.';
+  }else if(action==='school-clear-focus'){
+   next.focus=null;message='Realm focus cleared.';
+  }else return;
+  if(JSON.stringify(current)!==JSON.stringify(parentSettings))throw Error('Parent settings changed. Please try again.');
+  await writeControls(next);
+  if(page==='parent')parent();
+  notify(message+(controlUid?' Synced to your account.':' Saved on this device.'));
  }catch(error){notify(error.message||'Unable to update parent control.');}
+ finally{controlBusy=false;}
 }
 function parent(){const list=priorities(state),seen=Object.entries(state.skills),strong=seen.filter(([,v])=>['Proficient','Mastered'].includes(rank(v))),recent=seen.sort((a,b)=>(b[1].introduced||b[1].last).localeCompare(a[1].introduced||a[1].last)).slice(0,3);
  app.innerHTML=heading('Parent dashboard','Learning Record','In-game estimates of independent performance. These observations are informal.')+'<div class="layers">'+'<a data-module class="panel pad" href="../english/#parent" style="color:inherit">English progress, rewards & writing review →</a><a data-module class="panel pad" href="../maths/#progress" style="color:inherit">Maths practice & skill progress →</a>'+schoolControlPanel()+activityPanel()+combatReport()+evidencePanel()+'<div class="tilegrid"><div class="panel"><div class="kicker">Learning priorities</div><p>'+list.slice(0,3).map(i=>skills[i]).join(' · ')+'</p></div><div class="panel"><div class="kicker">Strengths</div><p>'+(strong.map(([k])=>skills[k]).join(', ')||'Gathering independent evidence')+'</p></div><div class="panel"><div class="kicker">Expedition time</div><h3>'+Math.floor(state.seconds/60)+' min</h3><p>'+state.history.length+' dungeons completed</p></div></div><section class="panel pad"><h3>Parent priorities</h3><p>Selected skills appear in watchmaker commissions during the next expedition.</p>'+skills.map((s,i)=>'<label class="check"><input type="checkbox" data-priority="'+i+'" '+(state.priority.includes(i)?'checked':'')+'>'+s+'</label>').join('')+'</section><section class="panel pad"><h3>Skill observations</h3><p>Recently introduced · '+(recent.map(([k])=>skills[k]).join(', ')||'None yet')+'</p><div class="tablewrap"><table><thead><tr><th>Skill</th><th>Estimate</th><th>First try</th><th>Independent</th><th>Hints</th><th>Revision notes</th></tr></thead><tbody>'+skills.map((s,i)=>{let v=state.skills[i]||record();return '<tr><td>'+s+'</td><td>'+rank(v)+'</td><td>'+v.first+' / '+v.attempted+'</td><td>'+v.independent+'</td><td>'+v.hints+'</td><td>'+Object.entries(v.errors).map(([k,n])=>esc(k)+' ×'+n).join(', ')+'</td></tr>'}).join('')+'</tbody></table></div></section><div class="panel pad"><h3>Expedition history</h3>'+state.history.map(h=>'<p>'+esc(h.date.slice(0,10))+' · '+esc(h.dungeon)+' · '+esc(h.rarity)+' chest · '+esc(h.mastery||'Not recorded')+' mastery'+(h.developer?' · Developer test':'')+'</p>').join('')+button('Export learning record','records')+'</div></div>';
@@ -557,6 +647,7 @@ function runes(t,title=''){
  return '<div class="runes '+(frost?'frost':'brass')+'"><b>'+(title?esc(title)+' · ':'')+'Question '+(t.index+1)+' of '+t.seeds.length+' · Charge '+t.required+' '+noun+'</b><span aria-hidden="true">'+t.seeds.map((_,i)=>{const a=t.answers[i];return '<i class="'+(!a?'dormant':a.ok?'lit':'cracked')+'">'+(!a?'◇':a.ok?'◆':'×')+'</i>'}).join('')+'</span></div>';
 }
 function game(){
+ if(!allowedRealm(pageRealm('game'))){go('atlas');notify(focusNotice());return;}
  const r=run();if(!r){go('atlas');return}if(!activeSince&&!document.hidden)activeSince=Date.now();
  if(r.step===7&&enemies[r.dungeon]&&r.reviewId===undefined&&(r.battle||r.gatePassed)){
   film?.stop();film=battleView(app,state,{save,refresh:game,developer:developerMode&&devAllowed(),collect:()=>collectTreasure(r)});return
@@ -660,15 +751,17 @@ function demo(){const r=run(),q=current();if(!assist(r,'demo'))return;save();
  const answers=q.fields.map(f=>f.label+' · '+(f.type==='dial'?time(f.value).split(' ')[0]:f.type==='time'?time(f.value):f.value)+(f.unit?' '+f.unit:'')).join(' / ');
  popup('<div class="kicker">Watchmaker’s workbench</div><h2>Trace the mechanism</h2><p>'+q.guide+'</p>'+(q.models?.length?windVisual({...q,construct:null,lineChoice:null},{}):'')+(q.clock!==undefined||q.fields[0].type==='dial'?'<canvas class="dial" id="teaching"></canvas>':'<div class="guide"><div class="meter"></div></div>')+'<p>'+esc(q.plan?'Lift on the first bell, charge upstairs, rescue, then take the causeway.':answers)+'</p>');if($('#teaching')){let goal=q.clock??q.fields[0].value,base=goal-mod(goal,60),dial=clock($('#teaching'),base,{labels:true});let n=0;const tick=()=>{if(!modal.open||!$('#teaching'))return;dial.set(base+Math.min(n++,goal-base));if(n<=goal-base)setTimeout(tick,40)};tick()}game()}
 function begin(kind='snowfall-village'){
+ if(!allowedRealm(dungeonRealm(kind))){notify(focusNotice());return;}
  if(!unlocked(state,kind)||(!isFrost(kind)&&!developerMode)||run()&&run().dungeon!==kind)return;
  if(run()){go('game');return}
+ if(resumePausedRun(kind))return;
  pendingDeparture=kind;
  popup('<section class="departure"><div class="kicker">Before departure</div><h2>'+dungeons[kind].title+'</h2><canvas class="party-preview" aria-label="Equipped wizard and dragon"></canvas><div class="departure-actions"><button data-act="departure-gear">Change equipment</button><button class="primary" data-start="'+kind+'">Enter dungeon →</button></div></section>')
 }
 function openPicker(k,id=currentItem(state,k)){if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;const oldList=modal.open?modal.querySelector('.picker-items'):null;const listY=oldList?.scrollTop||0,dialogY=modal.open?modal.scrollTop:0;popup(picker(state,k,id,developerMode&&devAllowed()));modal.querySelector('#gear-choice').onchange=e=>openPicker(k,e.target.value);const list=modal.querySelector('.picker-items');if(list)list.scrollTop=listY;modal.scrollTop=dialogY;paintCandidate(state,k,id)}
 document.addEventListener('click',e=>{
  let el=e.target.closest('button');if(!el)return;
- if(['school-pin','school-unlock','school-relock'].includes(el.dataset.act)){void parentSchoolAction(el.dataset.act);return}
+ if(['school-pin','school-unlock','school-relock','school-focus','school-clear-focus'].includes(el.dataset.act)){void parentSchoolAction(el.dataset.act);return}
  if(el.dataset.act==='bp-practice'){if(canPractice())go('bp-practice');return}
  if(el.dataset.act==='bp-restart'){if(canPractice()&&page==='bp-playtest')go('bp-playtest');return}
  if(el.dataset.geometryPoint&&run()?.set?.phase==='question'){
@@ -685,18 +778,18 @@ document.addEventListener('click',e=>{
  const a=el.dataset.test,old=stage();
  if(a==='stage'){state.dragon=$('#dev-species').value;state.rpg.eggs=state.rpg.eggs.filter(n=>n!==state.dragon);state.rpg.dragons[state.dragon]=thresholds[$('#dev-stage').selectedIndex]}
  if(a==='xp')state.rpg.dragons[state.dragon]+=500;
- if((a==='boss'||a==='boss-sandbox')&&!run()){state.run=newRun(state,$('#dev-boss').value);Object.assign(state.run,{step:7,gatePassed:true,simBoss:a==='boss-sandbox',testBattle:true,devProgress:a==='boss'});save();go('game');return}
+ if((a==='boss'||a==='boss-sandbox')&&!run()){if(!allowedRealm(dungeonRealm($('#dev-boss').value))){notify(focusNotice());return;}state.run=newRun(state,$('#dev-boss').value);Object.assign(state.run,{step:7,gatePassed:true,simBoss:a==='boss-sandbox',testBattle:true,devProgress:a==='boss'});save();go('game');return}
  if(a==='gear')for(const k of ['book','costume','staff'])state.rpg.owned[k]=names[k].map((_,i)=>i);
  if(a==='chest'){const loot=awardLoot(state,state.history.length+1);notify('Test chest · '+loot.name)}
  if(a==='migration'){const sample=structuredClone(state);sample.version=1;delete sample.rpg;validate(sample);notify('Legacy migration passed on a copy.')}
  save();render();if(old!==stage())revealDragon('Dragon evolution',stages.indexOf(old));return
  }
  if(el.dataset.act==='replay-fracture'&&Object.keys(state.rpg.dragons).length){if(modal.open)modal.close();go('fracture');return}if(el.dataset.act==='exit-fracture'){go('journal');return}if(el.dataset.nav){go(el.dataset.nav);return}
- if(el.dataset.realm!==undefined){const i=+el.dataset.realm,open=[0,1,2,3,4,5,6].includes(i),banner=$('#realm-selection');if(!banner||!realms[i])return;document.querySelectorAll('.maplabel').forEach(b=>{const selected=+b.dataset.realm===i;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));b.querySelector('.realm-diamond').textContent=selected&&open?'◆':'◇'});banner.hidden=false;banner.innerHTML='<div><b>'+esc(realms[i][0])+'</b><small>'+esc(realms[i][1])+'</small></div>'+(open?'<button class="realm-enter" data-enter-realm="'+i+'">Enter realm →</button>':'<span class="realm-sealed-note">Sealed</span>');return}
+ if(el.dataset.realm!==undefined){const i=+el.dataset.realm,open=allowedRealm(REALM_IDS[i]),banner=$('#realm-selection');if(!banner||!realms[i])return;document.querySelectorAll('.maplabel').forEach(b=>{const selected=+b.dataset.realm===i;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));b.querySelector('.realm-diamond').textContent=selected&&open?'◆':'◇'});banner.hidden=false;banner.innerHTML='<div><b>'+esc(realms[i][0])+'</b><small>'+esc(realms[i][1])+'</small></div>'+(open?'<button class="realm-enter" data-enter-realm="'+i+'">Enter realm →</button>':'<span class="realm-sealed-note">🔒 Realm focus</span>');return}
  if(el.dataset.enterRealm!==undefined){const dest={0:'dunewatch',1:'emberfall',2:'frostveil',3:'elderwood',4:'crystaldeep',5:'stormreach',6:'voidlands'}[+el.dataset.enterRealm];if(dest)go(dest);return}
- if(el.dataset.start){if(run()||!unlocked(state,el.dataset.start))return;state.run=newRun(state,el.dataset.start);state.run.hardMode=false;if(dungeonIntroductions[el.dataset.start])state.run.introPending=true;pendingDeparture=null;save();modal.close();go('game');return}
+ if(el.dataset.start){if(!allowedRealm(dungeonRealm(el.dataset.start))){modal.close();notify(focusNotice());return;}if(run()||!unlocked(state,el.dataset.start))return;if(resumePausedRun(el.dataset.start)){modal.close();return;}state.run=newRun(state,el.dataset.start);state.run.hardMode=false;if(dungeonIntroductions[el.dataset.start])state.run.introPending=true;pendingDeparture=null;save();modal.close();go('game');return}
  let a=el.dataset.act;if(!a)return;if(a.startsWith('storm-education-')){stormDungeon=Number(a.slice(-1));const key=[WINDHAVEN,SKYFORGE,CLOUDSPIRE,STORMHEART][stormDungeon];if(key)begin(key);return}if(a==='storm-preview'){offerTrial('storm-bp');return}if(a==='storm-back'){go('stormreach');return}
- if(a==='village-intro'){delete run().introPending;save();fadeTravel(()=>game());return}if(a==='departure-gear'){modal.close();go('pack')}else if(a==='return-departure'){if(pendingDeparture)begin(pendingDeparture)}else if(a.startsWith('dungeon-')){begin(a.slice(8))}else if(a==='continue'){go(run()?'game':'realm')}else if(a==='coast'){if(state.history.length&&(!run()||run().dungeon==='observatory'))begin('observatory')}else if(a==='enter'){modal.close();go('frostveil')}else if(a==='quit'){if(run())popup('<h2>Abandon expedition?</h2><p>Current dungeon progress and unclaimed treasure will be lost. Your learning records and previously earned rewards are kept.</p>'+button('Abandon dungeon','confirm-quit','primary')+button('Keep playing','cancel-quit'));}else if(a==='cancel-quit'){modal.close()}else if(a==='confirm-quit'){const dest=isVoid(run()?.dungeon)?'voidlands':isEmber(run()?.dungeon)?'emberfall':isDune(run()?.dungeon)?'dunewatch':isCrystal(run()?.dungeon)?'crystaldeep':isElder(run()?.dungeon)?'elderwood':isStormEducation(run()?.dungeon)?'stormreach':'frostveil';tally();recordEducation(run(),'Abandoned');state.run=null;save();modal.close();go(dest)}else if(a==='pause')go('atlas');else if(a==='notes')popup(journal());else if(a==='dev-unlock'&&devAllowed()){if(unlockBackup){state=unlockBackup;unlockBackup=null;developerMode=false;render();notify('Normal progress restored');return}if(run()){notify('Finish or abandon your expedition before enabling unlock-all.');return}unlockBackup=state;state=structuredClone(state);for(const k of ['costume','staff','book'])state.rpg.owned[k]=names[k].map((_,i)=>i);for(const n of species)state.rpg.dragons[n]??=0;state.rpg.eggs=[];if(!species.includes(state.dragon))state.dragon=species[0];developerMode=true;render();notify('Sandbox enabled · changes are not saved')}else if(a==='dev-toggle'&&devAllowed()){developerMode=!developerMode;render()}else if(a==='dev-fill'&&developerMode&&devAllowed()&&run()&&!run().cleared){const r=run(),q=current(),d={};q.fields.forEach((f,i)=>{d[i]=f.type==='time'?time(f.value):f.type==='dial'?mod(f.value,720):f.value});if(q.plan){const p=allPlans(q.planStart).find(p=>q.validate(d,p.order,p.lift,p.route));if(!p){msg('Developer fill: no valid rescue plan found.');return}Object.assign(d,{order:p.order,lift:p.lift,route:p.route})}if(!assist(r,'developer'))return;r.draft=d;r.devFilled=true;r.devProgress=true;if(!submit(state,q)){msg('Developer progression could not submit this question.');return}advance(state,baseRoom());feedback='';save();game()}else if(a==='answer')answer();else if(a==='next-question'){
+ if(a==='village-intro'){delete run().introPending;save();fadeTravel(()=>game());return}if(a==='departure-gear'){modal.close();go('pack')}else if(a==='return-departure'){if(pendingDeparture)begin(pendingDeparture)}else if(a.startsWith('dungeon-')){begin(a.slice(8))}else if(a==='continue'){go(run()?'game':'realm')}else if(a==='coast'){if(state.history.length&&(!run()||run().dungeon==='observatory'))begin('observatory')}else if(a==='enter'){modal.close();go('frostveil')}else if(a==='quit'){if(run())popup('<h2>Abandon expedition?</h2><p>Current dungeon progress and unclaimed treasure will be lost. Your learning records and previously earned rewards are kept.</p>'+button('Abandon dungeon','confirm-quit','primary')+button('Keep playing','cancel-quit'));}else if(a==='cancel-quit'){modal.close()}else if(a==='confirm-quit'){const dest=isVoid(run()?.dungeon)?'voidlands':isEmber(run()?.dungeon)?'emberfall':isDune(run()?.dungeon)?'dunewatch':isCrystal(run()?.dungeon)?'crystaldeep':isElder(run()?.dungeon)?'elderwood':isStormEducation(run()?.dungeon)?'stormreach':'frostveil';tally();recordEducation(run(),'Abandoned');state.run=null;save();modal.close();go(allowedRealm(dest)?dest:'atlas')}else if(a==='pause')go('atlas');else if(a==='notes')popup(journal());else if(a==='dev-unlock'&&devAllowed()){if(unlockBackup){state=unlockBackup;unlockBackup=null;developerMode=false;render();notify('Normal progress restored');return}if(run()){notify('Finish or abandon your expedition before enabling unlock-all.');return}unlockBackup=state;state=structuredClone(state);for(const k of ['costume','staff','book'])state.rpg.owned[k]=names[k].map((_,i)=>i);for(const n of species)state.rpg.dragons[n]??=0;state.rpg.eggs=[];if(!species.includes(state.dragon))state.dragon=species[0];developerMode=true;render();notify('Sandbox enabled · changes are not saved')}else if(a==='dev-toggle'&&devAllowed()){developerMode=!developerMode;render()}else if(a==='dev-fill'&&developerMode&&devAllowed()&&run()&&!run().cleared){const r=run(),q=current(),d={};q.fields.forEach((f,i)=>{d[i]=f.type==='time'?time(f.value):f.type==='dial'?mod(f.value,720):f.value});if(q.plan){const p=allPlans(q.planStart).find(p=>q.validate(d,p.order,p.lift,p.route));if(!p){msg('Developer fill: no valid rescue plan found.');return}Object.assign(d,{order:p.order,lift:p.lift,route:p.route})}if(!assist(r,'developer'))return;r.draft=d;r.devFilled=true;r.devProgress=true;if(!submit(state,q)){msg('Developer progression could not submit this question.');return}advance(state,baseRoom());feedback='';save();game()}else if(a==='answer')answer();else if(a==='next-question'){
  const r=run();if(advance(state,baseRoom())){
  if(!isVoid(r.dungeon)&&!isEmber(r.dungeon)&&!isDune(r.dungeon)&&!isCrystal(r.dungeon)&&!isElder(r.dungeon)&&!isStormEducation(r.dungeon)&&r.cleared&&r.step<7&&r.reviewId===undefined&&[1,4].includes(r.step)&&(state.priority.length||state.history.length)&&!r.set.answers.some(v=>v.developer)){
  const pool=priorities(state).filter(i=>frostDungeons[r.dungeon]?i>=21&&i<36:i<21);r.nextReview=pool[r.step===4?1:0];

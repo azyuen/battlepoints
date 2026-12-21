@@ -1,6 +1,22 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Parent controls sync independently of character progression.
+    match /parentControls/{userId} {
+      allow get: if request.auth != null && request.auth.uid == userId;
+      allow list, delete: if false;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['schema', 'payload', 'rev', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['schema', 'payload', 'rev', 'updatedAt'])
+        && request.resource.data.schema == 1
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() < 4000
+        && request.resource.data.rev is string
+        && request.resource.data.rev.size() < 128
+        && request.resource.data.updatedAt is timestamp;
+    }
     // Each Google account can access only its own Dragonbound character save.
     match /players/{userId} {
       allow get: if request.auth != null && request.auth.uid == userId;

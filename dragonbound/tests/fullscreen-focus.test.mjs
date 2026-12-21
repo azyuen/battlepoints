@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../../phaser-demo/walking.html',import.meta.url),'utf8');
+test('fullscreen battle explicitly focuses its playfield and leaves paused prompts alone',()=>{
+ const code=source.match(/function focusBattle\(\)\{[^\n]+\}/)[0];
+ let focused=0;
+ const field={focus(options){assert.equal(options.preventScroll,true);focused++}};
+ const context=vm.createContext({playing:true,bpPaused:false,rotationBlocked:false,field,window:{focus(){}}});
+ vm.runInContext(code+';focusBattle()',context);
+ assert.equal(field.tabIndex,-1);
+ assert.equal(focused,1);
+ context.bpPaused=true;vm.runInContext('focusBattle()',context);assert.equal(focused,1);
+ context.bpPaused=false;context.rotationBlocked=true;vm.runInContext('focusBattle()',context);assert.equal(focused,1);
+ assert.match(source,/requestFullscreen\(\)\.then\(\(\)=>\{focusBattle\(\)/);
+ assert.match(source,/fullscreenchange[^\n]+focusBattle\(\)/);
+ assert.match(source,/if\(playing\)focusBattle\(\)/);
+ assert.match(source,/if\(!value\)focusBattle\(\)/);
+});

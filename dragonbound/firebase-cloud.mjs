@@ -1,3 +1,4 @@
+import {watchAccountControls} from './parent-controls.mjs';
 // Dragonbound cloud saves. The game remains fully playable with local storage only.
 // Firebase configuration is public web-app metadata; access is enforced by Firestore rules.
 const CONFIG = Object.freeze({
@@ -28,11 +29,11 @@ function summary(payload) {
   } catch { return 'Unreadable profile'; }
 }
 // Existing saves are never silently replaced with a different cloud save.
-export function createCloudSave({read, apply, verify, clearDevice, prepareClearDevice, onStatusChange}) {
+export function createCloudSave({read, apply, verify, clearDevice, prepareClearDevice, onStatusChange, parentControls}) {
   let ui = null, uiMode = 'profile', auth = null, store = null, Auth = null, Fire = null;
   let account = null, enabled = false, conflict = null, revision = null;
   let loading = false, busy = false, pending = null, timer = null, generation = 0, activeUpload = null, signingOut = false;
-  let status = 'Checking Firebase connection…';
+  let status = 'Checking Firebase connection…', controlWatch = null;
   const paint = () => {
     onStatusChange?.({signedIn:!!account,enabled,conflict:conflict!==null,busy:busy||signingOut,message:status});
     if (!ui || !ui.isConnected) return;
@@ -277,7 +278,14 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
       auth = Auth.getAuth(app);
       Auth.onAuthStateChanged(auth, user => {
         ++generation;
+        controlWatch?.stop();
+        controlWatch = null;
         account = user;
+        if(parentControls){
+          parentControls.account(user?.uid||null);
+          if(user)controlWatch=watchAccountControls({Fire,store,uid:user.uid,
+            legacyPin:parentControls.legacyPin,onChange:parentControls.receive,onError:parentControls.error});
+        }
         enabled = false;
         pending = null;
         conflict = null;
@@ -306,6 +314,10 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
       return enabled && !busy && !pending && conflict===null;
     },
     signOut(options) { return signOutUser(options); },
+    async writeParentControls(next) {
+      if(!controlWatch)throw Error('Sign in to manage your account parent settings.');
+      await controlWatch.write(next);
+    },
     changed(payload) { if (enabled && account) { pending = payload; queue(); } },
     status() { return {signedIn:!!account, enabled, conflict:conflict !== null, message:status}; }
   };

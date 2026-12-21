@@ -267,6 +267,9 @@ if(requestedPractice&&!practice){
  const notice=document.createElement('main');
  notice.innerHTML='<h1>Practice unavailable</h1><p>Open a stage from the developer menu in Dragonbound.</p><a href="../dragonbound/" target="_top">Back to Dragonbound</a>';
  document.body.replaceChildren(notice);
+}else if(parent!==window&&params.has('game')&&!studio&&!gameInfo){
+ document.body.classList.remove('loading-trial');
+ const notice=document.createElement('main');notice.innerHTML='<h1>Encounter unavailable</h1><p>Return to Dragonbound to check the current realm or combat restrictions.</p><a href="../dragonbound/" target="_top">Back to Dragonbound</a>';document.body.replaceChildren(notice);
 }else startEncounterPage();
 
 function startEncounterPage(){
@@ -2690,16 +2693,17 @@ if(practice){
 }
 const exitPrompt=practice?'End practice and return to stage selection?':
  singleRoom!==null?'End battle and use this attempt?':'End encounter? Your entry fee will not be refunded.';
-function pauseBP(value){bpPausePanel.querySelector('small').hidden=!(platformMode()||studioFlat);dropGesture=null;bpPaused=value;bpTimingLast=null;held.clear();bpPausePanel.hidden=!value;bpPause.setAttribute('aria-pressed',String(value));reportBPTime();}
+function focusBattle(){if(!playing||bpPaused||rotationBlocked)return;field.tabIndex=-1;window.focus();try{field.focus({preventScroll:true})}catch{field.focus()}}
+function pauseBP(value){bpPausePanel.querySelector('small').hidden=!(platformMode()||studioFlat);dropGesture=null;bpPaused=value;bpTimingLast=null;held.clear();bpPausePanel.hidden=!value;bpPause.setAttribute('aria-pressed',String(value));reportBPTime();if(!value)focusBattle();}
 bpPause.onclick=e=>{e.preventDefault();e.stopPropagation();if(playing&&!rotationBlocked)pauseBP(true)};
 bpPausePanel.querySelector('[data-resume]').onclick=()=>pauseBP(false);
 bpPausePanel.querySelector('[data-exit]').onclick=()=>{if(!playing)return;if(!confirm(exitPrompt))return;entryCountdown=false;countdownOverlay.hidden=true;document.body.classList.remove('bp-counting');pauseBP(false);expand(false);finishEncounter(false);};
 const rotatePanel=document.createElement('div');rotatePanel.id='bpRotate';rotatePanel.hidden=true;rotatePanel.innerHTML='<div><div style="font-size:48px">↻</div><h2>Rotate your device</h2><p>Fullscreen battles are played in landscape.</p><button type="button">Return to normal view</button></div>';field.append(rotatePanel);rotatePanel.querySelector('button').onclick=()=>expand(false);
-function syncRotation(){const blocked=iosLandscapeOnly&&expanded&&matchMedia('(orientation: portrait)').matches;if(blocked!==rotationBlocked){countdownRevision++;rotationBlocked=blocked;held.clear();bpTimingLast=null;reportBPTime();}rotatePanel.hidden=!blocked;}
+function syncRotation(){const blocked=iosLandscapeOnly&&expanded&&matchMedia('(orientation: portrait)').matches;if(blocked!==rotationBlocked){countdownRevision++;rotationBlocked=blocked;held.clear();bpTimingLast=null;reportBPTime();}rotatePanel.hidden=!blocked;if(!blocked&&expanded)focusBattle();}
 matchMedia('(orientation: portrait)').addEventListener('change',syncRotation);window.addEventListener('resize',syncRotation);
-function expand(value){if(value===expanded)return;countdownRevision++;expanded=value;const hud=document.getElementById('combatHud');if(value)hud.append(potionBar);else document.getElementById('controls').before(potionBar);try{const frame=window.frameElement;if(frame){if(value){frame.dataset.bpExpanded='true';frame.dataset.bpOriginalStyle=frame.getAttribute('style')||'';frame.style.cssText='position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;border:0!important;z-index:2147483647!important;background:#080f19!important';}else if(frame.dataset.bpOriginalStyle!==undefined){frame.setAttribute('style',frame.dataset.bpOriginalStyle);delete frame.dataset.bpOriginalStyle;delete frame.dataset.bpExpanded;}}}catch{}field.classList.toggle('expanded',value);document.body.classList.toggle('play-expanded',value);full.setAttribute('aria-label',value?'Exit fullscreen':'Enter fullscreen');held.clear();syncRotation();if(value){if(!iosLandscapeOnly&&field.requestFullscreen)field.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape')?.catch(()=>{})).catch(()=>{});}else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
+function expand(value){if(value===expanded)return;countdownRevision++;expanded=value;const hud=document.getElementById('combatHud');if(value)hud.append(potionBar);else document.getElementById('controls').before(potionBar);try{const frame=window.frameElement;if(frame){if(value){frame.dataset.bpExpanded='true';frame.dataset.bpOriginalStyle=frame.getAttribute('style')||'';frame.style.cssText='position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;border:0!important;z-index:2147483647!important;background:#080f19!important';}else if(frame.dataset.bpOriginalStyle!==undefined){frame.setAttribute('style',frame.dataset.bpOriginalStyle);delete frame.dataset.bpOriginalStyle;delete frame.dataset.bpExpanded;}}}catch{}field.classList.toggle('expanded',value);document.body.classList.toggle('play-expanded',value);full.setAttribute('aria-label',value?'Exit fullscreen':'Enter fullscreen');held.clear();syncRotation();focusBattle();if(value){if(!iosLandscapeOnly&&field.requestFullscreen)field.requestFullscreen().then(()=>{focusBattle();screen.orientation?.lock?.('landscape')?.catch(()=>{});}).catch(()=>focusBattle());}else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
 full.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();expand(!expanded)});
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&expanded)expand(false)});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&expanded)expand(false);focusBattle()});
 for(const event of ['contextmenu','selectstart','dragstart','gesturestart'])field.addEventListener(event,e=>e.preventDefault());
 // Preserve native button taps on iOS; only suppress gestures on the game surface.
 const gameTouch=e=>{if(!e.target.closest('button,select,input,textarea,label')&&e.cancelable)e.preventDefault()};
@@ -2744,7 +2748,7 @@ const devSkip=document.getElementById('devSkip');
 function skipStage(){if(entryCountdown||bpPaused||rotationBlocked||singleRoom!==null||!gameInfo?.freeEntry||!playing||room>=lastRoom||death||won)return;held.clear();state.moving=false;state.attack=null;state.summoned=false;fade=0;switched=false;room++;selectRoom();resetRoom();bossIntro=0;hitCooldown=0;battleLog('DEV: Entered '+(atlasMode?realmStage.title:encounter.prefix==='tower'?frostNames[room]:'stage '+(room+1))+'.','neutral');updateWallet();}
 devSkip.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();skipStage();});
 devSkip.addEventListener('click',e=>{if(e.detail===0)skipStage();});
-startGame.onclick=()=>{if(playing){if(!gameInfo||confirm(exitPrompt))finishEncounter(false);return;}if(bp<entryFee)return;if(gameInfo){const remaining=bridge.enter();if(remaining===null)return;bp=remaining;}else bp-=entryFee;encounter=encounters[Number(version.value)];run++;room=0;selectRoom();rewardResult.textContent='';setPlaying(true);if(quest)resetRoom();if(singleRoom!==null){room=singleRoom;selectRoom();resetRoom()}updateWallet();};
+startGame.onclick=()=>{if(playing){if(!gameInfo||confirm(exitPrompt))finishEncounter(false);return;}if(bp<entryFee)return;if(gameInfo){const remaining=bridge.enter();if(remaining===null)return;bp=remaining;}else bp-=entryFee;encounter=encounters[Number(version.value)];run++;room=0;selectRoom();rewardResult.textContent='';setPlaying(true);if(quest)resetRoom();if(singleRoom!==null){room=singleRoom;selectRoom();resetRoom()}updateWallet();focusBattle();};
 version.onchange=()=>{if(!playing){encounter=encounters[Number(version.value)];room=0;selectRoom();updateWallet();}};
 if(gameInfo){document.body.classList.add('embedded');kit.hidden=true;kit.style.display='none';version.closest('label').hidden=true;document.querySelectorAll('main > p a').forEach(a=>a.hidden=true);}
 hp=stats.hp;
@@ -2768,6 +2772,7 @@ stage.addEventListener('pointerup',e=>{
   dropGesture=null;
 });
 const keys={ArrowLeft:'left',ArrowRight:'right'};
+field.addEventListener('click',e=>{if(playing&&!bpPaused&&!rotationBlocked&&e.target.closest('button'))focusBattle()});
 window.addEventListener('keydown',e=>{if(entryCountdown||bpPaused||rotationBlocked||/SELECT|INPUT|BUTTON/.test(e.target.tagName))return;const k=keys[e.key];if(k){e.preventDefault();held.add(k)}else if(!e.repeat){if(e.key==='ArrowUp'){e.preventDefault();jump()}else if(e.key==='ArrowDown'){e.preventDefault();dropThrough()}else if(e.key.toLowerCase()==='a')attack('staff');else if(e.key.toLowerCase()==='s')attack('melee');else if(e.key.toLowerCase()==='d')summon();else if(e.key==='1')usePotion('hp');else if(e.key==='2')usePotion('mp');}});
 window.addEventListener('keyup',e=>{if(keys[e.key])held.delete(keys[e.key])});
 window.addEventListener('blur',()=>held.clear());
@@ -2823,7 +2828,7 @@ if(gameInfo){
   }
   held.clear();last=null;entryCountdown=false;countdownOverlay.hidden=true;
   document.body.classList.remove('bp-counting');
-  if(playing)window.focus();
+  if(playing)focusBattle();
  }
  countdown();
 }

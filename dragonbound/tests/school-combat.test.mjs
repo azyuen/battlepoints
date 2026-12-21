@@ -57,12 +57,12 @@ test('combat launch is guarded for paid and saved tickets and bypass routes',()=
  assert.match(src,/state\.bp\+=ticket\.fee/);
  assert.match(src,/setInterval\(refreshSchoolCombat,10000\)/);
 });
-test('parent dashboard requires a PIN and a session-scoped override',()=>{
+test('parent dashboard requires a PIN and account-scoped override',()=>{
  const src=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
  assert.match(src,/function schoolControlPanel\(\)/);
  assert.match(src,/schoolControlPanel\(\)\+activityPanel\(\)/);
- assert.match(src,/verifyParentPin\(state\.schoolCombatPin,pin\)/);
- assert.match(src,/sessionStorage\.setItem\(SCHOOL_OVERRIDE_KEY/);
+ assert.match(src,/verifyParentPin\(existing,pin\)/);
+ assert.match(src,/next\.override=newCombatOverride\(existing\)/);
  assert.match(src,/Set parent PIN/);
  assert.match(src,/Unlock combat for 30 minutes/);
  assert.match(src,/school-combat\.mjs/);
