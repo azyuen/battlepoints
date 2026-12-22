@@ -47,3 +47,30 @@ with sync_playwright() as pw:
     b.wait_for_selector('[data-cloud=use-cloud]')
     assert rev==database['save']['rev']
     print('Restored PIN and priorities. Stale device could not overwrite the first session.')
+
+    # Restore a clean second copy of the presented ticket. One requests help while
+    # the other submits the correct answer before its stale revision is caught.
+    b.close()
+    b=device()
+    b.goto(root+'maths/')
+    b.click('[data-cloud=use-cloud]')
+    b.wait_for_function("document.querySelector('#sync').textContent.includes('up to date')")
+    b.wait_for_selector('[data-guide=resume]')
+    a.click('[data-guide=hint]')
+    for _ in range(80):
+        if database['save']['rev']!=rev:
+            break
+        a.wait_for_timeout(100)
+    assert json.loads(database['save']['payload'])['learning']['support'][0]['kind']=='hint'
+    b.click('[data-guide=resume]')
+    q=json.loads(database['save']['payload'])['learning']['guided']['Maths']['q']
+    b.fill('#entry',q['answer'])
+    b.click('#response button')
+    b.wait_for_selector('[data-cloud=use-cloud]')
+    b.click('[data-cloud=use-cloud]')
+    b.wait_for_selector('[data-guide=resume]')
+    b.wait_for_function("""()=>JSON.parse(localStorage.getItem('dragonbound.atlas.v3')).learning.events.some(e=>e.conflicted)""")
+    merged=json.loads(database['save']['payload'])['learning']
+    assert merged['events'][-1]['conflicted'] and not merged['events'][-1]['independent']
+    assert merged['support'][-1]['kind']=='hint'
+    print('An offline answer and a concurrent hint reconcile as practice on both copies.')
