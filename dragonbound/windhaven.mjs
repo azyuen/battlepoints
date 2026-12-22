@@ -62,7 +62,8 @@ export function windPuzzle(skill,seed,L=1,index=0){
   if(L<=2){const equal=roll(6,2)===0;return q('Both receivers have the same total size. Do the blue shares represent the same fraction?',[pick('Same share?',['Yes','No'],equal?'Yes':'No')],'Each original part can be divided into two smaller equal parts; compare the selected areas.',[bar(d,n,'A'),bar(d*2,n*2+(equal?0:1),'B')]);}
   if(L===3)return q('Both receivers have the same total size. Receiver A is '+n+'/'+d+' full. How many of B’s '+d*k+' cells must glow to match it?', [num('Cells in B',n*k)],'Split every old cell into '+k+' equal new cells, including the selected ones.');
   const a=d*k,b=d*(k+1);
-  return q('Receiver A holds '+a+' crystals and B holds '+b+'. Both send '+n+'/'+d+' of their own collection. '+(L===4?'Which sends more crystals?':'How many MORE crystals does B send than A?'),[L===4?pick('Larger quantity',compare,'B'):num('Difference',n)],'The same fraction of different wholes can be different quantities. Find one equal group in each collection.');
+  const swap=L===4&&roll(12,2);
+  return q('Receiver A holds '+(swap?b:a)+' crystals and B holds '+(swap?a:b)+'. Both send '+n+'/'+d+' of their own collection. '+(L===4?'Which sends more crystals?':'How many MORE crystals does B send than A?'),[L===4?pick('Larger quantity',compare,swap?'A':'B'):num('Difference',n)],'The same fraction of different wholes can be different quantities. Find one equal group in each collection.');
  }
  default:{
   const a=d*k,b=d*(k+1);
@@ -128,7 +129,11 @@ export function cloudPuzzle(skill,seed,L=1){
  switch(skill){
  case 52:return q('The crystal reads '+dec(a)+'. What digit is in the '+(scale===10?'tenths':scale===100?'hundredths':'thousandths')+' place?',[num('Digit',a%10)],'Count decimal places from the decimal point.');
  case 53:return q('Convert '+n+'/'+d+' to a decimal.',[num('Decimal',n/d)],'Divide numerator by denominator.');
- case 54:return q('Which reading is greater: A = '+dec(a)+' or B = '+String(b/(L===1?scale:scale*10))+'?',[pick('Greater reading',['A','B','Equal'],a*(L===1?1:10)===b?'Equal':a*(L===1?1:10)>b?'A':'B')],'Align decimal points and compare place values.');
+ case 54:{
+  const x=dec(a),y=String(b/(L===1?scale:scale*10)),swap=roll(8,2)
+  const A=swap?y:x,B=swap?x:y
+  return q('Which reading is greater: A = '+A+' or B = '+B+'?',[pick('Greater reading',['A','B','Equal'],+A===+B?'Equal':+A>+B?'A':'B')],'Align decimal points and compare place values.')
+ }
  case 55:return q('A reservoir has '+dec(Math.max(a,b))+' units. It releases '+dec(Math.min(a,b))+'. How much remains?',[num('Remaining',Math.abs(a-b)/scale)],'Align decimal points before subtracting.');
  case 56:return q(n+' of '+d+' equal cells are charged. What percentage is charged?',[num('Percentage',p)],'Percent means out of 100.',L<3?[bar(d,n,'Charge cells')]:[]);
  case 57:return q('Convert '+n+'/'+d+' into a decimal and a percentage.',[num('Decimal',n/d),num('Percentage',p)],'Divide to get the decimal, then multiply by 100.');

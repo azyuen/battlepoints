@@ -1,3 +1,4 @@
+import {alternative,answerText,identity,exposed,present,support} from './teaching.mjs'
 import {languageRoom} from './language.mjs';
 import {level as skillLevel,recordEvent,seconds} from './learning.mjs';
 import {isVoid,voidQuestion,voidBoss} from './voidlands.mjs';
@@ -13,7 +14,6 @@ import {observe,record} from './state.mjs';
 
 export const rules={F:[5,4],I:[3,2],A:[1,1],B:[1,1]};
 const crownSkills=[21,21,21,25,25,12,12];
-const signature=q=>JSON.stringify([q.story,q.clock,q.given,q.line,q.models,q.lineChoice,q.construct,q.fields.map(f=>f.value)]);
 const slot=r=>r.reviewId===undefined?String(r.step):r.step+'-review-'+r.reviewId;
 function make(r,set,seed,index,base){
  if(set.language)return languageRoom(base,set,seed);
@@ -41,7 +41,8 @@ export function openSet(s,base){
   let sig;
   for(let j=0;j<3000;j++){
    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-   sig=signature(make(r,set,seed,i,base));
+   const candidate=make(r,set,seed,i,base);sig=identity(candidate);
+   if(j<80&&exposed(s,candidate))continue;
    if(!used.has(sig)&&(!prior.has(sig)||j>=500))break;
    if(j===2999)throw Error('Question generator exhausted for '+key+' / '+skill);
   }
@@ -51,6 +52,35 @@ export function openSet(s,base){
  r.set=set;return set;
 }
 export function question(r,base){const t=r.set;return t?make(r,t,t.seeds[t.index],t.index,base):base}
+// Save the retirement before showing help. A demo replaces the active slot,
+// preserving the room's question count, tier and assessment threshold.
+export function teach(s,base,kind){
+ const r=s.run,t=r?.set
+ if(!t||t.phase!=='question')return
+ const active=question(r,base),meta={session:r.id,k:t.language??t.skill,mode:'Dragonbound',level:t.level}
+ if(kind==='hint'){
+  assist(r,kind)
+  support(s,active,t,kind,meta)
+  return
+ }
+ const generate=seed=>make(r,t,seed,t.index,base)
+ const queued=new Set(t.seeds.map((seed,i)=>identity(make(r,t,seed,i,base))))
+ const example=(alternative(active,generate,q=>queued.has(identity(q)))||alternative(active,generate))?.q
+ if(!example)return
+ assist(r,'demo')
+ support(s,active,t,'example',meta,example)
+ const next=alternative(example,generate,q=>exposed(s,q)||queued.has(identity(q)))||alternative(example,generate,q=>exposed(s,q))
+ if(next){
+  t.seeds[t.index]=next.seed
+  t.reassessment=true
+  t.hints=t.demos=0
+  t.legacyAssist=false
+  r.draft={}
+  delete t.ticket
+  present(s,next.q,t)
+ }
+ return example
+}
 export function assist(r,kind){
  const t=r.set;if(t?.phase!=='question')return false;
  if(kind==='developer')t.developer=true;
@@ -72,13 +102,15 @@ export function submit(s,q){
  if(q.fields.some((_,i)=>!String(d[i]??'').trim())||q.plan&&(!d.route||!d.lift||d.order?.length!==4))return false;
  const bad=q.fields.findIndex((f,i)=>!matches(f,d[i]));
  const ok=q.validate?q.validate(d,d.order,d.lift,d.route):bad===-1;
- const independent=ok&&!t.hints&&!t.demos&&!t.developer&&!t.legacyAssist;
+ const ticket=present(s,q,t),help=!!(t.hints||t.demos||t.legacyAssist||ticket.assisted)
+ const independent=ok&&!help&&!t.developer&&!ticket.repeat;
  const tag=ok?'':bad<0?'Rescue order or route':errorTag(q.fields[bad],d[bad]);
  const a={ok,independent,hints:t.hints,demos:t.demos,developer:t.developer,response:structuredClone(d),tag,date:new Date().toISOString()};
  t.answers.push(a);t.phase='feedback';
  if(!a.developer){
   const context=r.dungeon+'/'+q.name;
-  recordEvent(s,{mode:'Dragonbound',session:r.id,step:r.step,type:t.type,context,k:t.language??q.skill[0],level:t.level,sec:seconds(),ok,help:!!(a.hints+a.demos||t.legacyAssist),error:ok?'':t.language||tag,prompt:q.story.replace(/<[^>]+>/g,' ').slice(0,450),key:signature(q),answer:JSON.stringify(d),expected:q.fields.map(f=>f.value).join(' / ')});
+  const row=recordEvent(s,{ticket,hints:t.hints,demos:t.demos,revealed:!ok,reassessment:!!t.reassessment,mode:'Dragonbound',session:r.id,step:r.step,type:t.type,context,k:t.language??q.skill[0],level:t.level,sec:seconds(),ok,help,error:ok?'':t.language||tag,prompt:q.story.replace(/<[^>]+>/g,' ').slice(0,450),key:ticket.key,answer:JSON.stringify(d),expected:answerText(q)});
+  a.independent=!!row?.independent;a.repeat=!!row?.repeat
   if(t.language)return true;
   for(let i=0;i<a.hints+a.demos;i++)observe(s,q.skill,{hint:true,context});
   observe(s,q.skill,{first:true,ok,independent,tag,context,adaptiveSet:true});
@@ -89,7 +121,7 @@ export function submit(s,q){
 export function advance(s,base){
  const r=s.run,t=r?.set;if(t?.phase!=='feedback')return false;
  if(t.index<t.seeds.length-1){
-  t.index++;t.phase='question';t.hints=t.demos=0;t.developer=false;t.legacyAssist=false;r.draft={};delete r.devFilled;return true;
+  t.index++;delete t.ticket;delete t.reassessment;t.phase='question';t.hints=t.demos=0;t.developer=false;t.legacyAssist=false;r.draft={};delete r.devFilled;return true;
  }
  t.phase='result';const summary=result(t,r.hardMode);
  if(!t.language&&!t.answers.some(a=>a.developer)){

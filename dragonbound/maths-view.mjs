@@ -1,3 +1,4 @@
+import {alternative,identity,hintFor,present,support,exampleHTML,exposed} from './teaching.mjs'
 import {install} from './guided.mjs'
 import {closePractice,allowed,uid,startClock,seconds,recordEvent} from './learning.mjs'
 import {connect} from './learning-profile.mjs';
@@ -105,17 +106,17 @@ function show(){
  stop();active=true;began=document.hidden?0:Date.now();
  const r=m.run,q=current(),learn=r.mode==='Learn',exam=r.mode==='Assess',text=q.unit.includes('fraction')||q.unit==='hh:mm';
  if(!allowed(p,q.id)){stop();go();alert('Paused by parent settings.');return}
- if(!q.result)startClock((r.id??=uid())+r.index);
- let extra='';
- if(learn&&r.index===0&&!q.result){
-  const example=task(q.id,q.L,(q.seed+172393)>>>0);
-  extra='<div class="note"><small>Example</small>'+esc(example.prompt)+diagram(example.diagram)+'<p>'+esc(example.hint)+'</p><b>'+solution(example)+'</b></div>';
+ if(!q.result){
+  startClock((r.id??=uid())+r.index)
+  present(p,q,q)
+  save()
  }
+ const extra=q.example?exampleHTML(q.example,q.id,diagram(q.example.diagram)):''
  display('<div id="work"><div class="line">'+btn('go:0','Save & exit')+'<small>'+esc(r.name)+' · '+(r.index+1)+' of '+queue().length+'</small><b id="timer"></b></div><progress max="'+queue().length+'" value="'+(r.index+Number(!!q.result))+'"></progress>'+extra+
  '<div class="box"><small>'+(exam?'Independent assessment':label(q.id)+' · Level '+q.L)+'</small><h2>'+esc(q.prompt)+'</h2>'+diagram(q.diagram)+
  (q.result?explanation(q)+primary('next',r.index===queue().length-1?'See summary':'Next →'):
  '<form id="response"><label for="answer">Your answer'+(text?' · '+(q.unit==='hh:mm'?'hh:mm':q.unit+' e.g. 2/3'):'')+'</label><div class="line"><input required autocomplete="off" id="answer" maxlength="32" inputmode="'+(text?'text':'decimal')+'" value="'+esc(r.draft||'')+'">'+(text?'':esc(q.unit))+'</div>'+
- (r.help||learn?'<p class="note">'+esc(q.hint)+'</p>':'')+'<div class="line"><button class="primary">Submit</button>'+(!exam&&!learn&&!r.help?btn('hint','Hint'):'')+btn('skip','Skip','link')+'</div></form>')+'</div></div>');
+ (r.help?'<p class="note">'+esc(hintFor(q.id,q.hints))+'</p>':'')+'<div class="line"><button class="primary">Submit</button>'+(!exam?btn('hint',r.help?'Next hint':'Hint')+btn('demo','Worked example'):'')+btn('skip','Skip','link')+'</div></form>')+'</div></div>');
  if(!q.result){
   get('answer').oninput=e=>{r.draft=e.target.value;save()};
   get('response').onsubmit=e=>{e.preventDefault();submit(false)};
@@ -129,7 +130,8 @@ function submit(skip){
  if(!value&&!skip)return;
  accountTime();
  q.result={value,correct:check(q,value),elapsed:Math.round(r.ms/1000),help:!!r.help||r.mode==='Learn'};
- recordEvent(p,{session:r.id,k:q.id,level:q.L,sec:seconds(),context:r.mode,learn:r.mode==='Learn',prompt:q.prompt,key:JSON.stringify([q.prompt,q.diagram]),answer:value,expected:q.answer,ok:q.result.correct,help:q.result.help});
+ const row=recordEvent(p,{ticket:q.ticket,hints:q.hints||0,revealed:!q.result.correct,reassessment:!!q.transfer,diagram:q.diagram,session:r.id,k:q.id,level:q.L,sec:seconds(),context:r.mode,learn:r.mode==='Learn',prompt:q.prompt,key:identity(q),answer:value,expected:q.answer,ok:q.result.correct,help:q.result.help});
+ q.result.help||=!!row.repeat;delete q.example
  r.ms=0;r.help=false;r.draft='';
  if(r.mode==='Assess')next();else{save();show()}
 }
@@ -161,7 +163,27 @@ document.addEventListener('click',e=>{
   const id=+get('skill').value;start(a==='learn'?'Learn':'Practice',label(id),[makeSet(id,difficulty(id),seed())]);
  }
  if(a==='exam')start('Assess',exams[i][0],exams[i][1].map(id=>({id,L:3,qs:[examTask(i,id,seed())]})),+get('minutes').value);
- if(a==='hint'){m.run.help=true;save();show()}
+ if(a==='hint'||a==='demo'){
+  const r=m.run,q=current()
+  if(q.result||r.mode==='Assess')return
+  const meta={session:r.id,mode:'Hub',k:q.id,level:q.L}
+  if(a==='hint'){
+   r.help=true;q.hints=(q.hints||0)+1
+   support(p,q,q,'hint',meta)
+  }else{
+   const make=n=>task(q.id,q.L,n)
+   const example=alternative(q,make,x=>queue().some(y=>identity(y)===identity(x)))?.q||alternative(q,make)?.q
+   if(!example)return
+   support(p,q,q,'example',meta,example)
+   const next=alternative(example,make,x=>exposed(p,x)||queue().some(y=>identity(y)===identity(x)))?.q
+   if(next){
+    Object.assign(q,next,{ticket:null,hints:0,transfer:true})
+    r.draft='';r.help=false
+   }else r.help=true
+   q.example=example
+  }
+  save();show()
+ }
  if(a==='skip')submit(true);
  if(a==='next')next();
 });

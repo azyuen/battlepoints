@@ -87,7 +87,7 @@ export function duneQuestion(id,step,seed,index=0,level=1){
  case 19:number('Four plates have a mean of '+(a+b)+'. Three show '+a+', '+(a+b+1)+' and '+(a+b-1)+'. What does the fourth show?',a+2*b,'Multiply the mean by four, then subtract all three known readings.');break;
  case 20:chance('The first watch saw '+a+' storms in '+total+' days. The second saw '+k+' in '+(k+extra)+' different days. Use both records to estimate the storm probability for a day.',a+k,total+k+extra,'Pool storm days and total observed days before dividing.');break;
  case 21:if(index%2===1){
-  const options=['Mix the whole batch and draw blindly','Pick only shiny grains','Take only grains from the top layer'];
+  const options=[['Mix the whole batch and draw blindly','Use random numbers to select labelled grains','Draw from a thoroughly shuffled bag without looking'][roll(3)],'Pick only shiny grains','Take only grains from the top layer'];
   pick('Which method gives a fair sample of '+n+' grains from a mixed batch of '+n*(a+k)+' grains?',options[0],options,'Give each grain the same chance of selection.');
  }else number('In a random sample of '+n+' sand grains, '+g+' are amber. Estimate how many amber grains are in a batch of '+n*(a+k)+'.',g*(a+k),'Scale the sample count by the batch-to-sample size ratio.','grains');break;
  case 22:{const delta=roll(3)-1;pick('Scout A found shelter on '+a+' of '+total+' journeys. Scout B found shelter on '+(a*k+delta)+' of '+total*k+'. Who had the higher success rate?',delta===0?'Equal rates':delta>0?'Scout B':'Scout A',['Scout A','Scout B','Equal rates'],'Compare successful journeys using the same denominator.');break}

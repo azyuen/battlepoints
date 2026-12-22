@@ -1,3 +1,5 @@
+import {teach} from './mastery.mjs';
+import {exampleHTML,hintFor,present} from './teaching.mjs';
 import {report} from './report.mjs';
 import {themes,roomSkill,attachTiles} from './language.mjs';
 import {title,priority,allowed,combatReady,log,startClock,seconds} from './learning.mjs';
@@ -581,13 +583,14 @@ function game(){
  if(!available(r.dungeon)||english()&&!r.language||!allowed(state,english()?r.language:r.set?.skill??baseRoom().skill[0])){
   go('atlas');notify('Paused by parent settings. Your expedition is saved.');return
  }
- const t=openSet(state,baseRoom());save();const q=current(),d=r.draft;
+ const t=openSet(state,baseRoom()),q=current(),d=r.draft;
+ if(t?.phase==='question')present(state,q,t);save();
  if(t?.phase==='question')startClock(r.id+'-'+r.step+'-'+t.index);
  app.innerHTML='<div class="game'+(isFrost(r.dungeon)?' frost-panorama':'')+((isFrost(r.dungeon)||frostDungeons[r.dungeon])?'':' chronosia-theme theme-'+r.dungeon)+'"><div class="playbar">'+button('☰ Atlas','pause','link')+'<span>'+dungeons[r.dungeon].title+'</span>'+button('Journal','notes','link')+button('Quit','quit','link')+'</div><section class="panel"><div class="hero"><div class="spread hud"><span>♥ ♥ ♥ &nbsp; LV '+level()+' · '+state.dragon+'</span><span>'+state.xp+' XP &nbsp; · '+state.bp+' BP'+'</span></div><div class="scene-frame"><canvas class="scenery" aria-label="'+esc(q.name)+' dungeon scene"></canvas>'+(q.discovery?'<p class="scene-story">'+esc(q.discovery)+'</p>':'')+'</div><div class="rail">'+Array.from({length:rooms().length},(_,i)=>'<b class="'+(i<=r.step?'done':'')+'"></b>').join('')+'</div></div><div class="room compact-question">'+(t?runes(t,q.name):'<h2>'+esc(q.name)+'</h2>')+'<p>'+q.story+'</p><div class="question-layout'+(q.clock!==undefined?' clock-layout':'')+'">'+
  (q.clock!==undefined?'<canvas id="reader" class="dial" role="img" aria-label="Analogue clock with short gold hour hand and long teal minute hand"></canvas>':'')+
  (q.scale!==undefined?'<div class="chart"><div style="margin-left:'+q.scale*10+'%">▼</div><div class="meter"></div><div class="spread"><span>0 m</span><span>50 m</span></div></div>':'')+
  (q.diagram||'')+(q.line?numberLine(q.line):'')+(q.models||q.lineChoice||q.construct?'<div class="wind-visual" style="width:100%">'+windVisual(q,d)+'</div>':'')+(q.given?'<div class="fraction-strip" role="img" aria-label="'+q.given.n+' of '+q.given.d+' equal panes glow">'+Array.from({length:q.given.d},(_,i)=>'<i class="'+(i<q.given.n?'lit':'')+'"></i>').join('')+'</div>':'')+(q.routes?routeChart():'')+(q.plan&&isFrost(r.dungeon)?'<details><summary>Crew timings</summary><p>Lifts leave on a bell. Copper takes 6 minutes and Silver takes 4. Charge 60 sparks in batches of 8 every 3 minutes, at either landing.</p><p>Finish both jobs before the 2-minute rescue. Then exit by Aqueduct (7 minutes), Causeway (6) or Gallery (7).</p></details>':'')+(q.plan?planner(d):'')+'<div class="fields">'+fields(q,d)+'</div></div><div id="feedback" aria-live="polite">'+(feedback?'<div class="feedback">'+esc(feedback)+'</div>':'')+'</div><div class="actions">'+
- button(q.plan?'Launch rescue →':'Cast rune →','answer','primary')+button('Hint (reduces reward)','hint')+button('Show demonstration','demo')+(developerMode&&devAllowed()?button('DEV: Progress →','dev-fill'):'')+'</div></div></section></div>';
+ button(q.plan?'Launch rescue →':'Cast rune →','answer','primary')+button(t.hints?'Next hint':'Hint','hint')+button('Worked example','demo')+(developerMode&&devAllowed()?button('DEV: Progress →','dev-fill'):'')+'</div></div></section></div>';
  // Keep the guardian's crown and seal effects clear of the long story caption.
  if((r.dungeon==='elder-guardian'&&r.step===6||crystalBoss(r.dungeon,r.step)||duneBoss(r.dungeon,r.step)||emberBoss(r.dungeon,r.step)||voidBoss(r.dungeon,r.step))&&q.discovery){
   const story=$('.game .scene-story');
@@ -620,7 +623,7 @@ function readyAnimation(){
  const room=baseRoom();
  const title=v.passed?(room.action?'Ready to act':art.ready):art.failure;
  const reward=r.reviewId!==undefined?'Practice commission · no chest share':v.passed?v.xp+' XP · '+(v.xp+v.coins)+' BP pending in chest':'No completion reward';
- $('.room').innerHTML='<div class="set-result '+(v.perfect?'gold':'')+'" role="status"><div class="kicker">'+(v.passed?'Pass':'Encounter failed')+'</div><h2>'+title+'</h2>'+runes(t)+'<p><b>'+v.score+'/'+t.seeds.length+' '+noun+' charged</b> · Required '+t.required+'/'+t.seeds.length+'</p><p>'+v.independent+' independent · '+v.hints+' hints · '+v.demos+' demonstrations</p><p>'+(v.perfect?'Independent bonus · '+v.multiplier*100+'%':'Perfect bonus forfeited')+'<br>'+reward+'</p>'+(v.passed&&r.reviewId===undefined?'':'')+button(v.passed?(room.action||art.action)+' →':r.hardMode&&r.step?'Return to previous encounter →':'Retry with fresh questions →',v.passed?'watch':'retry-set','primary')+'</div>';
+ $('.room').innerHTML='<div class="set-result '+(v.perfect?'gold':'')+'" role="status"><div class="kicker">'+(v.passed?'Pass':'Encounter failed')+'</div><h2>'+title+'</h2>'+runes(t)+'<p><b>'+v.score+'/'+t.seeds.length+' '+noun+' charged</b> · Required '+t.required+'/'+t.seeds.length+'</p><p>'+v.independent+' independent · '+v.hints+' hints · '+v.demos+' demonstrations</p><p>'+(v.perfect?'Independent bonus · '+v.multiplier*100+'%':'Practise to strengthen this skill')+'<br>'+reward+'</p>'+(v.passed&&r.reviewId===undefined?'':'')+button(v.passed?(room.action||art.action)+' →':r.hardMode&&r.step?'Return to previous encounter →':'Retry with fresh questions →',v.passed?'watch':'retry-set','primary')+'</div>';
 }
 function evolutionScreen(d){
  const duration=d.stage===stages.length-1?7:d.stage===1?4:5;
@@ -677,9 +680,15 @@ function transition(){const r=run();if(!r||!r.cleared||$('.game')?.classList.con
  resetRoom(r);save();game();
  };if(isFrost(r.dungeon))fadeTravel(advance);else advance();
  },context)}
-function demo(){const r=run(),q=current();if(!assist(r,'demo'))return;save();
- const answers=q.fields.map(f=>f.label+' · '+(f.type==='dial'?time(f.value).split(' ')[0]:f.type==='time'?time(f.value):f.value)+(f.unit?' '+f.unit:'')).join(' / ');
- popup('<div class="kicker">'+(q.english?'Language workshop':'Watchmaker’s workbench')+'</div><h2>'+(q.english?'Look for the clues':'Trace the mechanism')+'</h2><p>'+q.guide+'</p>'+(q.models?.length?windVisual({...q,construct:null,lineChoice:null},{}):'')+(q.clock!==undefined||q.fields[0].type==='dial'?'<canvas class="dial" id="teaching"></canvas>':'<div class="guide"><div class="meter"></div></div>')+'<p>'+esc(q.plan?'Lift on the first bell, charge upstairs, rescue, then take the causeway.':answers)+'</p>');if($('#teaching')){let goal=q.clock??q.fields[0].value,base=goal-mod(goal,60),dial=clock($('#teaching'),base,{labels:true});let n=0;const tick=()=>{if(!modal.open||!$('#teaching'))return;dial.set(base+Math.min(n++,goal-base));if(n<=goal-base)setTimeout(tick,40)};tick()}game()}
+function demo(){
+ const r=run(),t=r.set,k=t.language??t.skill
+ const example=teach(state,baseRoom(),'example')
+ feedback=example&&t.reassessment?'A fresh challenge. Try this one on your own.':''
+ save()
+ game()
+ const picture=example&&(example.diagram||example.line&&numberLine(example.line)||example.models?.length&&windVisual({...example,construct:null,lineChoice:null},{})||'')
+ popup('<div class="kicker">'+(t.language?'Language workshop':'Watchmaker’s workbench')+'</div>'+exampleHTML(example,k,picture))
+}
 function begin(kind='snowfall-village'){
  if(!available(kind)){notify('Paused by parent settings.');return}
  if(!unlocked(state,kind)||(!isFrost(kind)&&!developerMode)||run()&&run().dungeon!==kind)return;
@@ -732,7 +741,7 @@ document.addEventListener('click',e=>{
  }
  feedback='';save();game()}
  }else if(a==='retry-set'){if(retry(run())){feedback='';save();game()}}else if(a==='watch')transition();else if(a==='skip')film?.finish();
- else if(a==='hint'){const r=run(),q=current();if(!assist(r,'hint'))return;save();feedback=r.set.hints===1?q.hint:q.guide;game()}
+ else if(a==='hint'){const t=run().set;teach(state,baseRoom(),'hint');save();feedback=hintFor(t.language??t.skill,t.hints);game()}
  else if(a==='demo')demo();
  else if(a.startsWith('order')){const d=run().draft;let v=a.slice(5);d.order??=[];d.order=d.order.includes(v)?d.order.filter(x=>x!==v):[...d.order,v];save();game()}
  else if(a.startsWith('tick'))viewClock.set(viewClock.get()+Number(a.slice(4)));

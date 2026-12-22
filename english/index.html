@@ -10,7 +10,7 @@ a{color:#11675d;font-weight:600;text-decoration:none}#account{font-size:14px}#cl
 <script>
 const areas=['Ideas Lab','Reading','Writing Workshop','Grammar','Vocabulary','Spelling']
 const desc=['Find fresh angles and build a case','Read between the lines','Develop sentences, plans and stories','Edit for clarity and accuracy','Explore shades of meaning','Listen, spell and spot patterns']
-let bank,learning,guided,bankSkill
+let bank,learning,guided,bankSkill,teaching
 const fields={'Three angles':['Reason one','A different reason','A third angle'],'Story seeds':['Possibility one','Possibility two','Possibility three'],Consequences:['Immediate change','What happens because of that?','An unexpected result'],'Essay plan':['Position','First reason and example','Second reason and example','Objection and reply','Closing thought']}
 const levels=['','Year 4 focus','Extension','Challenge']
 const key='bp.english.1',main=document.querySelector('main')
@@ -101,7 +101,7 @@ if(db.s){alert('Resume or end your current session first.');go(0);return}
 if(ids.some(i=>!learning.allowed(profile.player,bankSkill(bank[i]))))return alert("An activity is paused by parent settings.")
 db.s={id:learning.uid(),name,ids,mode,d,i:0,start:db.log.length,end:min?Date.now()+60000*min:0};nextTask()}
 function nextTask(){let s=db.s,b=bank[s.ids[s.i]]
-Object.assign(s,{draft:[],help:s.mode==='Learn',first:null,started:Date.now(),order:b.a.map((_,i)=>i).sort(()=>Math.random()-.5),answered:false,method:'Typed'});save();show()}
+Object.assign(s,{ticket:null,hints:0,draft:[],help:s.mode==='Learn',first:null,started:Date.now(),order:b.a.map((_,i)=>i).sort(()=>Math.random()-.5),answered:false,method:'Typed'});save();show()}
 function endEarly(){if(confirm('End this session? Submitted responses stay saved. Your current unsubmitted draft will be lost.')){learning.closePractice(profile.player,db.s.id,'English',false);db.s=null;save();go(0)}}
 function speak(){
 let b=bank[db.s.ids[db.s.i]]
@@ -109,18 +109,41 @@ if(!window.speechSynthesis)return reveal()
 speechSynthesis.cancel()
 let u=new SpeechSynthesisUtterance(b.a[0]+'. '+b.q.replace('___',b.a[0]))
 u.lang='en-AU';u.rate=.88;u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')reveal()};speechSynthesis.speak(u)}
-function reveal(){if(confirm('Ask someone to read the word aloud while you look away. Show the word?'))alert(bank[db.s.ids[db.s.i]].a[0])}
+function bankQuestion(b){return {prompt:b.q,passage:b.t,bankId:b.id,answer:b.a[0],hint:b.h}}
+function guidance(example=false){
+ const s=db.s,b=bank[s.ids[s.i]],q=bankQuestion(b),k=bankSkill(b)
+ const meta={session:s.id,k,level:b.l,mode:'Hub'}
+ if(s.answered||s.mode==='Assess')return
+ const pool=bank.filter(x=>x.a.length&&x.l===b.l&&bankSkill(x)===k&&!s.ids.includes(x.id)&&x.a[0]!==b.a[0])
+ const other=example&&pool[0]
+ if(other){
+  teaching.support(profile.player,q,s,'example',meta,bankQuestion(other))
+  const next=pool.find(x=>x!==other&&x.a[0]!==other.a[0]&&!teaching.exposed(profile.player,bankQuestion(x)))
+  if(next){s.ids[s.i]=next.id;nextTask();s.transfer=true}
+  else s.help=true
+  s.example=other.id
+ }else{
+  teaching.support(profile.player,q,s,'hint',meta)
+  s.help=true;s.hints=(s.hints||0)+1
+ }
+ save();show()
+}
+function reveal(){alert('Audio is unavailable. Try sounding out the word from the sentence, or skip it and return to spelling later.')}
 function draft(i,value){let s=db.s;if(!s.first&&value.trim())s.first=Date.now();s.draft[i]=value;save()}
 function show(){
 clearInterval(timer)
 let s=db.s,b=bank[s.ids[s.i]],open=!b.a.length,spell=b.m===5
 if(!learning.allowed(profile.player,bankSkill(b))){go(0);alert('Paused by parent settings.');return}
-if(!s.answered)learning.startClock((s.id??=learning.uid())+s.i)
+if(!s.answered){learning.startClock((s.id??=learning.uid())+s.i);if(!open)teaching.present(profile.player,bankQuestion(b),s);save()}
 let content=''
 if(s.answered)content=review(db.log.at(-1))+primary(s.i===s.ids.length-1?'See summary':'Next →','advance()')
 else{
-if(s.mode!=='Assess')content+=s.help?'<div class="note">'+(open?b.h:guide(b))+'</div>':btn('Show guidance','db.s.help=true;save();show()')
-if(spell)content+='<p>'+primary('▶ Hear word','speak()')+' '+btn('Reader fallback','reveal()')+'</p><input id="word" placeholder="Type the word" aria-label="Spelling" autocomplete="off" autocorrect="off" spellcheck="false" oninput="draft(0,this.value)" onkeydown="if(event.key===\'Enter\')submitAnswer()" value="'+esc(s.draft[0]||'').replaceAll('"','&quot;')+'">'
+if(s.mode!=='Assess'){
+ if(s.example!=null)content+=teaching.exampleHTML(bankQuestion(bank[s.example]),bankSkill(b))
+ if(s.help)content+='<div class="note">'+esc(open?b.h:teaching.hintFor(bankSkill(b),s.hints||1))+'</div>'
+ content+=btn(s.help?'Next hint':'Show guidance','guidance()')+(open?'':btn('Worked example','guidance(true)'))
+}
+if(spell)content+='<p>'+primary('▶ Hear word','speak()')+'</p><input id="word" placeholder="Type the word" aria-label="Spelling" autocomplete="off" autocorrect="off" spellcheck="false" oninput="draft(0,this.value)" onkeydown="if(event.key===\'Enter\')submitAnswer()" value="'+esc(s.draft[0]||'').replaceAll('"','&quot;')+'">'
 else if(open)content+=`<label>Response <select onchange="db.s.method=this.value;save()">${['Typed','Dictated','Scribed'].map(x=>'<option '+(x===s.method?'selected':'')+'>'+x+'</option>').join('')}</select></label><p class="muted">Use your keyboard microphone for dictation, or have someone type your exact words. Your draft saves as you go.</p>`+(fields[b.k]||['Your response']).map((x,i)=>'<label>'+x+'<textarea lang="en-AU" spellcheck="'+(s.mode!=='Assess')+'" rows="'+(fields[b.k]?2:8)+'" oninput="draft('+i+',this.value)">'+esc(s.draft[i]||'')+'</textarea></label>').join('')
 else content+='<div style="margin-top:20px">'+s.order.map(Number).map(j=>btn(b.a[j],'submitAnswer('+j+')','option')).join('')+'</div>'
 if(open||spell)content+=primary('Submit','submitAnswer()')+' '+btn('Skip','submitAnswer(null,true)')
@@ -129,15 +152,14 @@ main.innerHTML=`<div class="study"><div class="line">${btn('Save & exit','go(0)'
 scrollTo(0,0)
 if(s.end&&!s.answered){timer=setInterval(tick,500);tick()}}
 function tick(){let n=Math.ceil((db.s.end-Date.now())/1000);if(n<=0){clearInterval(timer);submitAnswer(null,false,true)}else by('clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
-function guide(b){return b.m===1?'Find the exact phrase that supports your answer. Rule out choices that add facts.':b.m===5?'Say the word in parts. Check the tricky vowel or doubled consonant. '+b.h:b.m===4?'Substitute each choice into the sentence and check its tone.':b.h}
 function submitAnswer(j,skip=false,expired=false){
 let s=db.s,b=bank[s.ids[s.i]]
 if(s.answered)return
 let value=skip?'':b.a.length>1?b.a[j]:s.draft.join('\n').trim()
 if(!skip&&!expired&&!value){alert('Add your response first.');return}
 let r={n:db.log.length,id:b.id,value,ok:b.a.length?value.toLowerCase()===b.a[0].toLowerCase():null,first:s.first?Math.round((s.first-s.started)/1000):null,time:Date.now(),seconds:Math.round((Date.now()-s.started)/1000),mode:s.mode,help:s.help,method:s.method,expired}
-learning.recordEvent(profile.player,{session:s.id,k:bankSkill(b),context:s.mode,learn:s.mode==='Learn',level:b.l,prompt:b.q,answer:value.slice(0,200),expected:b.a[0],sec:learning.seconds(),ok:r.ok,help:!!r.help})
-db.log.push(r);s.answered=true;save()
+const row=learning.recordEvent(profile.player,{ticket:s.ticket,key:teaching.identity(bankQuestion(b)),passage:b.t,hints:s.hints||0,revealed:r.ok===false,reassessment:!!s.transfer,session:s.id,k:bankSkill(b),context:s.mode,learn:s.mode==='Learn',level:b.l,prompt:b.q,answer:value.slice(0,200),expected:b.a[0],sec:learning.seconds(),ok:r.ok,help:!!r.help})
+r.help||=!!row?.repeat;delete s.example;delete s.transfer;db.log.push(r);s.answered=true;save()
 if(s.mode==='Assess')advance();else show()}
 function review(r){
 let b=bank[r.id],open=!b.a.length
@@ -160,7 +182,8 @@ return '<a data-module href="../dragonbound/#parent">Parent dashboard</a><h1>Eng
 let rows=historyFor(i),ind=rows.filter(r=>!r.help&&(r.ok??r.rating)!=null),weak=[...new Set(ind.slice(-8).filter(r=>!(r.ok??r.rating)).map(r=>bank[r.id].k))]
 return '<div class="box"><small>'+levels[level(i)]+'</small><span class="title">'+x+'</span><p>'+ind.filter(r=>r.ok??r.rating).length+' / '+ind.length+' independent successes<br>'+rows.filter(r=>r.help).length+' guided tasks</p>'+(weak.length?'Revisit · '+weak.join(', '):'')+'</div>'}).join('')+'</div><h2>Review writing</h2><p>Look for relevant, distinct ideas, specific detail and clear organisation. Mark the goal met if the response satisfies the prompt. Leave uncertain samples unrated. Times include breaks.</p>'+db.log.filter(r=>r.ok===null&&r.value).reverse().map(r=>'<details class="box"><summary>'+bank[r.id].k+' · '+esc(r.method)+' · '+(r.rating==null?'Awaiting review':r.rating?'Goal met':'Revisit')+'</summary>'+sample(r)+'<p>First input '+Number(r.first)+'s · Total '+Number(r.seconds)+'s</p><textarea aria-label="Feedback" placeholder="One strength and one next step" oninput="db.log['+Number(r.n)+'].note=this.value;save()">'+esc(r.note||'')+'</textarea>'+btn('Goal met','rate('+Number(r.n)+',true)')+btn('Revisit','rate('+Number(r.n)+',false)')+'</details>').join('')+'<h2>Answer history</h2>'+db.log.filter(r=>r.ok!==null).reverse().map(r=>'<details><summary>'+(r.ok?'Correct':'Revisit')+' · '+bank[r.id].k+' · '+new Date(r.time).toLocaleDateString('en-AU')+'</summary>'+sample(r)+'</details>').join('')}
 function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='english-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-Promise.all([import('../dragonbound/hub.mjs'),import('../dragonbound/english-bank.mjs'),import('../dragonbound/guided.mjs'),import('../dragonbound/learning.mjs'),import('../dragonbound/language.mjs')]).then(([{connect},content,guide,engine,language])=>{
+Promise.all([import('../dragonbound/hub.mjs'),import('../dragonbound/english-bank.mjs'),import('../dragonbound/guided.mjs'),import('../dragonbound/learning.mjs'),import('../dragonbound/language.mjs'),import('../dragonbound/teaching.mjs')]).then(([{connect},content,guide,engine,language,teacher])=>{
+ teaching=teacher
  bank=content.bank
  profile=connect()
  db=profile.data||{log:[],done:[],runs:[],s:null}

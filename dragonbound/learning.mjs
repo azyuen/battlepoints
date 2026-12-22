@@ -54,6 +54,14 @@ export function recordEvent(p,e){
  row.k=String(row.k)
  row.key??=row.prompt
  row.first??=row.ok
+ if(row.ok!=null){
+  const seen=db.seen??={},ticket=row.ticket
+  row.repeat=!!(ticket?.repeat||seen[row.key]!==undefined&&seen[row.key]!==ticket?.id&&!ticket?.assisted)
+  row.help=!!(row.help||ticket?.assisted||row.learn)
+  row.independent=!!(row.ok&&row.first&&!row.help&&!row.repeat)
+  seen[row.key]=true
+  delete row.ticket
+ }
  db.events.push(row)
  // Bound the rolling window in the single Firestore document. Portfolio is separate.
  if(db.events.length>480)db.events.shift()

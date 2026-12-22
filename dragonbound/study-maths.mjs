@@ -72,7 +72,7 @@ export function task(id,L,seed){
  case 51:return f(a+' and 1/'+d+' minus 1/'+(2*d)+'. Give a single fraction.',2*d*a+1,2*d,'Convert the whole number and both fractions to the same denominator.');
  case 52:return q('How many hundredths are in '+(a/100).toFixed(2)+'?',a,'Two decimal places show hundredths.');
  case 53:case 57:return q('Write '+a+'/20 as a decimal.',a/20,'Multiply the numerator and denominator by five.');
- case 54:return q('Which is larger, '+a+'.'+k+' or '+a+'.0'+k+'?',a+k/10,'Compare tenths first.');
+ case 54:return q('Which is larger, '+(seed%2?a+'.'+k+' or '+a+'.0'+k:a+'.0'+k+' or '+a+'.'+k)+'?',a+k/10,'Compare tenths first.');
  case 55:return q((a/10).toFixed(1)+' + '+(b/100).toFixed(2)+' − 0.01',a/10+b/100-.01,'Line up decimal points.');
  case 56:return q('What percentage is '+a+' out of 100?',a,'Per cent means out of 100.','%');
  case 58:case 59:case 65:return q('A $'+money+' jacket is reduced by '+percent+'%. '+(id===58?'How much is saved?':'What is the new price?'),id===58?a*b:money-a*b,'Find 5% by dividing the price by 20.','$');

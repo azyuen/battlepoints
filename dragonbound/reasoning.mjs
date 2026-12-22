@@ -8,7 +8,9 @@ export function reasoning(id,seed,L=1){
  const make=(story,fields,guide)=>({story,fields,hint:guide,guide,visual});
  const n=(label,value,unit)=>num(label,value,unit);
  if([3,4,5,19].includes(id)){
- const start=id===5?1430:720+a*60+45,wait=b*5,travel=a*7,end=start+wait+travel;
+ const offset=Math.floor(seed/168)%11
+ const start=id===5?1428+offset:720+a*60+(id===4?offset:45+offset)
+ const wait=id===4?b:b*5,travel=id===4?a*3:a*7+offset,end=start+wait+travel;
  visual={kind:'clock',start,end:L===2?start+travel:end};
  if(L===2)return make('A bell rings at '+time(start)+'. It rings again '+travel+' minutes later. When?', [stamp('Next bell',mod(start+travel,1440))],'Cross the hour boundary before adding remaining minutes.');
  if(L===3)return make('Depart at '+time(start)+', wait '+wait+' minutes, then travel '+travel+' minutes. Find total duration and arrival.',[n('Duration',wait+travel,'min'),stamp('Arrival',mod(end,1440))],'Add waiting and travel, then advance the clock.');

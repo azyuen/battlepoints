@@ -29,9 +29,9 @@ export function language(k,L,seed){
   const b=list[(seed>>>8)%list.length]
   if(k==='spelling'){
    const w=b.a[0]
-   return question(b.q+' Unscramble '+w.split('').reverse().join(' · ')+'.',w,b.h)
+   return {...question(b.q+' Unscramble '+w.split('').reverse().join(' · ')+'.',w,b.h),bankId:b.id}
   }
-  return question(b.q,b.a[0],b.h,rotate(b.a),b.t)
+  return {...question(b.q,b.a[0],b.h,rotate(b.a),b.t),bankId:b.id}
  }
  if(k==='grammar'){
   const text=L===1?'Are the '+noun+' ready?':L===2?'The '+noun+' are near '+place+'.':'Although it was late, the '+noun+' were still there.'

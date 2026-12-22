@@ -1,3 +1,4 @@
+import {worked,identity,alternative,exposed,present,support,hintFor,exampleHTML} from './teaching.mjs'
 import {log,choose,allowed,priority,level,title,recordEvent,seconds,startClock,escape as h,day,uid} from './learning.mjs'
 import {language,accepts,attachTiles} from './language.mjs'
 import {task,check,areas,examTask} from './study-maths.mjs'
@@ -9,22 +10,7 @@ const writingKeys=['ideas','craft','writing']
 const mathsKeys=[0,1,3,4,5,6,7,8,14,19,24,68,77,89,96,99,...areas.flatMap(a=>a[2])]
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const field=id=>document.getElementById(id)
-export function worked(q){
- const nums=q.prompt.match(/\d+(?:\.\d+)?/g)?.map(Number)||[]
- const [a,b,c,d]=nums
- if([3,4,5].includes(q.id)){
-  const first=60-b
-  return q.answer<first?d+' − '+b+' = '+q.answer+' minutes':first+' minutes to the hour, then '+(q.answer-first)+' more = '+q.answer+' minutes.'
- }
- if(q.id===99&&q.prompt.includes('tricycles'))return 'Start with two wheels each. '+b+' − 2 × '+a+' = '+q.answer+' extra wheels, one per tricycle.'
- if(q.id===92||q.id===98)return 'Subtract '+b+' from both sides. Divide '+(c-b)+' by '+a+' to get x = '+q.answer+'.'
- if(q.id===14)return 'Tickets cost '+a+' × $'+b+'. Subtract this and the $'+d+' fee from $'+c+' to leave $'+q.answer+'.'
- if(q.id===8)return '30 − '+a+' = '+(30-a)+' days to the end of April. '+b+' − '+(30-a)+' = '+q.answer+' days into May.'
- if(q.id===6)return a+' × 100 = '+q.answer+' cm.'
- if(q.id===10)return a+' × '+b+' = '+q.answer+' m².'
- if(q.id===9||q.id===69)return '2 × ('+a+' + '+b+') = '+q.answer+' m.'
- return q.hint+' → '+q.answer+' '+q.unit
-}
+export {worked}
 function diagnose(q,value){
  if(q.id===8&&Math.abs(+value-Number(q.answer))===1)return 'counting the starting day'
  if(q.id===6&&[10,100].includes(+q.answer/+value))return 'metric place value'
@@ -104,8 +90,8 @@ export function install(profile,subject,save,diagram=()=>''){
     if([3,4,5].includes(k))q.prompt=q.prompt.replace('How long from','A train travels from').replace('?','. How many minutes is the journey?')
    }
    q.k=k;q.level=L
-   q.key=JSON.stringify([q.prompt,q.diagram,q.passage])
-   const distance=recent.includes(q.key)?recent.length-recent.lastIndexOf(q.key):99
+   q.key=identity(q);q.extension=extension
+   const distance=exposed(p,q)?recent.length-recent.lastIndexOf(q.key):99
    if(distance>best){s.q=q;best=distance}
    if(best===99)break
   }
@@ -115,20 +101,21 @@ export function install(profile,subject,save,diagram=()=>''){
  function show(){
   if(!s)return
   if(!s.q&&!s.piece)return generate()
+  if(s.q&&!s.q.result)present(p,s.q,s.q)
   save()
   const head='<div class="line">'+button('home','Save and pause')+'<small>'+Math.floor(s.sec/60)+' / '+s.goal/60+' active min</small>'+button('end','End session')+'</div><progress style="width:100%" max="'+s.goal+'" value="'+s.sec+'"></progress>'
   if(s.piece&&!s.revised)return workshop(head)
   const q=s.q
   if(!q)return generate()
   if(!allowed(p,q.k))return paint(head+'<p>Paused by parent settings.</p>')
-  const prompt=head+'<small>'+h(title(q.k))+' · Level '+q.level+(q.transfer?' · Try another':'')+'</small><p style="white-space:pre-line">'+h(q.passage)+'</p><h2>'+h(q.prompt)+'</h2>'+diagram(q.diagram)
+  const prompt=head+(s.example?exampleHTML(s.example,q.k,diagram(s.example.diagram)):'')+'<small>'+h(title(q.k))+' · Level '+q.level+(q.transfer?' · Try another':'')+'</small><p style="white-space:pre-line">'+h(q.passage)+'</p><h2>'+h(q.prompt)+'</h2>'+diagram(q.diagram)
   if(q.result){
    paint(prompt+'<h3>'+(q.result.ok?'Correct':'Let’s work through it')+'</h3><p>Your answer · '+h(q.result.answer)+'</p><p>'+h(en?q.hint+' → '+q.answer:worked(q))+'</p>'+button('next','Continue →'))
    return
   }
   startClock(s.id+q.key)
-  paint(prompt+'<form id="response"><label>Your answer '+(q.options?'<select id="entry"><option value="">Choose…</option>'+q.options.map(o=>'<option>'+h(o)+'</option>').join('')+'</select>':'<input id="entry" maxlength="450" autocomplete="off" spellcheck="false">')+' '+h(q.unit)+'</label> <button class="primary">Check</button></form>'+button('hint','Hint')+
-   (q.help?'<p>'+h(q.hint)+'</p>':'')+(q.miss?'<p role="status">Have another go. '+h(q.error||q.hint)+'</p>':''))
+  paint(prompt+'<form id="response"><label>Your answer '+(q.options?'<select id="entry"><option value="">Choose…</option>'+q.options.map(o=>'<option>'+h(o)+'</option>').join('')+'</select>':'<input id="entry" maxlength="450" autocomplete="off" spellcheck="false">')+' '+h(q.unit)+'</label> <button class="primary">Check</button></form>'+button('hint',q.help?'Next hint':'Hint')+button('demo','Worked example')+
+   (q.help?'<p>'+h(hintFor(q.k,q.hints))+'</p>':'')+(q.miss?'<p role="status">Have another go. '+h(q.error||hintFor(q.k,2))+'</p>':''))
   const input=field('entry');input.value=q.draft||''
   input.oninput=()=>{q.draft=input.value;save()}
   if(en)attachTiles(input,q)
@@ -137,13 +124,14 @@ export function install(profile,subject,save,diagram=()=>''){
    const answer=input.value.trim()
    if(!answer||q.result)return
    const ok=en?accepts(q,answer):check(q,answer)
-   if(!ok&&!q.miss){q.miss=answer;q.error=en?'':diagnose(q,answer);return show()}
+   if(!ok&&!q.miss){q.miss=answer;q.initialHelp=!!q.help;q.error=en?'':diagnose(q,answer);return show()}
    const sec=seconds();s.sec+=sec
    q.result={answer,ok}
    const first=!q.miss&&ok
    if(!en&&q.help)observe(p,[q.k],{hint:true,adaptiveSet:true})
    if(!en)observe(p,[q.k],{first:true,ok:first,independent:first&&!q.help,context:'guided',tag:q.error||'Guided retry',adaptiveSet:true})
-   recordEvent(p,{session:s.id,k:q.k,level:q.level,guided:true,context:q.transfer?'follow-up':'guided',key:q.key,prompt:q.prompt,answer,initial:q.miss,first,ok,expected:q.answer,sec,help:!!q.help,error:q.error||(!first&&en?title(q.k):'')})
+   recordEvent(p,{ticket:q.ticket,hints:q.hints||0,reassessment:!!q.transfer,revealed:!ok||!!q.miss,passage:q.passage,diagram:q.diagram,initialHelp:q.initialHelp,session:s.id,k:q.k,level:q.level,guided:true,context:q.transfer?'follow-up':'guided',key:q.key,prompt:q.prompt,answer,initial:q.miss,first,ok,expected:q.answer,sec,help:!!q.help,error:q.error||(!first&&en?title(q.k):'')})
+   delete s.example
    if((!first||q.help)&&!q.transfer)s.follow=q.k
    show()
   }
@@ -193,7 +181,25 @@ export function install(profile,subject,save,diagram=()=>''){
    show()
   }else if(a==='resume')show()
   else if(a==='end'&&confirm('End this session? Submitted work stays saved.'))finish(false)
-  else if(a==='hint'){s.q.help=true;show()}
+  else if((a==='hint'||a==='demo')&&s?.q&&!s.q.result){
+   const q=s.q,k=q.k,L=q.level,meta={session:s.id,k,mode:'Hub',level:L}
+   if(a==='hint'){
+    q.help=true;q.hints=(q.hints||0)+1
+    support(p,q,q,'hint',meta)
+   }else{
+    const make=n=>en?language(k,L,n):q.extension?examTask(2,k,n):task(k,L,n)
+    const example=alternative(q,make)?.q
+    if(!example){q.help=true;q.hints=2;support(p,q,q,'hint',meta);return show()}
+    support(p,q,q,'example',meta,example)
+    const next=alternative(example,make,x=>exposed(p,x))?.q
+    if(next){
+     if(q.miss)recordEvent(p,{...meta,ticket:q.ticket,key:q.key,prompt:q.prompt,answer:q.miss,ok:false,expected:q.answer,help:q.initialHelp,sec:seconds()})
+     s.q={...next,k,level:L,transfer:true,extension:q.extension,key:identity(next)}
+    }else q.help=true
+    s.example=example
+   }
+   show()
+  }
   else if(a==='next'){delete s.q;generate()}
  })
  return {home,portfolio:()=>portfolio(p.learning?.portfolio||[])}
