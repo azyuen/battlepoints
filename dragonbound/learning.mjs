@@ -1,0 +1,84 @@
+import {skills} from './content.mjs'
+export const labels={grammar:'Grammar and punctuation',spelling:'Spelling and word formation',vocab:'Vocabulary',reading:'Reading comprehension',inference:'Inference and evidence',ideas:'Idea generation',craft:'Sentence and paragraph development',writing:'Structured writing'}
+export const title=k=>labels[k]||skills[k]||String(k)
+export const subject=k=>Object.hasOwn(labels,k)?'English':'Maths'
+export const escape=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+export const day=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Melbourne',year:'numeric',month:'2-digit',day:'2-digit'}).format(t)
+export const log=p=>(p.learning??={events:[],sessions:[],portfolio:[],guided:{},settings:{}})
+export function priority(p,k,now=Date.now()){
+ const rule=p.learning?.settings[k]
+ return rule&&(!rule.until||rule.until>=day(now))?rule.weight:p.priority?.includes(+k)?3:1
+}
+export const allowed=(p,k)=>priority(p,k)>0&&priority(p,subject(k))>0
+export function combatReady(p){
+ const minutes=priority(p,'minutes')===1&&!p.learning?.settings.minutes?0:priority(p,'minutes')
+ const rule=p.learning?.settings.minutes
+ return priority(p,'combat')>0&&(!rule||rule.until&&rule.until<day(Date.now())||
+  log(p).events.filter(e=>day(e.at)===day(Date.now())).reduce((n,e)=>n+e.sec,0)>=minutes*60)
+}
+export const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)
+export function evidence(rows){
+ const marked=rows.filter(e=>e.ok!=null&&!e.learn)
+ const unique=[...new Map(marked.map(e=>[e.key,e])).values()].slice(-16)
+ const n=unique.length,ind=unique.filter(e=>e.first&&!e.help)
+ const days=new Set(ind.map(e=>day(e.at))).size,contexts=new Set(ind.map(e=>e.context)).size
+ const rate=(ind.length+1)/(n+2)
+ const status=n<4?'Gathering evidence':rate<.55?'Building':rate<.75?'Developing':days<2||contexts<2?'Check transfer':'Secure'
+ const errors={}
+ for(const e of unique)if(!e.first&&e.error)errors[e.error]=(errors[e.error]||0)+1
+ const repeat=Object.keys(errors).find(k=>errors[k]>=3)
+ const slow=ind.filter(e=>e.sec>90&&e.level<=2).length
+ const note=repeat?'Review '+repeat+' together. Ask for a worked explanation.':n>=6&&slow>=4?'Check fluency aloud. Allow extra thinking time.':n>=6&&rate>.4&&rate<.65?'Mixed results. Compare strategies on two similar tasks.':''
+ return {n,rate,status,note,days,contexts}
+}
+export function level(p,k){
+ return subject(k)==='Maths'?p.skills[k]?.difficulty||1:p.learning?.levels?.[k]||1
+}
+export function recordEvent(p,e){
+ const db=log(p)
+ if(e.id&&db.events.some(r=>r.id===e.id))return
+ const row={at:Date.now(),mode:'Hub',context:'practice',sec:0,help:false,...e}
+ row.k=String(row.k)
+ row.key??=row.prompt
+ row.first??=row.ok
+ db.events.push(row)
+ // Bound the rolling window in the single Firestore document. Portfolio is separate.
+ if(db.events.length>480)db.events.shift()
+ if(row.learn||row.ok==null||subject(row.k)==='Maths'&&!row.guided)return row
+ const sample=db.events.filter(r=>r.k===row.k&&!r.learn&&r.ok!=null&&r.level===row.level).slice(-3)
+ if(new Set(sample.map(r=>r.key)).size===3&&level(p,row.k)===row.level){
+  const count=sample.filter(r=>r.first&&!r.help).length
+  const next=Math.max(1,Math.min(subject(row.k)==='Maths'?5:3,row.level+(count===3?1:count<=1?-1:0)))
+  if(subject(row.k)==='English')(db.levels??={})[row.k]=next
+  else if(p.skills[row.k])p.skills[row.k].difficulty=next
+ }
+ return row
+}
+export function choose(p,keys,now=Date.now()){
+ const rows=log(p).events
+ const score=k=>{
+  const seen=rows.filter(e=>e.k===String(k)&&!e.learn),last=seen.at(-1)
+  const {rate,n}=evidence(seen)
+  const due=last&&now-last.at>86400000*(rate>.75?7:rate>.55?3:1)
+  const gap=last?rows.length-rows.lastIndexOf(last):100
+  return priority(p,k)*(1+(n?1-rate:.5)+(due?2:0)+(!last?.first&&last?.ok!=null?2:0))*
+   (gap<=2?.02:gap<6?.4:1)*(.8+Math.random()*.4)
+ }
+ return keys.filter(k=>allowed(p,k)).map(k=>[k,score(k)]).sort((a,b)=>b[1]-a[1])[0]?.[0]
+}
+// Count visible, recently active time only. Never run during feedback or navigation.
+let active,last,touch,ms
+function tick(){
+ const now=Date.now()
+ if(active&&!document.hidden)ms+=Math.max(0,Math.min(now,touch+45000)-last)
+ last=now
+}
+if(typeof document!=='undefined'){
+ for(const name of ['keydown','pointerdown','input','scroll','visibilitychange'])
+  document.addEventListener(name,()=>{if(active){tick();touch=Date.now()}},true)
+}
+export function startClock(id){
+ if(active===id)return
+ active=id;last=touch=Date.now();ms=0
+}
+export function seconds(){tick();active=null;return Math.round((ms||0)/1000)}

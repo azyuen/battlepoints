@@ -1,0 +1,68 @@
+import {bank} from './english-bank.mjs'
+import {title,escape,choose,level} from './learning.mjs'
+export const bankSkill=b=>['ideas',/Inference|Reasoning|Assumption|Evaluation|Evidence|Interpretation/.test(b.k)?'inference':'reading',b.k==='Sentence craft'?'craft':'writing','grammar','vocab','spelling'][b.m]
+export const themes=['inference','craft','grammar','vocab','reading','spelling','inference']
+const cases=[
+ ['boats','the jetty','a ramp','wheelchair users could board','three visitors boarded independently'],
+ ['books','the library','a return chute','borrowers could return books after closing','ten books came back overnight'],
+ ['trees','the park','a water tank','seedlings could survive drought','all twelve saplings survived February'],
+ ['bikes','the school','a covered rack','seats would stay dry','no seats were wet after the storm'],
+ ['lamps','the path','a solar panel','walkers could see the steps','the lights stayed on until dawn'],
+ ['birds','the reserve','a viewing hide','visitors could watch without disturbing nests','two wrens nested beside the hide'],
+ ['buses','the station','a timetable','passengers could plan connections','fewer travellers missed the last bus'],
+ ['seeds','the garden','a fence','rabbits would stay out','no new leaves were bitten'],
+ ['benches','the square','a shade sail','people could rest in summer','six people sat there at noon']
+]
+const meanings=[
+ ['crept','moved quietly','The fox ___ past the sleeping dog.'],['persistent','unwilling to give up','Despite ten failures, she was ___.'],
+ ['fragile','easily broken','Wrap the ___ glass carefully.'],['reluctant','unwilling','He was ___ to leave his friends.'],
+ ['precise','exact','The engineer needed a ___ measurement.'],['scarce','in short supply','Water became ___ during the drought.'],
+ ['tentative','subject to change','Our plan is ___ until we see the forecast.'],['impartial','fair to both sides','The judge must remain ___.'],
+ ['ambiguous','open to more than one interpretation','The instructions were ___ so we asked for clarification.']
+]
+export function language(k,L,seed){
+ const i=seed%cases.length,[noun,place,change,why,fact]=cases[i]
+ const rotate=a=>a.slice(seed%a.length).concat(a.slice(0,seed%a.length))
+ const question=(prompt,answer,hint,options,passage='',extra={})=>({k,level:L,prompt,answer,hint,options,passage,...extra})
+ const list=bank.filter(b=>bankSkill(b)===k&&b.l===L&&b.a.length)
+ if(list.length&&(k==='spelling'||seed%5<2)){
+  const b=list[(seed>>>8)%list.length]
+  if(k==='spelling'){
+   const w=b.a[0]
+   return question(b.q+' Unscramble '+w.split('').reverse().join(' · ')+'.',w,b.h)
+  }
+  return question(b.q,b.a[0],b.h,rotate(b.a),b.t)
+ }
+ if(k==='grammar'){
+  const text=L===1?'Are the '+noun+' ready?':L===2?'The '+noun+' are near '+place+'.':'Although it was late, the '+noun+' were still there.'
+  return question('Restore capitals, punctuation and agreement. '+text.toLowerCase().replace(/[?,.]/g,'').replace(' are near',' is near').replace(' were ',' was '),text,'Check the opening capital, plural verb and end mark. Separate an introductory clause with a comma.',null,'',{exact:true})
+ }
+ if(k==='vocab'){
+  const [word,meaning,line]=meanings[(i+3*(L-1))%9]
+  return question(line+' Supply the word meaning “'+meaning+'” ('+word[0]+'…, '+word.length+' letters).',word,'Build the word from '+word.split('').reverse().join(' · ')+'.')
+ }
+ const claim='We added '+change+' at '+place
+ const passage=claim+' so '+why+'. In the first week, '+fact+'. '+(L>1?'A local paper called the project a complete success. ':'')+(L>2?'The council did not collect any figures before the change.':'')
+ if(k==='craft'){
+  const parts=['We should keep '+change+' at '+place+'.','The aim was clear: '+why+'.','For instance, '+fact+'.']
+  return question('Arrange the argument from recommendation to purpose to observation. Enter the letter sequence.',seed%2?'BCA':'CAB','Start with what should happen. Finish with a concrete observation.',null,(seed%2?[parts[2],parts[0],parts[1]]:[parts[1],parts[2],parts[0]]).map((x,j)=>'ABC'[j]+' · '+x).join('\n'))
+ }
+ const inference=k==='inference'
+ const target=inference?L===1?why:L===2?fact:'did not collect any figures before the change':L===1?change:L===2?place:fact
+ return question(inference?['','Copy the intended benefit after “so”.','Quote the observation that could support the newspaper’s opinion.','Which words after “The council” reveal why a comparison is unreliable?'][L]:['','What was added? Include the article.','Where was the change made? Include the article.','Copy the observation, leaving out the time phrase.'][L],target,'Use the exact words. Distinguish an aim from a measured result.',null,passage)
+}
+export function accepts(q,value){
+ const clean=x=>String(x).trim().replace(/\s+/g,' ')
+ const normal=x=>q.exact?clean(x):clean(x).toLowerCase().replace(/[.!]$/,'')
+ return normal(q.answer)===normal(value)
+}
+export function languageRoom(base,t,seed){
+ const q=language(t.language,t.level,seed)
+ return {name:title(q.k),scene:base.scene,clue:base.clue,skill:[t.skill],difficulty:t.level,english:q,
+ story:(q.passage?'<span style="white-space:pre-line">'+escape(q.passage)+'</span><br><br>':'')+escape(q.prompt),
+ hint:q.hint,guide:q.hint,validate:d=>accepts(q,d[0]),fields:[{label:'Your answer',type:q.options?'select':'text',options:q.options,value:q.answer}]}
+}
+export function roomSkill(p,realm){
+ const focus=themes[realm],pool=realm===6?['inference','reading','grammar','craft','vocab','spelling']:[focus,focus,focus,focus, ...({grammar:['craft'],craft:['inference'],vocab:['spelling'],reading:['inference'],spelling:['vocab'],inference:['reading']}[focus])]
+ return choose(p,pool)
+}
