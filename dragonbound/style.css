@@ -905,3 +905,5 @@ body.choosing > :is(header,main,footer){display:none}
 #learning-report details details {padding-inline:.7rem}
 .report-fields {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:.8rem; margin-block:1rem}
 .report-fields input,.report-fields select {display:block; width:100%; min-width:0; min-height:44px}
+.subject-picker {display:flex;justify-content:center;gap:.35rem;margin:.5rem auto}
+.subject-picker button {min-width:7rem}

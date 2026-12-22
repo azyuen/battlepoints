@@ -33,7 +33,7 @@ export function review(text,piece){
  }}
 }
 export function feedback(v){
- return '<h3>'+v.report.count+' words · '+v.report.paragraphs+' paragraphs</h3><p>Editing checks and reader questions. Ask a reader to judge relevance, originality and quality.</p>'+Object.entries(v.report.checks).map(([k,x])=>'<p><b>'+h(k)+'</b> · '+h(x)+'</p>').join('')
+ return (v.ai?'<p>AI reader · '+h(v.ai)+'</p>':'')+'<h3>'+v.report.count+' words · '+v.report.paragraphs+' paragraphs</h3><p>Editing checks and reader questions. Ask a reader to judge relevance, originality and quality.</p>'+Object.entries(v.report.checks).map(([k,x])=>'<p><b>'+h(k)+'</b> · '+h(x)+'</p>').join('')
 }
 export function portfolio(pieces){
  return '<h2>Writing portfolio</h2>'+([...pieces].reverse().map(p=>'<details class="box"><summary>'+h(p.genre)+' · '+h(p.topic)+' ('+p.versions.length+')</summary>'+p.notes.slice(0,4).map((x,i)=>'<p>'+stages[i]+' · '+h(x)+'</p>').join('')+p.versions.map((v,i)=>'<details><summary>'+(i?'Revision '+i:'Original')+' · '+new Date(v.at).toLocaleDateString('en-AU')+' · '+v.report.count+' words</summary><p style="white-space:pre-wrap">'+h(v.text)+'</p>'+feedback(v)+'</details>').join('')+'</details>').join('')||'<p>Your first draft and revisions will appear here.</p>')

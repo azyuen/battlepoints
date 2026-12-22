@@ -1,3 +1,4 @@
+import {endpoint,reviewEnabled} from './parent-api.mjs'
 import {realms,skills} from './content.mjs'
 import {areas} from './study-maths.mjs'
 import {escape as h,labels,day,log,evidence,subject,title} from './learning.mjs'
@@ -52,6 +53,20 @@ export function report(root,p,save,cloud){
     '<p>Previous first try · '+ratio(prev.filter(e=>e.k===k))+'</p><p>'+h(note)+(status==='Secure'?' Try an extension in a new context.':'')+'</p>')).join('')+
    detail('Question and answer history',[...rows].reverse().map(e=>'<p><b>'+day(e.at)+' · '+h(title(e.k))+' · '+e.sec+' s</b><br>'+h(e.prompt)+'<br>'+h(e.initial?e.initial+' → ':'')+h(e.answer)+' · '+(e.ok==null?'Reader review':e.ok?'Correct':'Expected '+h(e.expected))+(e.help?' · supported':'')+'</p>').join(''))+
    (sub!=='Maths'&&mode!=='Dragonbound'?portfolio(db.portfolio.filter(x=>x.versions.some(v=>day(v.at)>=from&&day(v.at)<=to))):'')
+ }
+ if(endpoint&&reviewEnabled&&db.portfolio.length){
+  const review=document.createElement('section')
+  review.innerHTML='<h3>Optional AI reader</h3><p>With parent consent, send the latest revision and topic to OpenAI for feedback. Remove personal details first. Check the suggestions with a reader.</p><button>Request feedback with PIN</button><p role="status"></p>'
+  root.append(review)
+  review.querySelector('button').onclick=async()=>{
+   const piece=db.portfolio.at(-1),version=piece.versions.at(-1),status=review.lastElementChild
+   const pin=prompt('Parent PIN to send this writing for assessment')
+   if(!pin)return
+   try{
+    const result=await cloud.review(pin,piece.topic,version.text)
+    version.ai=result.feedback;save();draw();status.textContent='Saved in the portfolio.'
+   }catch(e){status.textContent=e.message}
+  }
  }
  for(const id of ['from','to','sub','mode'])get(id).onchange=draw
  const describe=(k,v)=>k==='minutes'?v+' min':weights[v]

@@ -1,6 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Only the Admin SDK may edit policies or access parentSecrets.
+    match /learningPolicies/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, write: if false;
+    }
     // Each Google account can access only its own Dragonbound character save.
     match /players/{userId} {
       allow get: if request.auth != null && request.auth.uid == userId;

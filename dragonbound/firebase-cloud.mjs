@@ -1,3 +1,4 @@
+import {endpoint,request} from './parent-api.mjs';
 // Dragonbound cloud saves. The game remains fully playable with local storage only.
 // Firebase configuration is public web-app metadata; access is enforced by Firestore rules.
 const CONFIG = Object.freeze({
@@ -29,6 +30,7 @@ function summary(payload) {
 }
 // Existing saves are never silently replaced with a different cloud save.
 export function createCloudSave({read, apply, verify, clearDevice, prepareClearDevice, onStatusChange}) {
+  let unsubscribe;
   let ui = null, uiMode = 'profile', auth = null, store = null, Auth = null, Fire = null;
   let account = null, enabled = false, conflict = null, revision = null;
   let loading = false, busy = false, pending = null, timer = null, generation = 0, activeUpload = null, signingOut = false;
@@ -277,7 +279,11 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
       auth = Auth.getAuth(app);
       Auth.onAuthStateChanged(auth, user => {
         ++generation;
+        unsubscribe?.();
         account = user;
+        if(user&&endpoint)unsubscribe=Fire.onSnapshot(Fire.doc(store,'learningPolicies',user.uid),snap=>{
+          if(account===user&&snap.exists())document.dispatchEvent(new CustomEvent('learning-policy',{detail:snap.data().settings}))
+        },()=>{status='Could not refresh parent settings.';paint()});
         enabled = false;
         pending = null;
         conflict = null;
@@ -296,6 +302,10 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
   });
   void connect();
   return {
+    setRule:(key,rule,pin)=>request(account,{action:'rule',key,rule,pin}),
+    updatePin:(pin,next)=>request(account,{action:'pin',pin:pin||next,next}),
+    override:pin=>request(account,{action:'override',pin}),
+    review:(pin,topic,text)=>request(account,{action:'review',pin,topic,text}),
     mount(element, {mode = 'profile'} = {}) { ui = element; uiMode = mode; paint(); },
     async flush() {
       if(!account)return true;

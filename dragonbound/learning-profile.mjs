@@ -1,3 +1,4 @@
+import {log} from './learning.mjs';
 import {KEY,fresh,validate} from './state.mjs';
 import {createCloudSave} from './firebase-cloud.mjs';
 import {clearLocalSession} from './school-session.mjs';
@@ -49,6 +50,7 @@ export function connect(){
     if(get('links'))document.querySelector('main').inert=s.conflict;
   }
  });
+ document.addEventListener('learning-policy',e=>{log(player).settings=e.detail;if(!blocked){store();cloud.changed(raw)}});
  cloud.mount(get('cloud'));
  addEventListener('storage',e=>{if(e.key===KEY||e.key===null)location.reload()});
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

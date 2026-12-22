@@ -1,6 +1,6 @@
 import {report} from './report.mjs';
 import {themes,roomSkill} from './language.mjs';
-import {title,priority,allowed,combatReady,startClock,seconds} from './learning.mjs';
+import {title,priority,allowed,combatReady,log,startClock,seconds} from './learning.mjs';
 import {isVoid,voidKeys,voidBoss} from './voidlands.mjs';
 import {isEmber,emberKeys,emberBoss} from './emberfall.mjs';
 import {duneFiles,duneKeys,isDune,duneBoss} from './dunewatch.mjs';
@@ -93,6 +93,7 @@ const cloud = createCloudSave({
   go(wasCreatingHero?'atlas':'profile');
  }
 });
+document.addEventListener('learning-policy',e=>{log(state).settings=e.detail;save();if(page==='parent')parent()});
 const run=()=>state.run;
 const english=()=>state.subject==='English';
 const realmList=()=>mathsRealms.map(([name,focus],i)=>[name,english()?title(themes[i]):focus]);
@@ -176,7 +177,7 @@ document.addEventListener('click',async event=>{
 });
 function mapPage(){
  const r=run(),sel=state.dragon,mapAnchors=[[50,59.5],[28,30.5],[70,31],[17,59],[29,90],[68,90],[83,58]];
- app.innerHTML='<div class="spread" aria-label="Learning subject">'+['Maths','English'].map(v=>'<button data-subject="'+v+'" aria-pressed="'+(v===(state.subject||'Maths'))+'" class="'+(v===(state.subject||'Maths')?'primary':'')+'">'+v+'</button>').join('')+'<a data-module href="../hub/">Learning Hub ↗</a></div>'+scholarChest()+'<div class="kicker tab-caption">Chronosia · World map</div>'+(r?'<section class="panel resume-expedition"><div><small>Expedition in progress</small><b>'+esc(dungeons[r.dungeon]?.title||'Current dungeon')+'</b></div>'+button('Continue expedition →','continue','primary')+'</section>':'')+
+ app.innerHTML='<div class="subject-picker" aria-label="Learning subject">'+['Maths','English'].map(v=>'<button data-subject="'+v+'" aria-pressed="'+(v===(state.subject||'Maths'))+'" class="'+(v===(state.subject||'Maths')?'primary':'')+'">'+v+'</button>').join('')+'</div>'+scholarChest()+'<div class="kicker tab-caption">Chronosia · World map</div>'+(r?'<section class="panel resume-expedition"><div><small>Expedition in progress</small><b>'+esc(dungeons[r.dungeon]?.title||'Current dungeon')+'</b></div>'+button('Continue expedition →','continue','primary')+'</section>':'')+
  '<section class="mapframe" aria-label="Seven-realm world map"><div class="mapart"><canvas id="map" aria-label="Illustrated island kingdoms"></canvas>'+
  realmList().map(([name,subject],i)=>'<button class="maplabel '+([0,1,2,3,4,5,6].includes(i)?'available':'sealed')+'" data-realm="'+i+'" aria-pressed="false" aria-label="'+esc(name+' — '+subject)+'" style="left:'+mapAnchors[i][0]+'%;top:'+mapAnchors[i][1]+'%"><span class="realm-diamond">◇</span> '+esc(name)+'</button>').join('')+
  '</div></section><aside class="atlas-sidebar"><div id="realm-selection" class="realm-selection" hidden aria-live="polite"></div>'+
@@ -472,8 +473,9 @@ async function parentSchoolAction(action){
  if(page!=='parent')return;
  try{
   if(action==='school-pin'){
+   let old;
    if(state.schoolCombatPin){
-    const old=prompt('Enter your current parent PIN to change it:');
+    old=prompt('Enter your current parent PIN to change it:');
     if(old===null)return;
     if(!await verifyParentPin(state.schoolCombatPin,old))throw Error('Incorrect parent PIN.');
    }
@@ -483,6 +485,7 @@ async function parentSchoolAction(action){
    const repeated=prompt('Confirm your new parent PIN:');
    if(repeated===null)return;
    if(pin!==repeated)throw Error('The PIN entries do not match.');
+   await cloud.updatePin(old,pin);
    state.schoolCombatPin=await createParentPin(pin);
    try{sessionStorage.removeItem(SCHOOL_OVERRIDE_KEY)}catch{}
    save();parent();notify('Parent PIN saved. School-hours lock is active.');
@@ -491,6 +494,7 @@ async function parentSchoolAction(action){
    const pin=prompt('Parent PIN — unlock combat for 30 minutes on this device:');
    if(pin===null)return;
    if(!await verifyParentPin(state.schoolCombatPin,pin))throw Error('Incorrect parent PIN.');
+   await cloud.override(pin);
    sessionStorage.setItem(SCHOOL_OVERRIDE_KEY,JSON.stringify(newCombatOverride(state.schoolCombatPin)));
    parent();notify('Combat unlocked for 30 minutes on this device.');
   }else if(action==='school-relock'){
