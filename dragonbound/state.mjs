@@ -1,3 +1,4 @@
+import {migrate} from './progress.mjs';
 import {isVoid,voidKeys,voidBoss} from './voidlands.mjs';
 import {isEmber,emberKeys,emberBoss} from './emberfall.mjs';
 import {isDune,duneKeys,duneBoss} from './dunewatch.mjs';
@@ -90,7 +91,7 @@ export function validate(s){
  if(s.version===1){s.rpg=inventory();s.version=2;if(r?.battle)r.gatePassed=true}
  if(s.bp===undefined){s.bp=s.xp+s.coins+s.crystals;s.coins=0;s.crystals=0;}if(!ints(s.bp))throw Error('Invalid Battle Points balance.');
  validateInventory(s.rpg);if(Object.keys(s.rpg.dragons).length&&!Object.hasOwn(s.rpg.dragons,s.dragon))throw Error("Equipped dragon is missing.");
- return s;
+ return migrate(s);
 }
 export const nextFocus=s=>[0,3,2,1,...skills.map((_,i)=>i)].filter((v,i,a)=>a.indexOf(v)===i);
 export function priorities(s){return nextFocus(s).sort((a,b)=>weight(b)-weight(a));function weight(i){let v=s.skills[i];return (s.priority.includes(i)?10:0)+(v?.incorrect?3*(1-v.first/Math.max(1,v.attempted)):0)-(v?.independent||0)*.15}}

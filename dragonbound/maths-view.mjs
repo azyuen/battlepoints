@@ -1,6 +1,6 @@
 import {alternative,identity,hintFor,present,support,exampleHTML,exposed} from './teaching.mjs'
 import {install} from './guided.mjs'
-import {closePractice,allowed,uid,startClock,seconds,recordEvent} from './learning.mjs'
+import {level,estimate,closePractice,allowed,uid,startClock,seconds,recordEvent} from './learning.mjs'
 import {connect} from './learning-profile.mjs';
 import {areas,exams,label,task,examTask,check,band,levels,structure,makeSet,finish} from './study-maths.mjs';
 import {angles} from './math.mjs';
@@ -13,7 +13,7 @@ const btn=(action,title,c='')=>'<button type="button" class="'+c+'" data-do="'+a
 const primary=(a,t)=>btn(a,t,'primary');
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
 const skill=i=>p.skills[i]||{};
-const difficulty=i=>skill(i).difficulty||1;
+const difficulty=i=>level(p,i);
 const all=areas.flatMap(a=>a[2]);
 const actionNav=['Practice','Assess','Progress'];
 const icons=['x²','½','cm','∠','%','?'];
@@ -130,7 +130,7 @@ function submit(skip){
  if(!value&&!skip)return;
  accountTime();
  q.result={value,correct:check(q,value),elapsed:Math.round(r.ms/1000),help:!!r.help||r.mode==='Learn'};
- const row=recordEvent(p,{ticket:q.ticket,hints:q.hints||0,revealed:!q.result.correct,reassessment:!!q.transfer,diagram:q.diagram,session:r.id,k:q.id,level:q.L,sec:seconds(),context:r.mode,learn:r.mode==='Learn',prompt:q.prompt,key:identity(q),answer:value,expected:q.answer,ok:q.result.correct,help:q.result.help});
+ const row=recordEvent(p,{setBased:true,skipped:skip,ticket:q.ticket,hints:q.hints||0,revealed:!q.result.correct,reassessment:!!q.transfer,diagram:q.diagram,session:r.id,k:q.id,level:q.L,sec:seconds(),context:r.mode,learn:r.mode==='Learn',prompt:q.prompt,key:identity(q),answer:value,expected:q.answer,ok:q.result.correct,help:q.result.help});
  q.result.help||=!!row.repeat;delete q.example
  r.ms=0;r.help=false;r.draft='';
  if(r.mode==='Assess')next();else{save();show()}

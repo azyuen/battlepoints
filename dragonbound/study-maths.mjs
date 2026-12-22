@@ -1,3 +1,4 @@
+import {setLevel,level,estimate} from './learning.mjs'
 import {skills} from './content.mjs';
 import {time,angles} from './math.mjs';
 import {observe,record} from './state.mjs';
@@ -145,7 +146,7 @@ export function finish(p,run,now=Date.now()){
   const {id,L,qs}=set;
   const score=qs.filter(q=>q.result.correct&&!q.result.help).length;
   total+=qs.length;correct+=score;
-  const prev=p.skills[id]?.difficulty||1;
+  const prev=level(p,id);
   for(const q of qs){
    const {help,correct:ok,elapsed}=q.result;
    seconds+=elapsed;
@@ -159,11 +160,11 @@ export function finish(p,run,now=Date.now()){
    passed++;
    if(L===prev)eligible++;
    v.masteredTiers??=[];
-   if(!v.masteredTiers.includes(L))v.masteredTiers.push(L);
-   if(L===prev)v.difficulty=Math.min(5,L+1);
+   if((!run.id||estimate(p.learning,id).mastered)&&!v.masteredTiers.includes(L))v.masteredTiers.push(L);
+   if(L===prev)setLevel(p,id,L+1);
    v.failedTier=null;
   }else if(L===prev){
-   if(v.failedTier===L||score<set.required-1)v.difficulty=Math.max(1,L-1);
+   if(v.failedTier===L||score<set.required-1)setLevel(p,id,L-1);
    v.failedTier=L;
   }
  }

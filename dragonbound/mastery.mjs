@@ -1,6 +1,6 @@
 import {alternative,answerText,identity,exposed,present,support} from './teaching.mjs'
 import {languageRoom} from './language.mjs';
-import {level as skillLevel,recordEvent,seconds} from './learning.mjs';
+import {level as skillLevel,setLevel,estimate,recordEvent,seconds} from './learning.mjs';
 import {isVoid,voidQuestion,voidBoss} from './voidlands.mjs';
 import {isEmber,emberQuestion,emberBoss} from './emberfall.mjs';
 import {isDune,duneQuestion,duneBoss} from './dunewatch.mjs';
@@ -24,7 +24,7 @@ export function openSet(s,base){
  const r=s.run;
  if(r.set||r.cleared)return r.set;
  const key=r.dungeon==='tower'&&!s.history.length&&!r.hardMode?'tutorial':r.dungeon;
- const skill=(key==='crown'&&r.reviewId===undefined?crownSkills[r.step]:undefined)??base.skill[0],level=s.skills[skill]?.difficulty||r.reviewLevel||1;
+ const skill=(key==='crown'&&r.reviewId===undefined?crownSkills[r.step]:undefined)??base.skill[0],level=skillLevel(s,skill);
  const type=isVoid(key)||isEmber(key)||isDune(key)||isElder(key)||isCrystal(key)?base.type:isStormEducation(key)&&r.reviewId===undefined?stormRooms(key)[r.step].type:isFrost(key)&&r.reviewId===undefined?frostRoom(key,r.step)[2]:classification(key,r.step,skill,level,r.reviewId!==undefined);
  const [count,required]=(key==="elder-guardian"&&r.step===6||voidBoss(key,r.step)||emberBoss(key,r.step)||duneBoss(key,r.step)||crystalBoss(key,r.step))?[3,3]:rules[type],set={key,skill,level,type,required,seeds:[],answers:[],index:0,phase:'question',hints:0,demos:0,developer:false};
  if(r.language){
@@ -109,11 +109,12 @@ export function submit(s,q){
  t.answers.push(a);t.phase='feedback';
  if(!a.developer){
   const context=r.dungeon+'/'+q.name;
-  const row=recordEvent(s,{ticket,hints:t.hints,demos:t.demos,revealed:!ok,reassessment:!!t.reassessment,mode:'Dragonbound',session:r.id,step:r.step,type:t.type,context,k:t.language??q.skill[0],level:t.level,sec:seconds(),ok,help,error:ok?'':t.language||tag,prompt:q.story.replace(/<[^>]+>/g,' ').slice(0,450),key:ticket.key,answer:JSON.stringify(d),expected:answerText(q)});
+  const row=recordEvent(s,{setBased:true,ticket,hints:t.hints,demos:t.demos,revealed:!ok,reassessment:!!t.reassessment,mode:'Dragonbound',session:r.id,step:r.step,type:t.type,context,k:t.language??q.skill[0],level:t.level,sec:seconds(),ok,help,error:ok?'':t.language||tag,prompt:q.story.replace(/<[^>]+>/g,' ').slice(0,450),key:ticket.key,answer:JSON.stringify(d),expected:answerText(q)});
   a.independent=!!row?.independent;a.repeat=!!row?.repeat
+  for(const flag of ['previouslyMastered','newMastery','retainedMastery','improved','retention'])if(row?.[flag]!=null)a[flag]=row[flag]
   if(t.language)return true;
   for(let i=0;i<a.hints+a.demos;i++)observe(s,q.skill,{hint:true,context});
-  observe(s,q.skill,{first:true,ok,independent,tag,context,adaptiveSet:true});
+  observe(s,[q.skill[0]],{first:true,ok,independent:a.independent,tag,context,adaptiveSet:true});
   (s.assessments??=[]).push({...a,run:r.id,step:r.step,skills:q.skill,level:t.level,context,prompt:q.story,seed:t.seeds[t.index],question:t.index+1,type:t.type});
  }
  return true;
@@ -124,10 +125,25 @@ export function advance(s,base){
   t.index++;delete t.ticket;delete t.reassessment;t.phase='question';t.hints=t.demos=0;t.developer=false;t.legacyAssist=false;r.draft={};delete r.devFilled;return true;
  }
  t.phase='result';const summary=result(t,r.hardMode);
- if(!t.language&&!t.answers.some(a=>a.developer)){
-  (s.encounters??=[]).push({...summary,run:r.id,dungeon:r.dungeon,step:r.step,skill:t.skill,level:t.level,type:t.type,date:new Date().toISOString()});
+ if(!t.answers.some(a=>a.developer)){
+  const k=t.language??t.skill,stats=estimate(s.learning,k)
+  const certified=summary.independent>=t.required
+  const completion=summary.passed?certified?'independent':'assisted':'practice'
+  const evidence={...summary,run:r.id,dungeon:r.dungeon,step:r.step,skill:k,level:t.level,
+   type:t.type,date:new Date().toISOString(),completion,required:t.required,
+   newMastery:t.answers.some(a=>a.newMastery),previouslyMastered:t.answers.some(a=>a.previouslyMastered),
+   retainedMastery:t.answers.some(a=>a.retainedMastery),status:stats.status}
+  ;(s.encounters??=[]).push(evidence)
+  if(!t.language){
+   const v=s.skills[t.skill]??=record()
+   if(evidence.newMastery)(v.masteredTiers??=[]).push(t.level)
+   if(skillLevel(s,k)===t.level){
+    const down=summary.score<t.required-1||!summary.passed&&v.failedTier===t.level
+    setLevel(s,k,t.level+(certified?1:down?-1:0))
+   }
+   v.failedTier=summary.passed?null:t.level
+  }
  }
- if(!t.language&&!t.answers.some(a=>a.developer)){const v=s.skills[t.skill]??=record();v.masteredTiers??=[];const mastered=summary.independent>=t.required;const novel=mastered&&!v.masteredTiers.includes(t.level);if(novel)v.masteredTiers.push(t.level);v.difficulty=mastered?Math.min(5,t.level+1):summary.score<t.required-1||(!summary.passed&&v.failedTier===t.level)?Math.max(1,t.level-1):t.level;v.failedTier=summary.passed?null:t.level;const evidence=s.encounters.at(-1);evidence.newMastery=novel;evidence.newLearning=novel||!v.masteredTiers.includes(t.level);}
  if(summary.passed){
   r.cleared=true;
   if(r.reviewId===undefined){r.ledger[r.step]={...summary,level:t.level};r.clues[r.step]=base.clue;}

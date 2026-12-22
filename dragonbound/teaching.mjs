@@ -1,3 +1,4 @@
+import {recordHelp} from './progress.mjs'
 // The identity describes what the learner sees. Never include a random seed,
 // session, module, skill alias, answer, or the order of multiple-choice options.
 import {angles,time} from './math.mjs'
@@ -31,6 +32,7 @@ export function support(p,q,holder,kind,meta,example){
  ticket.assisted=true
  db.seen[ticket.key]=true
  if(example)db.seen[identity(example)]=true
+ recordHelp(db,meta,kind)
  const rows=db.support??=[]
  rows.push({id:uid(),at:Date.now(),kind,key:ticket.key,k:String(meta.k),...meta,
   prompt:q.english?.prompt||q.prompt||q.story,example:example&&identity(example)})

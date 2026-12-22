@@ -158,7 +158,7 @@ if(s.answered)return
 let value=skip?'':b.a.length>1?b.a[j]:s.draft.join('\n').trim()
 if(!skip&&!expired&&!value){alert('Add your response first.');return}
 let r={n:db.log.length,id:b.id,value,ok:b.a.length?value.toLowerCase()===b.a[0].toLowerCase():null,first:s.first?Math.round((s.first-s.started)/1000):null,time:Date.now(),seconds:Math.round((Date.now()-s.started)/1000),mode:s.mode,help:s.help,method:s.method,expired}
-const row=learning.recordEvent(profile.player,{ticket:s.ticket,key:teaching.identity(bankQuestion(b)),passage:b.t,hints:s.hints||0,revealed:r.ok===false,reassessment:!!s.transfer,session:s.id,k:bankSkill(b),context:s.mode,learn:s.mode==='Learn',level:b.l,prompt:b.q,answer:value.slice(0,200),expected:b.a[0],sec:learning.seconds(),ok:r.ok,help:!!r.help})
+const row=learning.recordEvent(profile.player,{skipped:skip,expired,ticket:s.ticket,key:teaching.identity(bankQuestion(b)),passage:b.t,hints:s.hints||0,revealed:r.ok===false,reassessment:!!s.transfer,session:s.id,k:bankSkill(b),context:s.mode,learn:s.mode==='Learn',level:b.l,prompt:b.q,answer:value.slice(0,200),expected:b.a[0],sec:learning.seconds(),ok:r.ok,help:!!r.help})
 r.help||=!!row?.repeat;delete s.example;delete s.transfer;db.log.push(r);s.answered=true;save()
 if(s.mode==='Assess')advance();else show()}
 function review(r){

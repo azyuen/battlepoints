@@ -25,7 +25,7 @@ test('a worked clock replaces the slot and never renders from the active answer'
  const ex=teach(p,base,'example'),next=question(r,base)
  assert.ok(distinct(q,ex)&&distinct(ex,next))
  assert.notEqual(identity(q),identity(next))
- assert.equal(exampleHTML(ex,0).includes(time(q.clock)),false)
+ assert.doesNotMatch(exampleHTML(ex,0),new RegExp('(^|[^0-9])'+time(q.clock)))
  assert.ok(exposed(p,q)&&exposed(p,ex))
  assert.deepEqual(r.draft,{})
  assert.deepEqual(p.learning.support.map(x=>x.kind),['hint','example'])
