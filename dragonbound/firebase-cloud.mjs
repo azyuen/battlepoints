@@ -22,6 +22,7 @@ const messageFor = e => {
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Sign-in cancelled.';
   if (code === 'permission-denied' || code === 'firestore/permission-denied') return 'Firestore access denied. Create the database and publish the security rules in FIREBASE_SETUP.md.';
   if (!navigator.onLine) return 'Offline: progress stays saved on this device.';
+  if(e instanceof TypeError&&e.message.includes('import'))return 'Cloud unavailable. Progress is saved on this device.';
   return 'Cloud connection failed. Your browser save is safe. ' + (e?.message || code || '');
 };
 function summary(payload) {
@@ -207,7 +208,12 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
       if(endpoint)await request(account,{action:'override',pin})
       else if(!await verifyParentPin(remote.schoolCombatPin,pin))throw Error('Incorrect PIN.')
      }
-     const merged=isOtherOwner()?remote:reconcile(device?local:remote,device?remote:local,remote)
+     // A PIN or restriction created offline must survive restoring a stale
+     // character. Only trust local policy for a previously linked device.
+     const newer=localStorage.getItem(ownerKey)===uid&&local.schoolCombatPin&&
+      (!remote.schoolCombatPin||(local.learning?.policyAt||0)>(remote.learning?.policyAt||0))
+     const policy=newer?{...local,schoolCombatPin:remote.schoolCombatPin||local.schoolCombatPin}:remote
+     const merged=isOtherOwner()?remote:reconcile(device?local:remote,device?remote:local,policy)
      if(policyData&&endpoint){
       const db=merged.learning??={events:[],sessions:[],portfolio:[],guided:{},settings:{}}
       Object.assign(db,policyData)

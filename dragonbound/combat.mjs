@@ -1,3 +1,6 @@
+import {recordEvent} from './learning.mjs'
+import {present,support,exposed} from './teaching.mjs'
+import {example} from './spells.mjs'
 import {rewardDragon} from './rpg.mjs';
 import {available,challenge,correct,spells,forms} from './spells.mjs';
 import {observe} from './state.mjs';
@@ -22,6 +25,15 @@ const strong=(s,id)=>{const v=s.skills[id];return !!v&&v.independent>=4&&v.indep
 export const choices=(s,b)=>available(b.id,b.phase,strong(s,1),s.run.hardMode);
 export function threat(b){const e=enemies[b.id],i=b.id==='palace'?b.phase:(b.round-1)%e.attacks.length;return {name:e.attacks[i][0],damage:e.attacks[i][1],weak:e.weak[i%e.weak.length]}}
 export const phaseName=b=>b.id==='palace'?forms[b.phase]:enemies[b.id].name;
+// Educational guardian cards have their own instrument UI. Their question
+// identity must include the route or tile data shown beside the prompt.
+function spellQuestion(q){
+ return {prompt:q.prompt,diagram:{kind:q.kind,items:q.items,routes:q.routes,ticks:q.ticks,unit:q.unit}}
+}
+export function presentCard(s){
+ const b=s.run.battle
+ if(!b.sim&&!b.developer&&b.status==='aim')return present(s,spellQuestion(card(b)),b.cards[b.index])
+}
 export function prepare(s,key){
  const b=s.run.battle;if(!['intro','ready'].includes(b.status)||!choices(s,b).includes(key))return false;
  b.key=key;b.answers=[];b.index=0;
@@ -33,7 +45,7 @@ export function prepare(s,key){
   let seed=(b.seed+Math.imul(b.round,2654435761)+Math.imul(i+1,2246822519))>>>0,q;
   for(let j=0;j<200;j++){
    q=challenge(k,seed,level,i);
-   if(!b.seen?.includes(JSON.stringify([q.prompt,q.items,q.routes])))break;
+   if(!b.seen?.includes(JSON.stringify([q.prompt,q.items,q.routes]))&&(j>=64||!exposed(s,spellQuestion(q))))break;
    seed=(seed+7919)>>>0;
   }
   (b.seen??=[]).push(JSON.stringify([q.prompt,q.items,q.routes]));
@@ -45,7 +57,12 @@ export function prepare(s,key){
 export function card(b){const c=b.cards[b.index];return challenge(c.key,c.seed,c.level,b.index)}
 function resetCard(b){b.status='aim';b.hint=false;b.elapsed=0;b.draft=structuredClone(card(b).initial)}
 export function hint(s){
- const b=s.run.battle;if(b.status!=='aim'||b.hint||s.run.hardMode)return false;b.hint=true;return true;
+ const b=s.run.battle;if(b.status!=='aim'||b.hint||s.run.hardMode)return false;b.hint=true
+ if(!b.sim&&!b.developer){
+  const q=card(b)
+  support(s,spellQuestion(q),b.cards[b.index],'hint',{k:q.skill,session:s.run.id,mode:'Dragonbound',level:q.level})
+ }
+ return true;
 }
 export function seal(s,timedOut=false){
  const r=s.run,b=r.battle;if(b.status!=='aim'||b.answers.length!==b.index)return false;
@@ -53,9 +70,14 @@ export function seal(s,timedOut=false){
  b.answers.push(a);b.history.push(a);
  if(!b.sim&&!b.developer){
   const context=r.dungeon+'/'+spells[q.key][0],tag=timedOut?'Timer expired':'Instrument setting';
+  const ticket=presentCard(s)
+  const row=recordEvent(s,{...spellQuestion(q),ticket,key:ticket.key,mode:'Dragonbound',session:r.id,
+   dungeon:r.dungeon,k:q.skill,level:q.level,context,sec:Math.round(b.elapsed/1000),ok,help:b.hint,hints:Number(b.hint),
+   expired:timedOut,revealed:!ok&&!timedOut,error:ok||timedOut?'':tag,answer:JSON.stringify(b.draft),expected:example(q)})
+  a.independent=!!row.independent
   if(b.hint)observe(s,[q.skill],{hint:true,context});
   // A timer expiry is recorded separately and never lowers the learner's level.
-  if(!timedOut)observe(s,[q.skill],{first:true,ok,independent:a.independent,context,tag});
+  if(!timedOut)observe(s,[q.skill],{first:true,ok,independent:a.independent,context,tag,adaptiveSet:true});
   (s.assessments??=[]).push({...a,skills:[q.skill],run:r.id,battleSeed:b.seed,round:b.round,phase:b.phase,step:7,type:'spell',context,seed:b.cards[b.index].seed,hints:Number(b.hint),demos:0,tag:ok?'':tag});
  }
  b.status='feedback';

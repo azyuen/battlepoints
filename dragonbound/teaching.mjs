@@ -4,26 +4,14 @@ import {recordHelp} from './progress.mjs'
 import {angles,time} from './math.mjs'
 import {escape as h,log,uid} from './learning.mjs'
 
-export function fingerprint(text){
- let a=2166136261,b=5381
- for(let i=0;i<text.length;i++){
-  a=Math.imul(a^text.charCodeAt(i),16777619)
-  b=Math.imul(b,33)^text.charCodeAt(i)
- }
- return (a>>>0).toString(36)+'.'+(b>>>0).toString(36)
-}
-export function identity(raw){
- const q=raw.english||raw
- if(q.bankId!=null)return 'bank.'+q.bankId
- const text=(q.prompt??q.story??'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()
- return fingerprint(JSON.stringify([text,q.passage||'',q.diagram||null,q.clock,q.scale,q.given,q.line,q.models,q.lineChoice,q.construct,q.fields?.map(f=>[f.label,f.unit,f.options?.slice().sort()]),q.options?.slice().sort()]))
-}
-export const exposed=(p,q)=>p.learning?.seen?.[identity(q)]!==undefined
+import {identity,legacyKey} from './identity.mjs'
+export {identity,fingerprint} from './identity.mjs'
+export const exposed=(p,q)=>p.learning?.seen?.[identity(q)]!==undefined||!!p.learning?.legacySeen?.[legacyKey(q)]
 export function present(p,q,holder){
  const db=log(p),key=identity(q),seen=db.seen??={}
  if(holder.ticket?.key!==key)holder.ticket={key,id:uid()}
  const ticket=holder.ticket
- if(seen[key]===undefined)seen[key]=ticket.id
+ if(seen[key]===undefined)seen[key]=db.legacySeen?.[legacyKey(q)]?true:ticket.id
  if(seen[key]!==ticket.id&&!ticket.assisted)ticket.repeat=true
  return ticket
 }
@@ -53,7 +41,9 @@ export function hintFor(k,step=1){
  const i=Number(k)
  if(step===1)return i<=5||i>=16&&i<=19?'Find the starting point. Are you reading a time, measuring a gap or moving a hand?':
   i>=21&&i<=67?'Name the whole first. Which parts or groups belong to it?':'What are you finding? Pick out the useful facts and the unit for your answer.'
- if([0,1,2,16,17].includes(i))return 'The short hand moves gradually. Look back to the last hour it passed. Count minute marks from the top.'
+ if(i===16)return 'A quarter of an hour is fifteen minutes. For “to”, work backwards from the named hour.'
+ if(i===17)return 'Check morning or afternoon. Count from midnight and keep the minutes unchanged.'
+ if([0,1,2].includes(i))return 'The short hand moves gradually. Look back to the last hour it passed. Count minute marks from the top.'
  if([3,4,5,19].includes(i))return 'Break the journey at an hour mark. For a starting time, work backwards from the finish.'
  if(i===18)return 'Convert the whole minutes first. Keep any extra seconds separate until the end.'
  if(i===8)return 'Mark the starting date. Count the jumps between dates and check the length of each month.'
@@ -114,12 +104,31 @@ function equation(q,k){
    return mins<toHour?d+' − '+b+' minutes':toHour+' minutes to the hour + '+(mins-toHour)+' more minutes'
   }
   if(q.id===8&&!text.includes('camp'))return '30 − '+a+' days remain in April. Take these from '+b+' to find the day in May.'
+  if(q.id===7&&q.diagram)return q.diagram.scale*10+' ÷ 10 = '+q.diagram.scale+' per interval. Count '+q.diagram.mark+' intervals.'
   if(q.id===6)return a+' × 100 cm'
   if(q.id===18)return a+' × 60 + '+b+' seconds'
   if(q.id===9||q.id===69)return '2 × ('+a+' + '+b+') metres around the boundary'
   if(q.id===10)return a+' × '+b+' square metres'
   if(q.id===11)return a+' × '+b+' × '+c+' cubic centimetres'
   if(q.id===14)return '$'+c+' − ('+a+' × $'+b+') − $'+d
+  if(q.id===16)return 'Count back fifteen minutes from '+a+' o’clock. Move to the previous hour and use 60 − 15 for the minutes.'
+  if(q.id===17)return 'Keep the minutes. The afternoon hour is '+a+' + 12.'
+  if([21,36,38].includes(q.id))return 'Put the '+b+' selected strips over the '+a+' equal strips. Simplify if possible.'
+  if([22,42,44].includes(q.id))return 'The denominator scales by '+c+' ÷ '+b+' = '+c/b+'. Do the same to the numerator. '+a+' × '+c/b
+  if([24,41,46].includes(q.id))return 'Compare equal counts of pieces. Each 1/'+b+' is larger than 1/'+d+', so choose the fraction with the larger pieces.'
+  if([25,30,39].includes(q.id))return 'One part is '+a+' ÷ '+c+' = '+a/c+' km. Take '+b+' parts.'
+  if([26,27,48,50].includes(q.id))return 'Both pieces have size 1/'+b+'. Keep that size and count the pieces. ('+a+(text.includes('−')?' − ':' + ')+c+') / '+b
+  if([28,60].includes(q.id))return 'Each whole has '+c+' parts. ('+a+' × '+c+' + '+b+') / '+c
+  if([31,63].includes(q.id))return 'One part is '+c+' ÷ '+a+' = '+c/a+'. The whole needs '+b+' parts.'
+  if([33,61].includes(q.id))return 'Split each piece into '+d+' equal parts. ('+a+' × '+c+') / ('+b+' × '+d+')'
+  if(q.id===49)return 'Split each 1/'+b+' into two. 2/'+d+' + 1/'+d+' = 3/'+d+'. Simplify if possible.'
+  if([58,59,65].includes(q.id))return 'One per cent is $'+a+' ÷ 100. The saving is $'+a+' × '+b+' ÷ 100'+(q.id===58?'':'. Take that saving from $'+a+'.')
+  if(q.id===68)return 'Leave out the starting corner and its two neighbours. '+a+' − 3'
+  if(q.id===70&&text.includes('cut away'))return 'Whole rectangle minus missing square. '+a+' × '+b+' − '+c+' × '+c
+  if(q.id===71)return 'The two angles add to a straight angle. 180° − '+a+'°'
+  if(q.id===72)return 'Four quarter turns make one full turn. Keep '+a%4+' quarter turns and multiply by 90°.'
+  if(q.id===74||q.id===75)return 'Move right along x and up along y. ('+a+' + '+c+', '+b+' + '+d+')'
+  if(q.id===76)return 'Each layer has '+b+' × '+c+' cubes. Multiply by '+a+' layers.'
   if(q.id===92||q.id===98)return 'Subtract '+b+' on both sides. Then divide '+(c-b)+' by '+a+'.'
   if(q.id===99&&text.includes('tricycles'))return b+' − 2 × '+a+' extra wheels. Each extra wheel means one tricycle.'
  }
@@ -140,15 +149,40 @@ function visual(q,k){
   return svg('Short hand for hours, long hand for minutes · '+time(t).split(' ')[0],'<g transform="translate(150 56)"><circle r="53"/>'+Array.from({length:60},(_,i)=>'<path transform="rotate('+i*6+')" d="M0 -51v'+(i%5?3:7)+'"/>').join('')+'<path transform="rotate('+a.hour+')" stroke-width="5" d="M0 0V-28"/><path transform="rotate('+a.minute+')" stroke="#2eada4" stroke-width="3" d="M0 0V-43"/></g>')
  }
  const text=q.prompt||q.story
- const fraction=text.match(/(\d+)\/(\d+)/)
- const parts=q.given||fraction&&{n:+fraction[1],d:+fraction[2]}
+ const fraction=([23,45].includes(q.id)?q.answer:text).match(/(\d+)\/(\d+)/)
+ const strips=text.match(/into (\d+) equal strips.*?is (\d+) strips/)
+ const parts=q.given||(strips?{n:+strips[2],d:+strips[1]}:fraction&&{n:+fraction[1],d:+fraction[2]})
  if(parts&&parts.d>0&&parts.d<=40&&parts.n<=parts.d){
   const w=280/parts.d
-  return svg(parts.n+' of '+parts.d+' equal parts',Array.from({length:parts.d},(_,i)=>'<rect x="'+(10+i*w)+'" y="31" width="'+w+'" height="48" fill="'+(i<parts.n?'#2eada4':'none')+'"/>').join(''))
+  return svg(([23,45].includes(q.id)?'After grouping · ':'')+parts.n+' of '+parts.d+' equal parts',Array.from({length:parts.d},(_,i)=>'<rect x="'+(10+i*w)+'" y="31" width="'+w+'" height="48" fill="'+(i<parts.n?'#2eada4':'none')+'"/>').join(''))
  }
  const [a,b,c,d]=text.match(/\d+(?:\.\d+)?/g)?.map(Number)||[]
- if([3,4,5,19].includes(+k)&&text.includes(':'))return svg('Start → hour marks → finish','<path d="M12 58H286l-9 -6M286 58l-9 6M16 45v26M151 45v26M270 45v26"/>')
- if([9,10,11,69,70,76].includes(+k)&&a&&b)return svg('Sketch · '+a+' by '+b+([11,76].includes(+k)?' by '+c:''),'<path d="M67 17h160v78H67Z'+(+k===70?'M195 17v32h32':'')+'"/>'+([11,76].includes(+k)?'<path d="M67 17l19 -12h160v78l-19 12M227 17l19 -12"/>':''))
+ if([3,4,5].includes(q.id)&&text.includes(':')){
+  const total=+q.answer
+  const marks=[]
+  for(let m=60-b;m<total;m+=60)marks.push(18+264*m/total)
+  const caption='Start at '+a+':'+String(b).padStart(2,'0')+'. Cross '+marks.length+' hour marks to reach '+c+':'+String(d).padStart(2,'0')+'.'
+  return svg(caption,'<path d="M18 58H282l-9 -6M282 58l-9 6M18 45v26M282 45v26"/>'+
+   marks.map(x=>'<path d="M'+x+' 35v46" stroke="#258978" stroke-width="4"/>').join('')+
+   '<g fill="currentColor" stroke="none" font-size="16"><text x="12" y="24">Start</text><text x="238" y="24">Finish</text></g>')
+ }
+ if(q.scale!=null&&Number.isFinite(q.scale))return svg('Each of the ten spaces is 5 metres. The pointer is at mark '+q.scale+'.','<path d="M10 65H290"/>'+
+  Array.from({length:11},(_,i)=>'<path d="M'+(10+28*i)+' 58v16"/>').join('')+'<path stroke="#258978" d="M'+(10+28*q.scale)+' 10v40l-7 -7m7 7l7 -7"/>')
+ if(q.id===68||q.id===73){
+  const point=i=>[150+51*Math.sin(i*2*Math.PI/a),56-51*Math.cos(i*2*Math.PI/a)].join(',')
+  const outline='<polygon points="'+Array.from({length:a},(_,i)=>point(i)).join(' ')+'"/>'
+  const lines=q.id===68?Array.from({length:a-3},(_,i)=>'<path stroke="#258978" d="M150 5L'+point(i+2)+'"/>').join(''):
+   Array.from({length:a},(_,i)=>'<path stroke="#258978" stroke-dasharray="4 3" transform="rotate('+i*180/a+' 150 56)" d="M150 4v104"/>').join('')
+  return svg(q.id===68?'Join the top corner to each non-neighbour.':'Each dashed line divides the shape into mirror halves.',outline+lines)
+ }
+ if(q.id===71){
+  const rad=a*Math.PI/180
+  return svg(a+'° and the missing angle share a straight line.','<path d="M30 94H270M150 94l'+(80*Math.cos(rad))+' '+(-80*Math.sin(rad))+'"/><path stroke="#258978" d="M180 94 A30 30 0 0 0 '+(150+30*Math.cos(rad))+' '+(94-30*Math.sin(rad))+'"/>')
+ }
+ if(q.id===72)return svg('Face north. Each clockwise quarter turn moves the arrow by 90 degrees.','<circle cx="150" cy="56" r="45"/><path d="M150 11v90M105 56h90" stroke-dasharray="3 3"/><path stroke="#258978" stroke-width="4" transform="rotate('+(a*90)+' 150 56)" d="M150 56v-42l-6 9M150 14l6 9"/>')
+ if(q.id===70&&text.includes('path runs'))return svg('Remove the inner square. Take two path widths off each side.','<rect x="100" y="6" width="100" height="100" fill="#2eada4"/><rect x="125" y="31" width="50" height="50" fill="white"/>')
+ const solid=[11,76].includes(+k)&&!!c
+ if([9,10,11,69,70,76].includes(+k)&&a&&b)return svg('Sketch · '+a+' by '+b+(solid?' by '+c:''),'<path d="M67 17h160v78H67Z'+(+k===70?'M195 17v32h32':'')+'"/>'+(solid?'<path d="M67 17l19 -12h160v78l-19 12M227 17l19 -12"/>':''))
  if([74,75].includes(+k)&&text.startsWith('Translate'))return svg('Move right '+c+', then up '+d,'<path d="M34 10v87h250M60 83h165V18l-6 9M225 18l6 9"/><circle cx="60" cy="83" r="4"/>')
  if(+k===6&&text.includes('ribbon'))return svg('Each metre contains one hundred centimetres.','<path d="M12 68H288"/>'+Array.from({length:11},(_,i)=>'<path d="M'+(12+27.6*i)+' 68v-'+(i%5?14:30)+'"/>').join(''))
  return ''

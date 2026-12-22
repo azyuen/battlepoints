@@ -1,3 +1,4 @@
+import {rememberLegacy} from './identity.mjs'
 // Numeric IDs remain valid in saves and room seeds. Only equivalent concepts
 // share a record. E.g. comparing unit fractions is narrower than ordering them.
 export const aliases={40:29,44:22,45:23,46:24,48:26,50:27,60:28,61:33,62:34,63:31,69:9}
@@ -33,7 +34,7 @@ export function estimate(db,k,now=Date.now(),config={}){
 }
 export function recordHelp(db,meta,kind,at=Date.now()){
  const a=(db.profiles??={})[canonical(meta.k)]??=empty()
- a.lastHelp=at
+ if(!meta.automatic)a.lastHelp=Math.max(a.lastHelp||0,at)
  if(kind==='hint')a.hints++
  if(kind==='example')a.demos++
  if(!a.next)a.next=at+DAY
@@ -43,7 +44,7 @@ function snapshot(db,e){
  const code=date+'/'+e.mode+'/'+(Number.isInteger(+e.k)?'Maths':'English')+'/'+e.level
  const row=rows[code]??={attempts:0,sec:0,independent:0,correct:0,assisted:0,assistedCorrect:0}
  row.sec+=e.sec||0
- if(e.ok!=null){
+ if(e.ok!=null&&!e.skipped&&!e.expired){
   row.attempts++
   if(e.assessment){row.independent++;row.correct+=Number(e.independent)}
   if(e.help||e.initial){row.assisted++;row.assistedCorrect+=Number(e.ok)}
@@ -56,7 +57,7 @@ export function track(db,e,legacy=false){
  const before=estimate(db,k,now)
  a.sec+=e.sec||0
  a.last=now
- if(e.ok==null){snapshot(db,e);return}
+ if(e.ok==null||e.skipped||e.expired){snapshot(db,e);return}
  a.attempts++
  if(!e.repeat)a.distinct++
  if(!e.ok||e.initial)a.incorrect++
@@ -90,6 +91,7 @@ export function track(db,e,legacy=false){
    a.lastRetained=false
   }else if(delayed)a.consolidate=false
   if(!a.next||delayed||!e.independent||!previous)a.next=now+limits.intervals[a.stage]*DAY
+  if(e.reassessment)a.lastPractice=now
   a.sample.push({date,session:e.session,context,level:e.level,ok:e.independent})
   if(a.sample.length>limits.window)a.sample.shift()
  }else if(!e.repeat&&!e.skipped){
@@ -115,10 +117,12 @@ export function migrate(p){
  if(!db||db.schema===3)return p
  db.schema=3
  db.seen??={}
+ for(const r of p.english?.log||[])if(Number.isInteger(r.id))db.seen['bank.'+r.id]=true
  for(const [index,e] of db.events.entries()){
   if(!e||typeof e!=='object'||!Number.isFinite(e.at))throw Error('Invalid learning event')
   e.id??='old-'+e.at+'-'+index
   e.key??=e.prompt||e.id
+  rememberLegacy(db,e)
   e.first??=e.ok
   e.repeat=!!db.seen[e.key]
   db.seen[e.key]=true

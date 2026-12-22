@@ -34,7 +34,7 @@ import {battleView} from './combat-view.mjs';
 import {enemies} from './combat.mjs';
 import {allPlans} from './math.mjs';
 let developerMode=false, unlockBackup=null;
-const devAllowed=()=>state.name==='Arkon_Den';
+const devAllowed=()=>state.name==='Arkon_Den'&&!state.schoolCombatPin&&!endpoint;
 const canPractice=()=>developerMode&&devAllowed();
 import {reasoning} from './reasoning.mjs';
 import {relicFor,abilities,relics} from './loot.mjs';
@@ -607,17 +607,22 @@ function runes(t,title=''){
 }
 function game(){
  const r=run();if(!r){go('atlas');return}if(!activeSince&&!document.hidden)activeSince=Date.now();
+ if(!available(r.dungeon)){go('atlas');notify('Paused by parent settings. Your expedition is saved.');return}
  if(r.step===7&&enemies[r.dungeon]&&r.reviewId===undefined&&(r.battle||r.gatePassed)){
   film?.stop();film=battleView(app,state,{save,refresh:game,developer:developerMode&&devAllowed(),collect:()=>collectTreasure(r)});return
  }
  if(r.introPending){app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('☰ Atlas','pause','link')+'<span>'+dungeons[r.dungeon].title+'</span></div><section class="panel"><div class="hero intro-hero"><div class="scene-frame"><canvas class="scenery"></canvas><p class="scene-story">'+esc(dungeonIntroductions[r.dungeon]||(isElder(r.dungeon)?elderRooms[elderKeys.indexOf(r.dungeon)][0][4]:'')||'Prepare for the adventure ahead.')+'</p></div></div><div class="room dungeon-intro">'+button('Begin adventure →','village-intro','primary')+'</div></section></div>';showScene(null);return}
  const index=realmIndex(r.dungeon);
  if(english()&&!r.set)r.language=roomSkill(state,index);
- if(!available(r.dungeon)||english()&&!r.language||(!r.set||r.set.phase==='question')&&!roomAllowed(r,english()?r.language:r.set?.skill??baseRoom().skill[0],r.set?.level)){
+ if(english()&&!r.language||(!r.set||r.set.phase==='question')&&!roomAllowed(r,english()?r.language:r.set?.skill??baseRoom().skill[0],r.set?.level)){
   go('atlas');notify('Paused by parent settings. Your expedition is saved.');return
  }
  const t=openSet(state,baseRoom()),q=current(),d=r.draft;
- if(t?.phase==='question')present(state,q,t);save();
+ if(t?.phase==='question'){
+  if(!roomAllowed(r,t.language??q.skill[0],t.level)){go('atlas');notify('Paused by parent settings.');return}
+  present(state,q,t)
+ }
+ save();
  if(t?.phase==='question')startClock(r.id+'-'+r.step+'-'+t.index);
  app.innerHTML='<div class="game'+(isFrost(r.dungeon)?' frost-panorama':'')+((isFrost(r.dungeon)||frostDungeons[r.dungeon])?'':' chronosia-theme theme-'+r.dungeon)+'"><div class="playbar">'+button('☰ Atlas','pause','link')+'<span>'+dungeons[r.dungeon].title+'</span>'+button('Journal','notes','link')+button('Quit','quit','link')+'</div><section class="panel"><div class="hero"><div class="spread hud"><span>♥ ♥ ♥ &nbsp; LV '+level()+' · '+state.dragon+'</span><span>'+state.xp+' XP &nbsp; · '+state.bp+' BP'+'</span></div><div class="scene-frame"><canvas class="scenery" aria-label="'+esc(q.name)+' dungeon scene"></canvas>'+(q.discovery?'<p class="scene-story">'+esc(q.discovery)+'</p>':'')+'</div><div class="rail">'+Array.from({length:rooms().length},(_,i)=>'<b class="'+(i<=r.step?'done':'')+'"></b>').join('')+'</div></div><div class="room compact-question">'+(t?runes(t,q.name):'<h2>'+esc(q.name)+'</h2>')+'<p>'+q.story+'</p><div class="question-layout'+(q.clock!==undefined?' clock-layout':'')+'">'+
  (q.clock!==undefined?'<canvas id="reader" class="dial" role="img" aria-label="Analogue clock with short gold hour hand and long teal minute hand"></canvas>':'')+
@@ -644,7 +649,7 @@ function game(){
 function msg(s){feedback=s;const node=$('#feedback');if(node)node.innerHTML='<div class="feedback">'+esc(s)+'</div>'}
 function answer(){
  const r=run();if(r?.set?.phase!=='question')return;
- if(!roomAllowed(r,r.set.language??r.set.skill,r.set.level)){go('atlas');return}
+ if(!roomAllowed(r,r.set.language??current().skill[0],r.set.level)){go('atlas');return}
  if(developerMode&&devAllowed()){assist(r,'developer');r.devProgress=true}
  if(!submit(state,current())){msg('Complete each answer before casting your spell.');return}
  feedback='';save();game();if((r.dungeon==='elder-guardian'&&r.step===6||voidBoss(r.dungeon,r.step)||emberBoss(r.dungeon,r.step)||duneBoss(r.dungeon,r.step)||crystalBoss(r.dungeon,r.step))&&r.set.answers.at(-1)?.ok&&r.set.index<2)showScene(current(),'success');
@@ -715,7 +720,7 @@ function transition(){const r=run();if(!r||!r.cleared||$('.game')?.classList.con
  };if(isFrost(r.dungeon))fadeTravel(advance);else advance();
  },context)}
 function demo(){
- const r=run(),t=r.set,k=t.language??t.skill
+ const r=run(),t=r.set,k=t.language??current().skill[0]
  const example=teach(state,baseRoom(),'example')
  feedback=example&&t.reassessment?'A fresh challenge. Try this one on your own.':''
  save()
@@ -775,14 +780,19 @@ document.addEventListener('click',e=>{
  }
  feedback='';save();game()}
  }else if(a==='retry-set'){if(retry(run())){feedback='';save();game()}}else if(a==='watch')transition();else if(a==='skip')film?.finish();
- else if(a==='hint'){const t=run().set;teach(state,baseRoom(),'hint');save();feedback=hintFor(t.language??t.skill,t.hints);game()}
+ else if(a==='hint'){const t=run().set;teach(state,baseRoom(),'hint');save();feedback=hintFor(t.language??current().skill[0],t.hints);game()}
  else if(a==='demo')demo();
  else if(a.startsWith('order')){const d=run().draft;let v=a.slice(5);d.order??=[];d.order=d.order.includes(v)?d.order.filter(x=>x!==v):[...d.order,v];save();game()}
  else if(a.startsWith('tick'))viewClock.set(viewClock.get()+Number(a.slice(4)));
  else if(a==='collection')go('collection');
  else if(a.startsWith('equip-')&&!locked(state)){state.equipped=state.inventory[Number(a.slice(6))];save();render()}
  else if(a==='name'){if(unlockBackup){notify('Turn off unlock-all before changing your name');return}state.name=$('#name').value.trim()||'Explorer';if(!devAllowed())developerMode=false;save();render();notify('Dragonbound name saved')}
- else if(a==='export')download('dragonbound-save.json',unlockBackup||state);
+ else if(a==='export'){
+  const backup=unlockBackup||state
+  if(backup.schoolCombatPin||endpoint){
+   parentAccess(backup,cloud,prompt('Parent PIN to export the complete save')).then(()=>download('dragonbound-save.json',backup)).catch(e=>notify(e.message))
+  }else download('dragonbound-save.json',backup)
+ }
 });
 app.innerHTML='<p class="panel pad" role="status">Preparing your adventurer…</p>';
 const preloadArt=path=>new Promise(resolve=>{const im=new Image();im.onload=im.onerror=resolve;im.src=new URL(path,import.meta.url).href});

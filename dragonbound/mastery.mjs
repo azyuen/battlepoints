@@ -59,7 +59,7 @@ export function question(r,base){const t=r.set;return t?make(r,t,t.seeds[t.index
 export function teach(s,base,kind){
  const r=s.run,t=r?.set
  if(!t||t.phase!=='question')return
- const active=question(r,base),meta={session:r.id,k:t.language??t.skill,mode:'Dragonbound',level:t.level}
+ const active=question(r,base),meta={session:r.id,k:t.language??active.skill[0],mode:'Dragonbound',level:t.level}
  if(kind==='hint'){
   assist(r,kind)
   support(s,active,t,kind,meta)
@@ -68,7 +68,7 @@ export function teach(s,base,kind){
  const generate=seed=>make(r,t,seed,t.index,base)
  const queued=new Set(t.seeds.map((seed,i)=>identity(make(r,t,seed,i,base))))
  const example=(alternative(active,generate,q=>queued.has(identity(q)))||alternative(active,generate))?.q
- if(!example)return
+ if(!example){assist(r,'hint');support(s,active,t,'hint',meta);return}
  assist(r,'demo')
  support(s,active,t,'example',meta,example)
  const next=alternative(example,generate,q=>exposed(s,q)||queued.has(identity(q)))||alternative(example,generate,q=>exposed(s,q))

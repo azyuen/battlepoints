@@ -19,6 +19,7 @@ export function combatReady(p){
   log(p).events.filter(e=>day(e.at)===day(Date.now())).reduce((n,e)=>n+e.sec,0)>=minutes*60)
 }
 export const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)
+// Compatibility with v2 report readers. Current reports and progression use estimate().
 export function evidence(rows){
  const marked=rows.filter(e=>e.ok!=null&&!e.learn)
  const recent=new Map()
@@ -66,7 +67,7 @@ export function recordEvent(p,e){
   seen[row.key]=true
  }
  delete row.ticket
- if(!db.quest||db.quest.date!==day(row.at))db.quest=daily(p,row.at)
+ db.quest=daily(p,row.at)
  track(db,row)
  recognise(p,row)
  db.events.push(row)

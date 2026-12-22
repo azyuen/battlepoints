@@ -1,6 +1,6 @@
 import {reserve} from './education-rewards.mjs'
 import {validatePlan} from './policy.mjs';
-import {migrate} from './progress.mjs';
+import {migrate,estimate} from './progress.mjs';
 import {isVoid,voidKeys,voidBoss} from './voidlands.mjs';
 import {isEmber,emberKeys,emberBoss} from './emberfall.mjs';
 import {isDune,duneKeys,duneBoss} from './dunewatch.mjs';
@@ -17,6 +17,7 @@ import {dungeons,mastery} from './dungeons.mjs';
 export const LEGACY_KEY='dragonbound.atlas.v1',KEY='dragonbound.atlas.v3';
 export const fresh=()=>({version:2,rpg:inventory(),name:'Explorer',dragon:'Ember',xp:0,bp:0,coins:0,crystals:0,inventory:[],eggs:[],equipped:'',history:[],skills:{},priority:[],seconds:0,run:null});
 export const record=()=>({attempted:0,first:0,independent:0,incorrect:0,hints:0,errors:{},contexts:[],last:'',difficulty:1});
+// Compatibility for older consumers of the raw observation counters.
 export function rank(s){
  if(!s?.attempted)return 'Not assessed';
  if(s.independent>=7&&s.contexts.length>=2&&s.independent/s.attempted>=.85)return 'Mastered';
@@ -28,7 +29,7 @@ export function observe(state,ids,{first,ok,hint,independent,tag,context,difficu
  s.last=new Date().toISOString();s.introduced??=s.last;if(!adaptiveSet)s.difficulty=Math.max(1,Math.min(5,(s.difficulty||1)+(independent&&s.independent%3===0&&s.contexts.length>=2?1:!hint&&!ok&&first&&s.incorrect%2===0?-1:0)));}
 }
 export function newRun(s,dungeon='tower'){
- const n=s.history.length,ranked=rank(s.skills[0]);
+ const n=s.history.length,ranked=estimate(s.learning,0).status;
  const bank=n===0?[875]:ranked==='Proficient'||ranked==='Mastered'?[948,1298,1437]:[955,875,1075]; // afternoon clock faces
  return {id:(globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2)),dungeon,engineVersion:3,seed:Math.floor(Math.random()*2147483647),adaptiveLevels:Object.fromEntries(skills.map((_,i)=>[i,s.skills[i]?.difficulty||1])),step:0,gate:n===0?875:720+Math.floor(Math.random()*12)*60+(ranked==='Proficient'||ranked==='Mastered'?Math.floor(Math.random()*60):5*Math.floor(Math.random()*12)),tries:0,hints:0,clues:[],draft:{},cleared:false,assist:false,started:new Date().toISOString()};
 }

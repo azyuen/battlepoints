@@ -47,3 +47,33 @@ test('all realm templates produce a different worked question or fail closed on 
   }
  }
 })
+
+import {language} from '../language.mjs'
+import {adaptive} from '../adaptive.mjs'
+test('English spelling tiles, option order and session labels cannot manufacture fresh assessments',()=>{
+ const q=language('spelling',1,4567)
+ assert.notEqual(q.tiles,q.answer)
+ assert.equal([...q.tiles].sort().join(''),[...q.answer].sort().join(''))
+ assert.equal(identity(q),identity({bankId:q.bankId,prompt:'Listen to the reader'}))
+ const pick={prompt:'Choose a verb',options:['ask','desk','box']}
+ assert.equal(identity(pick),identity({...pick,options:pick.options.slice().reverse(),session:12}))
+})
+test('elapsed examples respect the hour and midnight boundaries at all levels',()=>{
+ for(let l=1;l<=5;l++)for(let seed=0;seed<120;seed++){
+  for(const k of [3,4,5]){
+   const {start,end}=adaptive(k,seed,l).visual
+   assert.equal(Math.floor(start/60)===Math.floor(end/60),k===4)
+   assert.equal(end>=1440,k===5)
+  }
+ }
+})
+test('examples use the displayed measures and provide an accessible construction',()=>{
+ for(const k of [0,3,4,5,6,9,10,11,21,23,68,70,71,72,73,74,75,76]){
+  const q=task(k,2,4567)
+  assert.match(exampleHTML(q,k),/role="img" aria-label=/,String(k))
+ }
+ for(const k of [22,25,26,27,28,31,33,49,58,71,76]){
+  const q=task(k,3,123456)
+  assert.match(worked(q),/[+×÷−]/,String(k))
+ }
+})

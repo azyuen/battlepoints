@@ -67,10 +67,14 @@ export function buildQuest(p,now=Date.now()){
   const remaining=weights.map((x,i)=>x-counts[i])
   counts[remaining.indexOf(Math.max(...remaining))]++
  }
+ // Rotate equally useful first checks each day. Favour a mix of subjects
+ // when no previous work distinguishes the candidates.
+ const offset=Math.floor(Date.parse(date)/DAY)
+ const tie=new Map(pool.map(({k},i)=>[k,((i*37+offset*13)%pool.length)/pool.length]))
  const tasks=[]
  for(const [i,count] of counts.entries()){
   const type=['foundation','review','extension'][i]
-  const weight=x=>x.score+(i===0?x.weak?40:foundation(x.k)!=null?1:0:i===1?x.due?50:x.score>4?10:0:x.stretch?50:0)-
+  const weight=x=>x.score+tie.get(x.k)+(subjectOf(x.k)==='English'&&!tasks.some(t=>subjectOf(t.k)==='English') ? .75 : 0)+(i===0?x.weak?40:foundation(x.k)!=null?1:0:i===1?x.due?50:x.score>4?10:0:x.stretch?50:0)-
     12*tasks.filter(t=>t.k===x.k).length
   for(let j=0;j<count&&pool.length;j++){
    const chosen=pool.slice().sort((a,b)=>weight(b)-weight(a))[0]
@@ -83,9 +87,7 @@ export function daily(p,now=Date.now()){
  const db=p.learning,plan=planFor(p,now)
  const old=db?.quest
  if(old?.date===day(now)&&old.settings===JSON.stringify([plan,db.settings]))return old
- const quest=buildQuest(p,now)
- if(db&&db.events.length)db.quest=quest
- return quest
+ return buildQuest(p,now)
 }
 export function progress(p,now=Date.now()){
  const quest=daily(p,now)

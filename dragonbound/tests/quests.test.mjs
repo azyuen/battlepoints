@@ -45,3 +45,12 @@ test('focused ranges, aliases, realms, dungeons, subjects, calendar, expiry and 
  assert.ok(allowed(p,'spelling'))
  assert.throws(()=>validatePlan({weights:[40,40,40]}))
 })
+
+test('the daily list rotates on a new day and is frozen once started',()=>{
+ const p=fresh(),db=log(p),at=Date.UTC(2026,4,4)
+ const first=daily(p,at)
+ assert.notDeepEqual(first.tasks,daily(p,at+DAY).tasks)
+ recordEvent(p,{k:first.tasks[0].k,ok:false,key:'check',at})
+ assert.deepEqual(daily(p,at),first)
+ assert.equal(db.quest.date,first.date)
+})

@@ -5,7 +5,6 @@ import {level,estimate,closePractice,allowed,uid,startClock,seconds,recordEvent}
 import {connect} from './learning-profile.mjs';
 import {areas,exams,label,task,examTask,check,band,levels,structure,makeSet,finish} from './study-maths.mjs';
 import {diagram} from './study-diagram.mjs';
-import {rank} from './state.mjs';
 const main=document.querySelector('main'),get=id=>document.getElementById(id);
 const profile=connect(),p=profile.player;
 const m=p.maths||{history:[],rewards:[],seconds:0,run:null};
@@ -47,7 +46,7 @@ function go(i=0){
 function home(){
  return guided.home()+'<div class="hero"><section><small>Daily practice · About 15 minutes</small><h1>Maths for today</h1><p>Work through three short sets. Practise a skill that needs attention, revisit an earlier topic and try something new.</p>'+primary(m.run?'resume':'daily',m.run?'Continue session →':'Start session →')+'</section></div>'+
  '<h2>Learning areas</h2><div class="grid">'+areas.map(([title,desc],i)=>btn('area:'+i,'<span class="icon" style="background:'+colours[i]+'">'+icons[i]+'</span><span class="title">'+title+'</span><span class="muted">'+desc+'</span>','card')).join('')+'</div>'+
- '<details class="box"><summary>Mastery and rewards</summary><p>Pass independently with 4 out of 5 at foundational level, 2 out of 3 at intermediate level or 1 advanced challenge. A hint makes that question guided. Learn mode leaves your record unchanged.</p><p>Once per Melbourne day, pass two of three daily sets and get at least 60% independently correct overall for 30 BP, 60 XP and a Scholar’s chest. Pass a separate targeted set at your current level for 5 BP and 10 XP once a day. Open chests on the Dragonbound Atlas.</p></details>';
+ '<details class="box"><summary>Practice and rewards</summary><p>Pass independently with 4 out of 5 at foundational level, 2 out of 3 at intermediate level or 1 advanced challenge. A hint makes that question guided. Learn mode counts as practice. Show what you remember on different days to strengthen a skill.</p><p>Once per Melbourne day, pass two of three daily sets and get at least 60% independently correct overall for 30 BP, 60 XP and a Scholar’s chest. Pass a separate targeted set at your current level for 5 BP and 10 XP once a day. Open chests on the Dragonbound Atlas.</p></details>';
 }
 function daily(){
  const ids=[...new Set(recommendations(p).filter(o=>typeof o.k==='number'&&allowed(p,o.k)).map(o=>o.k))].slice(0,3)
@@ -69,16 +68,17 @@ function progress(){
  (m.last?primary('review','Review latest session'):'')+
  '<h2>Skills</h2>'+areas.map(([name,,ids],i)=>'<details class="box"><summary>'+name+' · '+ids.filter(id=>skill(id).attempted).length+' / '+ids.length+' attempted</summary>'+ids.map(id=>{const v=skill(id);return '<div class="row"><div>'+label(id)+'<br><span class="muted">Level '+difficulty(id)+' · '+(estimate(p.learning,id).proficient?'Ready for another challenge':'Practise to strengthen this skill')+'</span></div>'+btn('skill:'+id,'Practise')+'</div>'}).join('')+'</details>').join('')+
  '<h2>Recent sessions</h2>'+m.history.slice(0,20).map(r=>'<div class="row">'+new Date(r.at).toLocaleDateString('en-AU')+' · '+esc(r.name)+' · '+(r.mode==='Learn'?'Guided':r.correct+'/'+r.total+' independent')+(r.reward?' · +'+Number(r.reward.bp)+' BP':'')+'</div>').join('')+
- '<p><a data-module href="../english/#parent">All subjects & parent review →</a></p>';
+ '<p><a data-module href="../dragonbound/#parent">All subjects & parent review →</a></p>';
 }
 function start(mode,name,sets,minutes=0){
  if(m.run){alert('Resume or end the current session first.');go();return}
- if(sets.some(t=>!allowed(p,t.id,{level:t.L})))return alert("One of these skills is paused by parent settings.");
+ if(sets.some(t=>t.qs.some(q=>!allowed(p,q.id,{level:q.L}))))return alert("One of these skills is paused by parent settings.");
  m.run={id:uid(),mode,name,sets,index:0,deadline:minutes?Date.now()+minutes*60000:0};save();show();
 }
 const solution=q=>esc(q.answer)+' '+(q.unit==='hh:mm'||q.unit.includes('fraction')?'':esc(q.unit));
 function explanation(q){
  const r=q.result;
+ if(!r.value)return '<p class="note">Unanswered · Try a fresh one next time.</p>'
  return '<div class="note '+(r.correct?'':'warn')+'"><b>'+(r.correct?(r.help?'Correct with support':'Correct'):'Answer · '+solution(q))+'</b><p>Your answer · '+(esc(r.value)||'Unanswered')+'</p>'+esc(q.hint)+'</div>';
 }
 function tick(){
@@ -113,8 +113,8 @@ function submit(skip){
  const value=skip?'':(r.draft||'').trim();
  if(!value&&!skip)return;
  accountTime();
- q.result={value,correct:check(q,value),elapsed:Math.round(r.ms/1000),help:!!r.help||r.mode==='Learn'};
- const row=recordEvent(p,{setBased:true,skipped:skip,ticket:q.ticket,hints:q.hints||0,revealed:!q.result.correct,reassessment:!!q.transfer,diagram:q.diagram,session:r.id,k:q.id,level:q.L,sec:seconds(),context:r.mode,learn:r.mode==='Learn',prompt:q.prompt,key:identity(q),answer:value,expected:q.answer,ok:q.result.correct,help:q.result.help});
+ q.result={value,skipped:skip,correct:!skip&&check(q,value),elapsed:Math.round(r.ms/1000),help:!!r.help||r.mode==='Learn'};
+ const row=recordEvent(p,{setBased:true,skipped:skip,ticket:q.ticket,hints:q.hints||0,revealed:!skip&&!q.result.correct,reassessment:!!q.transfer,diagram:q.diagram,session:r.id,k:q.id,level:q.L,sec:seconds(),context:r.mode,learn:r.mode==='Learn',prompt:q.prompt,key:identity(q),answer:value,expected:q.answer,ok:q.result.correct,help:q.result.help});
  q.result.help||=!!row.repeat;delete q.example
  r.ms=0;r.help=false;r.draft='';
  if(r.mode==='Assess')next();else{save();show()}
@@ -125,13 +125,18 @@ function next(){
 }
 function complete(timeout){
  stop();
- if(timeout)for(const q of queue())if(!q.result)q.result={value:'',correct:false,elapsed:q===current()?Math.round((m.run.ms||0)/1000):0,help:false};
+ if(timeout){
+  seconds()
+  // Unopened questions never appear in the review. No answer is published
+  // for a skipped item or the active item when the timer expires.
+  for(const q of queue())if(!q.result)q.result={value:'',skipped:true,unopened:q!==current(),correct:false,elapsed:q===current()?Math.round((m.run.ms||0)/1000):0,help:false}
+ }
  closePractice(p,m.run.id,"Maths",!timeout);finish(p,m.run);save();review();
 }
 function review(){
  const {run,summary:s}=m.last;
  display('<div id="work"><small>'+esc(s.name)+'</small><h1>'+(s.mode==='Learn'?'Guided review':s.correct+' of '+s.total+' independently correct')+'</h1>'+
- (s.reward?'<div class="note">+'+Number(s.reward.bp)+' BP · +'+Number(s.reward.xp)+' XP'+(s.reward.chest?' · Scholar’s chest waiting on the Atlas':'')+'</div>':'')+primary('go:0','Back to practice')+run.sets.map(t=>'<h2>'+label(t.id)+'</h2>'+t.qs.map(q=>'<div class="box">'+esc(q.prompt)+diagram(q.diagram)+explanation(q)+'</div>').join('')).join('')+'</div>');
+ (s.reward?'<div class="note">+'+Number(s.reward.bp)+' BP · +'+Number(s.reward.xp)+' XP'+(s.reward.chest?' · Scholar’s chest waiting on the Atlas':'')+'</div>':'')+primary('go:0','Back to practice')+run.sets.map(t=>'<h2>'+label(t.id)+'</h2>'+t.qs.filter(q=>!q.result.unopened).map(q=>'<div class="box">'+esc(q.prompt)+diagram(q.diagram)+explanation(q)+'</div>').join('')).join('')+'</div>');
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-do]');if(!b)return;
@@ -157,7 +162,7 @@ document.addEventListener('click',e=>{
   }else{
    const make=n=>task(q.id,q.L,n)
    const example=alternative(q,make,x=>queue().some(y=>identity(y)===identity(x)))?.q||alternative(q,make)?.q
-   if(!example)return
+   if(!example){r.help=true;q.hints=2;support(p,q,q,'hint',meta);save();return show()}
    support(p,q,q,'example',meta,example)
    const next=alternative(example,make,x=>exposed(p,x)||queue().some(y=>identity(y)===identity(x)))?.q
    if(next){

@@ -151,7 +151,7 @@ export function finish(p,run,now=Date.now()){
   for(const q of qs){
    const {help,correct:ok,elapsed}=q.result;
    seconds+=elapsed;
-   if(learn)continue;
+   if(learn||q.result.skipped)continue;
    if(help)observe(p,[id],{hint:true,adaptiveSet:true});
    observe(p,[id],{first:true,ok,independent:ok&&!help,tag:'maths practice',context:'study-'+run.mode,adaptiveSet:true});
   }
@@ -164,7 +164,7 @@ export function finish(p,run,now=Date.now()){
    if((!run.id||estimate(p.learning,id).mastered)&&!v.masteredTiers.includes(L))v.masteredTiers.push(L);
    if(L===prev)setLevel(p,id,L+1);
    v.failedTier=null;
-  }else if(L===prev){
+  }else if(L===prev&&!qs.some(q=>q.result.skipped||q.result.help)){
    if(v.failedTier===L||score<set.required-1)setLevel(p,id,L-1);
    v.failedTier=L;
   }

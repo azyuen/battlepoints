@@ -1,3 +1,5 @@
+import {hintFor} from './teaching.mjs'
+import {presentCard} from './combat.mjs'
 import {enemies,choices,createBattle,phaseName,prepare,card,hint,seal,nextCard,resolve,simulate,enableProgression,restart,threat,effects} from './combat.mjs';
 import {spells,example} from './spells.mjs';
 import {mountInstrument} from './instruments.mjs';
@@ -10,8 +12,9 @@ export function battleView(root,s,{save,refresh,collect,developer}){
  if(developer&&s.name==='Arkon_Den'&&!b.sim){b.developer=true;r.devProgress=true}
  const current=b.cards?card(b):null,stage=b.status,aim=stage==='aim',aimOrFeedback=aim||stage==='feedback';
  const title=phaseName(b),last=b.answers.at(-1);
- const hintText=aim&&b.hint?'<p class="battle-note">Critical bonus spent. '+current.hint+'</p>':'';
- const guidance=a=>a.ok?'Rune magic charged.':(a.timedOut?'The casting window closed. ':'Cracked rune. ')+current.hint+' One solution · '+example(current);
+ if(aim&&!b.cards[b.index].ticket&&presentCard(s))save()
+ const hintText=aim&&b.hint?'<p class="battle-note">Try this step. '+hintFor(current.skill,2)+'</p>':'';
+ const guidance=a=>a.ok?'Rune magic charged.':a.timedOut?'The casting window closed. Try the next rune.':'Cracked rune. '+current.hint+' One solution · '+example(current);
  const runes='<div class="charge-runes" aria-label="'+b.answers.filter(a=>a.ok).length+' charged out of five">'+Array.from({length:5},(_,i)=>'<i class="'+(!b.answers[i]?'':b.answers[i].ok?'charged':'cracked')+'">'+(!b.answers[i]?'◇':b.answers[i].ok?'◆':'×')+'</i>').join('')+'</div>';
  let controls='';
  if(stage==='intro')controls='<h2>'+title+'</h2><p>'+enemy.name+' enters the chamber.</p>'+btn('awaken','Face the guardian →',true);

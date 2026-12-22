@@ -162,7 +162,12 @@ export function install(profile,subject,save,diagram=defaultDiagram,mode='Hub'){
    const answer=input.value.trim()
    if(!answer||q.result||!allowed(p,q.k,{level:q.level,prerequisite:q.prerequisite}))return
    const ok=en?accepts(q,answer):check(q,answer)
-   if(!ok&&!q.miss){q.miss=answer;q.initialHelp=!!q.help;q.error=en?'':diagnose(q,answer);return show()}
+   if(!ok&&!q.miss){
+    q.miss=answer;q.initialHelp=!!q.help;q.error=en?'':diagnose(q,answer)
+    q.hints=(q.hints||0)+1
+    support(p,q,q,'hint',{session:s.id,k:q.k,mode,level:q.level,automatic:true})
+    return show()
+   }
    const sec=seconds();s.sec+=sec
    q.result={answer,ok}
    const first=!q.miss&&ok
@@ -226,6 +231,7 @@ export function install(profile,subject,save,diagram=defaultDiagram,mode='Hub'){
    db=p.learning??=db
    const a=progress(p)
    if(a.complete||!a.pending.length)return
+   db.quest=a.quest
    slot='Daily'
    if(db.guided.Daily?.daily!==a.quest.date)delete db.guided.Daily
    s=db.guided.Daily??={id:uid(),subject,daily:a.quest.date,sec:0,goal:a.quest.minutes*60}
@@ -250,7 +256,7 @@ export function install(profile,subject,save,diagram=defaultDiagram,mode='Hub'){
     support(p,q,q,'example',meta,example)
     const next=alternative(example,make,x=>exposed(p,x))?.q
     if(next){
-     if(q.miss)recordEvent(p,{...meta,ticket:q.ticket,key:q.key,prompt:q.prompt,answer:q.miss,ok:false,expected:q.answer,help:q.initialHelp,sec:seconds()})
+     if(q.miss)recordEvent(p,{...meta,ticket:q.ticket,key:q.key,prompt:q.prompt,answer:q.miss,ok:false,first:false,initialHelp:q.initialHelp,expected:q.answer,help:true,sec:seconds()})
      s.q={...next,k,level:L,transfer:true,extension:q.extension,key:identity(next)}
     }else q.help=true
     s.example=example

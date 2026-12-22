@@ -16,6 +16,7 @@ export function reconcile(chosen,other,policy=chosen){
   db.policyAt=policy.learning.policyAt
  }
  if(!src)return p
+ if(src.legacySeen)db.legacySeen={...db.legacySeen,...src.legacySeen}
  const seen=db.seen??={}
  for(const [key,value] of Object.entries(src.seen||{})){
   if(!Object.hasOwn(seen,key))seen[key]=value

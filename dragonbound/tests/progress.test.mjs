@@ -77,3 +77,32 @@ test('old saves keep profile, inventory, history and settings without retrospect
  assert.equal(estimate(restored.learning,23,date).status,'Developing')
  assert.deepEqual(validate(structuredClone(restored)),restored)
 })
+test('version 2 signatures retire old Hub and realm questions without revealing the answers',()=>{
+ const p=fresh(),db=log(p)
+ delete db.schema
+ const hub={prompt:'Read the clock',diagram:{clock:515}},room={story:'Read the dial',clock:550,fields:[{label:'Bell'}]}
+ for(const data of [[hub.prompt,hub.diagram],[room.story,room.clock,null,null,null,null,null,[550]]]){
+  db.events.push({at:date,mode:'Hub',context:'practice',k:1,level:1,ok:true,key:JSON.stringify(data)})
+ }
+ const migrated=validate(structuredClone(p))
+ assert.ok(present(migrated,hub,{}).repeat)
+ assert.ok(present(migrated,room,{}).repeat)
+ assert.ok(!present(migrated,{...hub,diagram:{clock:510}},{}).repeat)
+})
+test('a skipped or expired item earns nothing, including after a reload',()=>{
+ const p=fresh()
+ mark(p,1,{skipped:true})
+ mark(p,2,{expired:true})
+ const a=estimate(p.learning,23,date)
+ assert.equal(a.status,'Not assessed')
+ assert.equal(a.attempts,0)
+ assert.ok(!mark(validate(structuredClone(p)),1).independent)
+})
+test('a first miss counts even when the retry works, and the hint is counted once',()=>{
+ const p=fresh(),q={prompt:'Find the missing part'},ticket=present(p,q,q)
+ support(p,q,q,'hint',{k:23,automatic:true})
+ const row=mark(p,0,{key:ticket.key,ticket,first:false,initialHelp:false,initial:'4',answer:'5',ok:true})
+ assert.ok(row.assessment&&!row.independent)
+ const a=estimate(p.learning,23)
+ assert.deepEqual([a.independent,a.correct,a.assisted,a.assistedCorrect,a.hints],[1,0,1,1,1])
+})
