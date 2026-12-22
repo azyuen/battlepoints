@@ -55,6 +55,7 @@ export function track(db,e,legacy=false){
  const limits={...thresholds,...db.thresholds}
  const now=e.at,date=day(now)
  const before=estimate(db,k,now)
+ const priorDifficulty=a.sample.slice(-5).some(r=>!r.ok&&r.session&&r.session!==e.session&&r.level<=e.level)
  a.sec+=e.sec||0
  a.last=now
  if(e.ok==null||e.skipped||e.expired){snapshot(db,e);return}
@@ -108,7 +109,7 @@ export function track(db,e,legacy=false){
   e.previouslyMastered=!!a.masteredAt
   e.newMastery=!!(e.independent&&after.mastered&&!a.masteredAt)
   e.retainedMastery=!!(e.retention&&a.masteredAt&&after.mastered)
-  e.improved=!!(e.independent&&before.n>=2&&before.recent<.8&&after.recent>before.recent)
+  e.improved=!!(e.independent&&priorDifficulty&&before.n>=2&&before.recent<.8&&after.recent>before.recent)
   if(e.newMastery){a.masteredAt=now;a.masteryLevel=e.level}
  }
  e.status=after.status

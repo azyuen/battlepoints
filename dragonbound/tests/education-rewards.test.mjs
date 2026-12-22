@@ -33,3 +33,13 @@ test('assistance earns a bounded participation grant, bonuses are one-time and e
  answer.retention=true
  assert.equal(result(set).xp,standard.xp)
 })
+
+import {recordEvent} from '../learning.mjs'
+test('improvement requires a previous difficult session at a comparable tier',()=>{
+ for(const [session,level,bonus] of [['first',2,0],['second',1,0],['second',2,2]]){
+  const p=fresh()
+  for(const i of [1,2])recordEvent(p,{k:6,key:'q'+i,session:'first',ok:i===2,level:2})
+  recordEvent(p,{k:6,key:'q3',session,ok:true,level})
+  assert.equal(p.bp,bonus)
+ }
+})
