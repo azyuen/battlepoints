@@ -602,7 +602,7 @@ function game(){
  if(t?.phase==='question')attachTiles($('[data-field]'),q.english);
  if(t?.phase==='feedback'){
   const a=t.answers[t.index],answers=q.fields.map(f=>f.label+' · '+(['time','dial'].includes(f.type)?time(f.value).split(f.type==='dial'?' ':'|')[0]:f.value)+(f.unit?' '+f.unit:'')).join(' / ');
-  $('.room').innerHTML=runes(t)+'<div role="status" class="verdict '+(a.ok?'charged':'broken')+'"><h2>'+(a.ok?'◆ Charged!':frostDungeons[r.dungeon]?'✧ Crystal cracked':'✧ Rune extinguished')+'</h2><p>'+esc(a.ok?answers:q.guide+' '+answers)+'</p></div>'+button(t.index+1===t.seeds.length?'See result →':'Next question →','next-question','primary');
+  $('.room').innerHTML=runes(t)+'<div role="status" class="verdict '+(a.ok?'charged':'broken')+'"><h2>'+(a.ok?'◆ Charged!':frostDungeons[r.dungeon]?'✧ Crystal cracked':'✧ Rune extinguished')+'</h2><p>'+esc(a.ok?answers:(q.guide||q.hint||'')+' '+answers)+'</p></div>'+button(t.index+1===t.seeds.length?'See result →':'Next question →','next-question','primary');
  }else if(t?.phase==='result'||r.cleared)readyAnimation();
 }
 function msg(s){feedback=s;const node=$('#feedback');if(node)node.innerHTML='<div class="feedback">'+esc(s)+'</div>'}
@@ -679,7 +679,7 @@ function transition(){const r=run();if(!r||!r.cleared||$('.game')?.classList.con
  },context)}
 function demo(){const r=run(),q=current();if(!assist(r,'demo'))return;save();
  const answers=q.fields.map(f=>f.label+' · '+(f.type==='dial'?time(f.value).split(' ')[0]:f.type==='time'?time(f.value):f.value)+(f.unit?' '+f.unit:'')).join(' / ');
- popup('<div class="kicker">Watchmaker’s workbench</div><h2>Trace the mechanism</h2><p>'+q.guide+'</p>'+(q.models?.length?windVisual({...q,construct:null,lineChoice:null},{}):'')+(q.clock!==undefined||q.fields[0].type==='dial'?'<canvas class="dial" id="teaching"></canvas>':'<div class="guide"><div class="meter"></div></div>')+'<p>'+esc(q.plan?'Lift on the first bell, charge upstairs, rescue, then take the causeway.':answers)+'</p>');if($('#teaching')){let goal=q.clock??q.fields[0].value,base=goal-mod(goal,60),dial=clock($('#teaching'),base,{labels:true});let n=0;const tick=()=>{if(!modal.open||!$('#teaching'))return;dial.set(base+Math.min(n++,goal-base));if(n<=goal-base)setTimeout(tick,40)};tick()}game()}
+ popup('<div class="kicker">'+(q.english?'Language workshop':'Watchmaker’s workbench')+'</div><h2>'+(q.english?'Look for the clues':'Trace the mechanism')+'</h2><p>'+q.guide+'</p>'+(q.models?.length?windVisual({...q,construct:null,lineChoice:null},{}):'')+(q.clock!==undefined||q.fields[0].type==='dial'?'<canvas class="dial" id="teaching"></canvas>':'<div class="guide"><div class="meter"></div></div>')+'<p>'+esc(q.plan?'Lift on the first bell, charge upstairs, rescue, then take the causeway.':answers)+'</p>');if($('#teaching')){let goal=q.clock??q.fields[0].value,base=goal-mod(goal,60),dial=clock($('#teaching'),base,{labels:true});let n=0;const tick=()=>{if(!modal.open||!$('#teaching'))return;dial.set(base+Math.min(n++,goal-base));if(n<=goal-base)setTimeout(tick,40)};tick()}game()}
 function begin(kind='snowfall-village'){
  if(!available(kind)){notify('Paused by parent settings.');return}
  if(!unlocked(state,kind)||(!isFrost(kind)&&!developerMode)||run()&&run().dungeon!==kind)return;

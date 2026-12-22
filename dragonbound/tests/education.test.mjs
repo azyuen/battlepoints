@@ -84,3 +84,11 @@ test('reader evidence directs the next writing focus independently of mechanics'
  assert.equal(db.levels.ideas,2)
  assert.deepEqual(db.targets.craft,[rubric.Support])
 })
+test('priority groups apply across skills and expire independently',()=>{
+ const p=fresh(),db=log(p)
+ db.settings['Elapsed time']={weight:4}
+ db.settings['4']={weight:0}
+ assert.equal(priority(p,3),4)
+ assert(!allowed(p,4))
+ assert.equal(priority(p,8),1)
+})

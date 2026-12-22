@@ -45,7 +45,21 @@ export function language(k,L,seed){
  const passage=claim+' so '+why+'. In the first week, '+fact+'. '+(L>1?'A local paper called the project a complete success. ':'')+(L>2?'The council did not collect any figures before the change.':'')
  if(k==='craft'){
   const parts=['We should keep '+change+' at '+place+'.','The aim was clear: '+why+'.','For instance, '+fact+'.']
-  return question('Arrange the argument from recommendation to purpose to observation. Enter the letter sequence.',seed%2?'BCA':'CAB','Start with what should happen. Finish with a concrete observation.',null,(seed%2?[parts[2],parts[0],parts[1]]:[parts[1],parts[2],parts[0]]).map((x,j)=>'ABC'[j]+' · '+x).join('\n'))
+  if(L>=2)parts.push('Even so, a single week cannot show whether the benefit will last.')
+  if(L>=3)parts.push('We should therefore repeat the observations next term.')
+  const order=parts.map((_,index)=>index)
+  let z=seed
+  for(let j=order.length-1;j>0;j--){
+   z=(Math.imul(z,1664525)+1013904223)>>>0
+   const swap=z%(j+1)
+   ;[order[j],order[swap]]=[order[swap],order[j]]
+  }
+  const letters='ABCDE'
+  const answer=parts.map((_,index)=>letters[order.indexOf(index)]).join('')
+  const plan=['recommendation','purpose','observation','limitation','next step'].slice(0,parts.length)
+  return question('Arrange the argument. Tap the letters in order: '+plan.join(' → ')+'.',answer,
+   'Start with what should happen. Look for the example that supports the aim.'+(L>1?' “Even so” signals a limitation.':''),null,
+   order.map((index,j)=>letters[j]+' · '+parts[index]).join('\n'))
  }
  const inference=k==='inference'
  const target=inference?L===1?why:L===2?fact:'did not collect any figures before the change':L===1?change:L===2?place:fact
@@ -70,7 +84,7 @@ export function roomSkill(p,realm){
 // The text field remains editable for keyboard and assistive technology users.
 export function attachTiles(input,q){
  if(!input||!q||!['craft','spelling'].includes(q.k)||q.options)return
- const letters=q.k==='craft'?'ABC':q.answer.split('').reverse().join('')
+ const letters=q.k==='craft'?'ABCDE'.slice(0,q.answer.length):q.answer.split('').reverse().join('')
  const box=document.createElement('div')
  box.className='letter-tiles'
  box.style.cssText='display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-block:8px'

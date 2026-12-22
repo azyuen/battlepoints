@@ -33,7 +33,7 @@ async function authorise(uid,b){
   else tx.update(ref,{attempts:0})
   if(b.action==='rule'){
    const {key,rule}=b
-   if(!/^(?:[0-9]{1,2}|Maths|English|combat|minutes|Dunewatch|Frostveil|Emberfall|Elderwood|Stormreach|Crystaldeep|Voidlands|grammar|spelling|vocab|reading|inference|ideas|craft|writing)$/.test(key)||
+   if(!/^(?:[0-9]{1,2}|Maths|English|Analogue clocks|Elapsed time|Measurement|Mathematical reasoning|combat|minutes|Dunewatch|Frostveil|Emberfall|Elderwood|Stormreach|Crystaldeep|Voidlands|grammar|spelling|vocab|reading|inference|ideas|craft|writing)$/.test(key)||
     !(key==='minutes'?[0,5,10,15,20,30,45,60]:[0,.3,1,4]).includes(rule.weight)||!/^($|\d{4}-\d\d-\d\d$)/.test(rule.until))throw Error()
    tx.set(policy,{settings:{[key]:{weight:rule.weight,until:rule.until}}},{merge:true})
   }

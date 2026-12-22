@@ -6,9 +6,14 @@ export const escape=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt
 const calendar=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Melbourne',year:'numeric',month:'2-digit',day:'2-digit'})
 export const day=t=>calendar.format(t)
 export const log=p=>(p.learning??={events:[],sessions:[],portfolio:[],guided:{},settings:{}})
+export const groups={'Analogue clocks':[0,1,2,16],'Elapsed time':[3,4,5,18,19],'Measurement':[6,7,9,10,11,15,67],'Mathematical reasoning':[12,13,14,96,97,99]}
 export function priority(p,k,now=Date.now()){
  const rule=p.learning?.settings[k]
- return rule&&(!rule.until||rule.until>=day(now))?rule.weight:p.priority?.includes(+k)?3:1
+ if(rule&&(!rule.until||rule.until>=day(now)))return rule.weight
+ const group=Object.keys(groups).find(g=>groups[g].includes(+k))
+ const shared=p.learning?.settings[group]
+ if(shared&&(!shared.until||shared.until>=day(now)))return shared.weight
+ return p.priority?.includes(+k)?3:1
 }
 export const allowed=(p,k)=>priority(p,k)>0&&priority(p,subject(k))>0
 export function combatReady(p){
@@ -20,7 +25,13 @@ export function combatReady(p){
 export const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)
 export function evidence(rows){
  const marked=rows.filter(e=>e.ok!=null&&!e.learn)
- const unique=[...new Map(marked.slice().reverse().map(e=>[e.key,e])).values()].slice(0,16)
+ const recent=new Map()
+ for(const e of marked){
+  if(!recent.has(e.key)||day(recent.get(e.key).at)!==day(e.at)){
+   recent.delete(e.key);recent.set(e.key,e)
+  }
+ }
+ const unique=[...recent.values()].slice(-16)
  const n=unique.length,ind=unique.filter(e=>e.first&&!e.help)
  const days=new Set(ind.map(e=>day(e.at))).size,contexts=new Set(ind.map(e=>e.context)).size
  const rate=(ind.length+1)/(n+2)
@@ -47,7 +58,9 @@ export function recordEvent(p,e){
  // Bound the rolling window in the single Firestore document. Portfolio is separate.
  if(db.events.length>480)db.events.shift()
  if(row.learn||row.ok==null||subject(row.k)==='Maths'&&!row.guided)return row
- const sample=db.events.filter(r=>r.k===row.k&&!r.learn&&r.ok!=null&&r.level===row.level).slice(-3)
+ const tried=db.events.filter(r=>r.k===row.k&&!r.learn&&r.ok!=null&&r.level===row.level)
+ if(tried.slice(0,-1).some(r=>r.key===row.key&&day(r.at)===day(row.at)))return row
+ const sample=tried.slice(-3)
  if(new Set(sample.map(r=>r.key)).size===3&&level(p,row.k)===row.level){
   const count=sample.filter(r=>r.first&&!r.help).length
   const next=Math.max(1,Math.min(subject(row.k)==='Maths'?5:3,row.level+(count===3?1:count<=1?-1:0)))

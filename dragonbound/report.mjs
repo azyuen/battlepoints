@@ -1,7 +1,7 @@
 import {endpoint,reviewEnabled} from './parent-api.mjs'
 import {realms,skills} from './content.mjs'
 import {areas} from './study-maths.mjs'
-import {escape as h,labels,day,log,evidence,subject,title} from './learning.mjs'
+import {groups as priorityGroups,escape as h,labels,day,log,evidence,subject,title} from './learning.mjs'
 import {portfolio,rubric,readerEditor,updateWriting} from './workshop.mjs'
 import {verifyParentPin} from './school-combat.mjs'
 const group=(a,f)=>a.reduce((out,e)=>{(out[f(e)]??=[]).push(e);return out},Object.create(null))
@@ -23,8 +23,8 @@ export function report(root,p,save,cloud){
  <label>Mode<select id="mode"><option>Both</option><option>Dragonbound</option><option value="Hub">Learning Hub</option></select></label>
  <label>From<input type="date" id="from" value="${dateOffset(today,-6)}"></label><label>To<input type="date" id="to" value="${today}"></label></div>
  <div id="insights"></div><p class="meta">Rolling history of up to 480 responses from this update. Melbourne dates. Active time excludes hidden tabs and pauses after 45 seconds without interaction. Submitted activities only. Older reports below include play time.</p></section>
- <details class="panel pad"><summary>Priorities and restrictions</summary><p>Set a parent PIN under school controls before saving. Frequency applies to guided practice. Off also pauses matching activities.</p>
- <div class="report-fields"><label>Activity<select id="target">${controls.map(k=>option(k,k==='minutes'?'Learning minutes before combat':k)).join('')+Object.keys(labels).map(k=>option(k,title(k))).join('')+skills.map((x,i)=>option(i,x)).join('')}</select></label>
+ <details class="panel pad"><summary>Priorities and restrictions</summary><p>Set a parent PIN under school controls before saving. Frequency applies to guided practice. Off pauses matching activities. Individual skills take precedence over groups.</p>
+ <div class="report-fields"><label>Activity<select id="target">${controls.map(k=>option(k,k==='minutes'?'Learning minutes before combat':k)).join('')+Object.keys(priorityGroups).map(g=>option(g,g+' · group')).join('')+Object.keys(labels).map(k=>option(k,title(k))).join('')+skills.map((x,i)=>option(i,x)).join('')}</select></label>
  <label>Setting<select id="weight"></select></label>
  <label>Duration<select id="period"><option value="">Until changed</option><option value="0">Today</option><option value="6">One week</option><option value="month">One month</option><option value="custom">Custom expiry</option></select></label>
  <label id="custom" hidden>Last day<input id="until" type="date" min="${today}"></label></div>
@@ -109,7 +109,9 @@ export function report(root,p,save,cloud){
  get('period').onchange=()=>get('custom').hidden=get('period').value!=='custom'
  get('apply-rule').onclick=async()=>{
   const msg=get('confirmation'),k=get('target').value,d=get('period').value
-  const month=new Date(today);month.setUTCMonth(month.getUTCMonth()+1)
+  const month=new Date(today),number=month.getUTCDate()
+  month.setUTCMonth(month.getUTCMonth()+1)
+  if(month.getUTCDate()!==number)month.setUTCDate(1)
   const until=d==='custom'?get('until').value:d==='month'?dateOffset(month.toISOString().slice(0,10),-1):d?dateOffset(today,+d):''
   if(d==='custom'&&until<today){msg.textContent='Choose a current or future expiry.';return}
   if(!p.schoolCombatPin){msg.textContent='Set your PIN in school controls first.';return}
