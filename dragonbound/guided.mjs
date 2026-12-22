@@ -168,7 +168,7 @@ export function install(profile,subject,save,diagram=defaultDiagram,mode='Hub'){
    const first=!q.miss&&ok
    if(!en&&q.help)observe(p,[q.k],{hint:true,adaptiveSet:true})
    if(!en)observe(p,[q.k],{first:true,ok:first,independent:first&&!q.help,context:'guided',tag:q.error||'Guided retry',adaptiveSet:true})
-   recordEvent(p,{mode,quest:s.daily,prerequisite:q.prerequisite,ticket:q.ticket,hints:q.hints||0,reassessment:!!q.transfer,revealed:!ok||!!q.miss,passage:q.passage,diagram:q.diagram,initialHelp:q.initialHelp,session:s.id,k:q.k,level:q.level,guided:true,context:q.transfer?'follow-up':s.daily?realmFor(q.k)+' quest':'guided',key:q.key,prompt:q.prompt,answer,initial:q.miss,first,ok,expected:q.answer,sec,help:!!q.help,error:q.error||(!first&&en?title(q.k):'')})
+   recordEvent(p,{mode,quest:s.daily,prerequisite:q.prerequisite,ticket:q.ticket,hints:q.hints||0,reassessment:!!q.transfer,revealed:!ok||!!q.miss,passage:q.passage,options:q.options,diagram:q.diagram,initialHelp:q.initialHelp,session:s.id,k:q.k,level:q.level,guided:true,context:q.transfer?'follow-up':s.daily?realmFor(q.k)+' quest':'guided',key:q.key,prompt:q.prompt,answer,initial:q.miss,first,ok,expected:q.answer,sec,help:!!q.help,error:q.error||(!first&&en?title(q.k):'')})
    delete s.example
    if((!first||q.help)&&!q.transfer&&!q.prerequisite)s.follow=q.k
    if(!first||q.help){

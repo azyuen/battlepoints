@@ -921,3 +921,20 @@ body.choosing > :is(header,main,footer){display:none}
 .quest-run figure {margin:1rem auto;text-align:center}
 .quest-run figure text {fill:#193645}
 .quest-run .bar {background:#267467;color:white}
+
+#learning-report {display:grid;gap:14px;min-width:0;overflow-wrap:anywhere}
+#learning-report :is(section,details,fieldset,.report-fields>*),#parent-door {min-width:0}
+#learning-report summary {cursor:pointer;font-weight:650;padding:.65rem 0;line-height:1.4}
+#learning-report details details {border-top:1px solid #718f953d;padding-left:.55rem}
+#learning-report .tablewrap {max-height:24rem;overflow:auto}
+#learning-report :is(th,td) {padding:.65em;text-align:left;white-space:nowrap}
+#learning-report select[multiple] {height:auto;max-width:100%;padding:5px}
+#learning-report fieldset {margin:12px 0;border:1px solid #648b876b;border-radius:10px}
+#learning-report .report-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px}
+#learning-report .report-fields :is(input,select) {box-sizing:border-box;min-width:0;width:100%}
+.learning-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px}
+.learning-metrics div {display:grid;gap:5px;background:#528e9114;border:1px solid #528e9140;border-radius:10px;padding:12px}
+.learning-suggestion {display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between}
+.learning-suggestion>div {flex:1 1 240px}
+.learning-suggestion,.question-entry {padding:14px 0;border-bottom:1px solid #68889255}
+.learning-suggestion p,.question-entry p {margin:6px 0}

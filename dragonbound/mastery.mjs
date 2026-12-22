@@ -1,3 +1,4 @@
+import {time} from './math.mjs'
 import {roomReward} from './education-rewards.mjs'
 import {alternative,answerText,identity,exposed,present,support} from './teaching.mjs'
 import {languageRoom} from './language.mjs';
@@ -110,7 +111,7 @@ export function submit(s,q){
  t.answers.push(a);t.phase='feedback';
  if(!a.developer){
   const context=r.dungeon+'/'+q.name;
-  const row=recordEvent(s,{setBased:true,ticket,hints:t.hints,demos:t.demos,revealed:!ok,reassessment:!!t.reassessment,mode:'Dragonbound',dungeon:r.dungeon,session:r.id,step:r.step,type:t.type,context,k:t.language??q.skill[0],level:t.level,sec:seconds(),ok,help,error:ok?'':t.language||tag,prompt:q.story.replace(/<[^>]+>/g,' ').slice(0,450),key:ticket.key,answer:JSON.stringify(d),expected:answerText(q)});
+  const row=recordEvent(s,{setBased:true,ticket,hints:t.hints,demos:t.demos,revealed:!ok,reassessment:!!t.reassessment,mode:'Dragonbound',dungeon:r.dungeon,session:r.id,step:r.step,type:t.type,context,k:t.language??q.skill[0],level:t.level,sec:seconds(),ok,help,error:ok?'':t.language||tag,prompt:q.english?.prompt||q.story.replace(/<[^>]+>/g,' '),passage:q.english?.passage,options:q.fields.flatMap(f=>f.options||[]),diagram:q.clock!=null?{clock:time(q.clock)}:q.line||q.models||q.given||q.scale,key:ticket.key,answer:JSON.stringify(d),expected:answerText(q)});
   a.independent=!!row?.independent;a.repeat=!!row?.repeat
   for(const flag of ['previouslyMastered','newMastery','retainedMastery','improved','retention'])if(row?.[flag]!=null)a[flag]=row[flag]
   if(t.language)return true;
