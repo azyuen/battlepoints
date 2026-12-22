@@ -73,3 +73,14 @@ test('editing checks identify evidence without manufacturing a grade',()=>{
  assert.match(report.checks['Grammar and punctuation'],/capital/)
  assert.equal(Object.keys(report.checks).length,9)
 })
+import {updateWriting,rubric} from '../workshop.mjs'
+test('reader evidence directs the next writing focus independently of mechanics',()=>{
+ const db=log(fresh())
+ const bands=Object.fromEntries(Object.keys(rubric).map(k=>[k,'Independent']))
+ bands.Support='Developing'
+ db.portfolio.push({versions:[{reader:{bands}}]})
+ updateWriting(db)
+ assert.equal(db.levels.craft,1)
+ assert.equal(db.levels.ideas,2)
+ assert.deepEqual(db.targets.craft,[rubric.Support])
+})

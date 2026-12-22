@@ -48,7 +48,8 @@ export function reward(p,s,rows,now=Date.now()){
  return grant
 }
 export function install(profile,subject,save,diagram=()=>''){
- const p=profile.player,db=log(p),en=subject==='English',main=document.querySelector('main')
+ const p=profile.player,en=subject==='English',main=document.querySelector('main')
+ let db=p.learning||log({})
  const rows=()=>db.events.filter(e=>e.session===s.id)
  let s=db.guided[subject]
  const canWrite=()=>writingKeys.every(k=>allowed(p,k))
@@ -70,18 +71,23 @@ export function install(profile,subject,save,diagram=()=>''){
   db.sessions.length=Math.min(120,db.sessions.length)
   delete db.guided[subject]
   save()
-  paint('<h1>Session '+(complete?'complete':'ended')+'</h1><p>'+s.sec+' active seconds · '+correct+' of '+marked.length+' independently correct</p><p>'+h([...new Set(data.map(e=>title(e.k)))].join(' · '))+'</p><p>'+(next.length?'Revisit '+h(next.join(', ')):'Try applying these skills in a new setting.')+'</p>'+(grant?'<b>+'+grant.bp+' BP · +'+grant.xp+' XP'+(grant.chest?' · Scholar’s chest':'')+'</b>':'')+(s.revised?portfolio(db.portfolio.filter(x=>x.id===s.piece.id)):'')+button('home','Back to practice'))
+  paint('<h1>Session '+(complete?'complete':'ended')+'</h1><p>'+s.sec+' active seconds'+(marked.length?' · '+correct+' of '+marked.length+' independently correct':'')+'</p><p>'+h([...new Set(data.map(e=>title(e.k)))].join(' · '))+'</p><p>'+(next.length?'Revisit '+h(next.join(', ')):'Try applying these skills in a new setting.')+'</p>'+(grant?'<b>+'+grant.bp+' BP · +'+grant.xp+' XP'+(grant.chest?' · Scholar’s chest':'')+'</b>':'')+(s.revised?portfolio(db.portfolio.filter(x=>x.id===s.piece.id)):'')+button('home','Back to practice'))
   s=null
  }
  function generate(){
   if(s.sec>=s.goal&&rows().length)return finish(true)
   const pool=en?englishKeys:mathsKeys
-  const write=en&&canWrite()&&!s.piece&&(rows().length>=5||rows().length>=2&&writingKeys.some(k=>priority(p,k)>1))
+  const writingWeight=Math.max(...writingKeys.map(k=>priority(p,k)))
+  const write=en&&canWrite()&&!s.piece&&rows().length>=(writingWeight>1?2:writingKeys.some(k=>priority(p,k)<1)?10:5)
   if(write){
    s.piece=createPiece(Object.keys(genres)[db.portfolio.length%3],Math.floor(db.portfolio.length/3))
    return show()
   }
-  const k=s.follow!=null&&allowed(p,s.follow)?s.follow:choose(p,pool)
+  const index=rows().length
+  const cycle=en?[['grammar','spelling','vocab'],['reading','inference'],pool,['craft'],pool]:
+   [[0,1,3,4,5,6,7,8,19],[89,91,92,96,97,98,99],pool,[12,13,14,20,24,68,70,77,79],pool]
+  const candidates=cycle[index%cycle.length]
+  const k=s.follow!=null&&allowed(p,s.follow)?s.follow:choose(p,candidates)??choose(p,pool)
   if(k==null){
    if(en&&canWrite()){s.piece=createPiece('Persuasive',db.portfolio.length);s.only=true;return show()}
    delete db.guided[subject];s=null;save()
@@ -146,8 +152,10 @@ export function install(profile,subject,save,diagram=()=>''){
   if(!canWrite())return paint(head+'<p>Writing paused by parent settings.</p>')
   const piece=s.piece,{step,notes,versions}=piece
   const k=step===1?'ideas':step===2?'craft':'writing'
+  const focus=db.targets?.[k]?.[0]
+  const challenge=level(p,k)>=3?'Challenge yourself to anticipate a different interpretation.':level(p,k)===2?'Try a deliberate change of sentence rhythm.':''
   startClock(piece.id+step)
-  paint(head+'<small>'+h(piece.genre)+' · '+(step+1)+' of 7</small><h2>'+h(piece.topic)+'</h2><h3>'+stages[step]+'</h3><p>'+instruction(piece)+'</p>'+
+  paint(head+'<small>'+h(piece.genre)+' · '+(step+1)+' of 7</small><h2>'+h(piece.topic)+'</h2><h3>'+stages[step]+'</h3><p>'+instruction(piece)+'</p><p>'+h(focus||challenge)+'</p>'+
    (step>0?'<details><summary>Your plan</summary>'+notes.slice(0,4).map(x=>'<p style="white-space:pre-wrap">'+h(x)+'</p>').join('')+'</details>':'')+
    (step>=5?feedback(versions[0]):'')+
    (step===5?'<p style="white-space:pre-wrap">'+h(notes[4])+'</p>':(step===1?'<p>Write at least two distinct ideas, one per line.</p>':'')+'<textarea id="draft" aria-label="Your writing" maxlength="12000" rows="'+(step>=4?13:5)+'" style="width:100%;font:inherit;padding:12px">'+h(notes[step]??(step===6?notes[4]:''))+'</textarea><small id="count"></small>')+'<p role="alert" id="error"></p>'+button('stage',step===4?'Submit draft':step===6?'Save revision':'Continue →'))
@@ -179,6 +187,7 @@ export function install(profile,subject,save,diagram=()=>''){
   if(!a)return
   if(a==='home'){seconds();save();location.reload();return}
   if((a==='begin'||a==='write')&&!s){
+   db=p.learning??=db
    s=db.guided[subject]={id:uid(),subject,sec:0,goal:Number(field('length').value)*60,only:a==='write'}
    if(s.only)s.piece=createPiece(field('genre').value,db.portfolio.length)
    show()
@@ -187,5 +196,5 @@ export function install(profile,subject,save,diagram=()=>''){
   else if(a==='hint'){s.q.help=true;show()}
   else if(a==='next'){delete s.q;generate()}
  })
- return {home,portfolio:()=>portfolio(db.portfolio)}
+ return {home,portfolio:()=>portfolio(p.learning?.portfolio||[])}
 }

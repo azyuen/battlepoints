@@ -1,5 +1,5 @@
 import {install} from './guided.mjs'
-import {allowed,uid,startClock,seconds,recordEvent} from './learning.mjs'
+import {closePractice,allowed,uid,startClock,seconds,recordEvent} from './learning.mjs'
 import {connect} from './learning-profile.mjs';
 import {areas,exams,label,task,examTask,check,band,levels,structure,makeSet,finish} from './study-maths.mjs';
 import {angles} from './math.mjs';
@@ -140,7 +140,7 @@ function next(){
 function complete(timeout){
  stop();
  if(timeout)for(const q of queue())if(!q.result)q.result={value:'',correct:false,elapsed:q===current()?Math.round((m.run.ms||0)/1000):0,help:false};
- finish(p,m.run);save();review();
+ closePractice(p,m.run.id,"Maths",!timeout);finish(p,m.run);save();review();
 }
 function review(){
  const {run,summary:s}=m.last;
@@ -156,7 +156,7 @@ document.addEventListener('click',e=>{
  if(a==='review')review();
  if(a==='daily')daily();
  if(a==='resume')show();
- if(a==='end'&&confirm('Discard this unfinished set? It will not change your skill record.')){m.run=null;save();go()}
+ if(a==='end'&&confirm('Discard this unfinished set? It will not change your skill record.')){closePractice(p,m.run.id,"Maths",false);m.run=null;save();go()}
  if(a==='learn'||a==='practise'){
   const id=+get('skill').value;start(a==='learn'?'Learn':'Practice',label(id),[makeSet(id,difficulty(id),seed())]);
  }

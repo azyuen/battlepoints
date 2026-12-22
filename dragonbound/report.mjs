@@ -2,7 +2,7 @@ import {endpoint,reviewEnabled} from './parent-api.mjs'
 import {realms,skills} from './content.mjs'
 import {areas} from './study-maths.mjs'
 import {escape as h,labels,day,log,evidence,subject,title} from './learning.mjs'
-import {portfolio} from './workshop.mjs'
+import {portfolio,rubric,readerEditor,updateWriting} from './workshop.mjs'
 import {verifyParentPin} from './school-combat.mjs'
 const group=(a,f)=>a.reduce((out,e)=>{(out[f(e)]??=[]).push(e);return out},Object.create(null))
 const time=a=>Math.round(a.reduce((s,e)=>s+e.sec,0)/60)+' min'
@@ -15,7 +15,7 @@ const strand=k=>subject(k)==='Maths'?areas.find(a=>a[2].includes(+k))?.[0]:['rea
 const option=(v,text)=>'<option value="'+h(v)+'">'+h(text)+'</option>'
 const weights={0:'Off',0.3:'Low',1:'Normal',4:'High'}
 export function report(root,p,save,cloud){
- const db=log(p),today=day(Date.now())
+ const db=p.learning||log({}),today=day(Date.now())
  const get=id=>root.querySelector('#'+id)
  const controls=['Maths','English','combat','minutes',...realms.map(r=>r[0])]
  root.innerHTML=`<section class="panel pad"><h2>Learning across both modes</h2>
@@ -54,6 +54,34 @@ export function report(root,p,save,cloud){
    detail('Question and answer history',[...rows].reverse().map(e=>'<p><b>'+day(e.at)+' · '+h(title(e.k))+' · '+e.sec+' s</b><br>'+h(e.prompt)+'<br>'+h(e.initial?e.initial+' → ':'')+h(e.answer)+' · '+(e.ok==null?'Reader review':e.ok?'Correct':'Expected '+h(e.expected))+(e.help?' · supported':'')+'</p>').join(''))+
    (sub!=='Maths'&&mode!=='Dragonbound'?portfolio(db.portfolio.filter(x=>x.versions.some(v=>day(v.at)>=from&&day(v.at)<=to))):'')
  }
+ const submissions=db.portfolio.flatMap(piece=>piece.versions.map((v,i)=>({piece,v,i}))).reverse()
+ if(submissions.length){
+  const section=document.createElement('details')
+  section.className='panel pad'
+  section.innerHTML='<summary>Assess a writing submission</summary><select style="max-width:100%">'+submissions.map(({piece,v,i},index)=>option(index,piece.topic+' · '+(i?'Revision':'Original')+' · '+day(v.at))).join('')+'</select><div></div>'
+  root.append(section)
+  const select=section.querySelector('select')
+  select.onchange=()=>{
+   const {v}=submissions[+select.value],body=section.lastElementChild
+   body.innerHTML='<p style="white-space:pre-wrap">'+h(v.text)+'</p>'+(v.reader?'Assessment saved. See the portfolio.':readerEditor(v))
+   const form=body.querySelector('form')
+   if(!form)return
+   form.onsubmit=async e=>{
+    e.preventDefault()
+    const status=form.lastElementChild,data=new FormData(form)
+    if(!p.schoolCombatPin){status.textContent='Set your parent PIN first.';return}
+    const pin=prompt('Parent PIN')
+    if(!await verifyParentPin(p.schoolCombatPin,pin)){status.textContent='Incorrect PIN.';return}
+    try{
+     await cloud.override(pin)
+     const bands=Object.fromEntries(Object.keys(rubric).map((k,i)=>[k,data.get('band'+i)]))
+     v.reader={at:Date.now(),bands,comment:data.get('comment')}
+     updateWriting(db);save();draw();select.onchange()
+    }catch(error){status.textContent=error.message}
+   }
+  }
+  select.onchange()
+ }
  if(endpoint&&reviewEnabled&&db.portfolio.length){
   const review=document.createElement('section')
   review.innerHTML='<h3>Optional AI reader</h3><p>With parent consent, send the latest revision and topic to OpenAI for feedback. Remove personal details first. Check the suggestions with a reader.</p><button>Request feedback with PIN</button><p role="status"></p>'
@@ -90,7 +118,7 @@ export function report(root,p,save,cloud){
   const rule={weight:+get('weight').value,until}
   try{
    await cloud.setRule?.(k,rule,pin)
-   db.settings[k]=rule;save();list();msg.textContent='Saved '+title(k)
+   log(p).settings[k]=rule;db.settings[k]=rule;save();list();msg.textContent='Saved '+title(k)
   }catch(e){msg.textContent=e.message}
  }
  get('target').onchange();list();draw()

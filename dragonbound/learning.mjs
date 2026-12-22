@@ -29,7 +29,8 @@ export function evidence(rows){
  for(const e of unique)if(!e.first&&e.error)errors[e.error]=(errors[e.error]||0)+1
  const repeat=Object.keys(errors).find(k=>errors[k]>=3)
  const slow=ind.filter(e=>e.sec>90&&e.level<=2).length
- const note=repeat?'Review '+repeat+' together. Ask for a worked explanation.':n>=6&&slow>=4?'Check fluency aloud. Allow extra thinking time.':n>=6&&rate>.4&&rate<.65?'Mixed results. Compare strategies on two similar tasks.':''
+ const explanation=repeat&&/clock hands|100 minutes|minute-hand|metric place/.test(repeat)?'Check the concept using a diagram.':repeat&&/starting day|Rounded hour/.test(repeat)?'Check the procedure one step at a time.':'Ask for a worked explanation.'
+ const note=repeat?'Review '+repeat+' together. '+explanation:n>=6&&slow>=4?'Check fluency aloud. Allow extra thinking time.':n>=6&&rate>.4&&rate<.65?'Mixed results. Compare strategies on two similar tasks.':''
  return {n,rate,status,note,days,contexts}
 }
 export function level(p,k){
@@ -82,4 +83,11 @@ export function startClock(id){
  if(active===id)return
  active=id;visible=!document.hidden;last=touch=Date.now();ms=0
 }
-export function seconds(){tick();active=null;return Math.round((ms||0)/1000)}
+export function seconds(){if(!active)return 0;tick();active=null;return Math.round((ms||0)/1000)}
+export function closePractice(p,id,subject,complete=true){
+ if(!id)return
+ const {sessions,events}=log(p),rows=events.filter(e=>e.session===id)
+ if(!rows.length||sessions.some(x=>x.id===id))return
+ sessions.unshift({id,subject,complete,at:Date.now(),sec:rows.reduce((s,e)=>s+e.sec,0)})
+ sessions.length=Math.min(120,sessions.length)
+}
