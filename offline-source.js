@@ -1,5 +1,5 @@
 self.sourceRelease={
- "build": "06d2de366c7150e4ace383b291bcfcd35fc7f67c",
+ "build": "c6c710a41e7b012024bd723b539bc15200b92d5f",
  "art": {
   "dragonbound/apple-touch-icon.png": [
    79256,
@@ -544,8 +544,8 @@ self.sourceRelease={
    "66d39de61ac29c91d7811cf94f4b0a6311bbbdad635e5f0d4c19f362bbeea971"
   ],
   "english/index.html": [
-   23950,
-   "7d884be394f8fdae5004412cf6e44f39b0a81aedd7b92f0b8856bfb0a831dd45"
+   28132,
+   "6bbd277c832181640a9ab269e3284f054435c5736f6a3af8df10d02b7c902e1a"
   ],
   "maths/index.html": [
    4957,
@@ -568,12 +568,16 @@ self.sourceRelease={
    "28f3224604b36a410f356bd7c28d7f25dd1f9a0f0bf15e8935cd0f19fb6b517b"
   ],
   "dragonbound/adaptive.mjs": [
-   5676,
-   "ff149db14843729e4e4c889fe992b0c9617264b1cae61cbe5ebdfff1ce3eda42"
+   5812,
+   "6d73da046753457fa7589cbe9a4da38030d2a932e378283492d8cef48c039caf"
+  ],
+  "dragonbound/analytics.mjs": [
+   11559,
+   "4d84b82248caf04f99e35b810ef540984fbeccf094bcb99761c0b5b4d819635b"
   ],
   "dragonbound/app.mjs": [
-   97768,
-   "43fd4d6fef3eeea54e3ee62669d3d67399a7587a3fa02afc84daab7d5e7fbbde"
+   95440,
+   "751f5a5a6172e0046befc6523908bdbff7ef7beceda05979c04c2d024a100bcb"
   ],
   "dragonbound/art.mjs": [
    12516,
@@ -620,12 +624,12 @@ self.sourceRelease={
    "d77329a2045c28a107f7677c484c5995cbeacba50597391dae90209c2419a016"
   ],
   "dragonbound/combat-view.mjs": [
-   7842,
-   "71f6fc1b0c9175402278b8512ab15453908ac1c781e72eef1c7e81da1eb9e310"
+   8000,
+   "2d4e37a5fe9a00e78bedfa3896716bfaad083e0c5a67ebf1106a2849caa28958"
   ],
   "dragonbound/combat.mjs": [
-   10902,
-   "3be8f92d156956aeaf8ec8996e87c539cd3f88690911ccd071b8a8226bf801bd"
+   12106,
+   "6871c5b5623d5afa560e4a71948f91142c75bac3d4ddefb4127b932d992b48d0"
   ],
   "dragonbound/companion.mjs": [
    3767,
@@ -668,8 +672,8 @@ self.sourceRelease={
    "dfd89dbc3b9a9202e951820fd79dee3dd47987ea398a193c89abe27a5fceee27"
   ],
   "dragonbound/dunewatch.mjs": [
-   14495,
-   "a60994648048cf76b24ee1576be07e4b61eae5056754dd5a5c2ab8d2783f8188"
+   14607,
+   "c3851cadd71d57b19fbdbb81c9c80b58ea26059ca3f75e2255af536f3bd94cb2"
   ],
   "dragonbound/dungeons.mjs": [
    4644,
@@ -686,6 +690,10 @@ self.sourceRelease={
   "dragonbound/editor.mjs": [
    33067,
    "590d9fee60d3ff2a1992f835763b7a51821929d2a0fc134c498ac56e1c84110f"
+  ],
+  "dragonbound/education-rewards.mjs": [
+   2368,
+   "3c739b0bdc27c7e6d6d0e7043bf14476a2da45ff39e771c1f6fd5ab1179fd6f7"
   ],
   "dragonbound/effects.mjs": [
    71809,
@@ -740,8 +748,8 @@ self.sourceRelease={
    "1536abd50fb23f4ec05db8c4d2b6d43ae9d93a8510d620eb6cafbef379a8fe02"
   ],
   "dragonbound/firebase-cloud.mjs": [
-   15855,
-   "a37d6dd1e6f6941297cba2bcea583f85ac29ec13b67290384e8c983fa8e97a20"
+   19318,
+   "ffc078289854b3a102fdd484aea7c3e23b26c679ee5d1523faeab50f45accfdf"
   ],
   "dragonbound/foundry-art.mjs": [
    15560,
@@ -780,8 +788,8 @@ self.sourceRelease={
    "0c6dfcf47be20ea7c057a63ba7373c6b15fa6f54930834522d8904badada72ee"
   ],
   "dragonbound/guided.mjs": [
-   13050,
-   "7b00bd0727fc8c3d3e8807c1ad2ff42030d21e50aad4ec8900b2d188bcd56175"
+   19505,
+   "4ee5b0af850653efe25e3498d2a779f409ba0f08c4467c0c27e6ba364ceb00ad"
   ],
   "dragonbound/hall-backdrops.mjs": [
    2126,
@@ -791,29 +799,33 @@ self.sourceRelease={
    48,
    "94c177956d486cb7e1c63a4d0564614730ac42748144f05c8bcf6ac8384f28eb"
   ],
+  "dragonbound/identity.mjs": [
+   1515,
+   "9d4b52104aa91d574c077ae2be966fcd999a78cab87433424b5751d70837f49b"
+  ],
   "dragonbound/index.html": [
-   7475,
-   "cb5a9090069165d0f7bd32e69eda0d9c9207228aebd430a571503797f4c59083"
+   7653,
+   "63fb0724d297a8f66bc50d5aad2f845503265525742ed09e66444faef393dbe4"
   ],
   "dragonbound/instruments.mjs": [
    9240,
    "05f7f30c3feef4585c97c11eaf0befb42d163c5fde3c150c594333f937ca1785"
   ],
   "dragonbound/language.mjs": [
-   7480,
-   "05b2c0be9a7f700aaa20c09efe70325ef0f9e60224274ca9a889a5b3d8cfc1e0"
+   8179,
+   "e1f9fe7845e760f5eefca20a77e36179ad41fb7c3024b1dfb6ac2fcad6e6ea1f"
   ],
   "dragonbound/learning-profile.mjs": [
-   3165,
-   "0dfeb3fcf0e4bbd51ea30817a27e21d8808bdee8aedede7ec8555c3276ec1056"
+   3954,
+   "33eb62e0c372c6f2ba97f41275f6e0b4481cefabfef336ec53adb94c944ad452"
   ],
   "dragonbound/learning.mjs": [
-   5865,
-   "a9e0718c5a69b42e7f95c50ca4d419367bf4999d48aecd0f75fc454e2b1116fe"
+   6113,
+   "6a58c69c7c60693345a17fe4e9c39b1c6d30e46161d6bbcb80056a2db103cc86"
   ],
   "dragonbound/loot-balance.mjs": [
-   6422,
-   "1f166565cfc031c882ca4ddd146f4029e5b06b1060da05a990bdb3a4ca0c46f3"
+   6465,
+   "4c8a1f1abf17ca99958ca4b6efd6f79dcbb6bdba62a9092f8421a6be9f06ecb4"
   ],
   "dragonbound/loot.mjs": [
    2301,
@@ -828,16 +840,16 @@ self.sourceRelease={
    "aef41c78a0783bdb1f1b3f9bd7077998a5b75ced2c7e18c1c2eea36793d2cfbb"
   ],
   "dragonbound/mastery.mjs": [
-   7746,
-   "865ae53873b29611c6f056b5cd8ffd058f9642011eb95e551037ff055c762e78"
+   9674,
+   "89fcb89a708d7d8a45d3075b08f41a2abc9ceafc2d6489e1eccb9b91420744d1"
   ],
   "dragonbound/math.mjs": [
    2004,
    "9411f6a6a9ce0786c8851b431de6cec2ef8fbb9a49424649725467c31a7ca7a3"
   ],
   "dragonbound/maths-view.mjs": [
-   13324,
-   "6eaffabb4adf77b8c2006a529ca0fbc90baa54ad9d0c48c5f403e14d5305932f"
+   12954,
+   "0290ef9ef3bba3045c0116240fe9b5b8eb988ed9b0cbf1b472870656a7e25776"
   ],
   "dragonbound/observatory.mjs": [
    3771,
@@ -850,6 +862,10 @@ self.sourceRelease={
   "dragonbound/parent-api.mjs": [
    634,
    "77858e2b9e61d9d095dc5c037a7e31ccf51440771ab0d23ca71053bd562e3f8a"
+  ],
+  "dragonbound/parent-plan.mjs": [
+   5352,
+   "158f7286a97d7720d3bf6d35ad6f7556015aa815720721748510d4bd0310a74a"
   ],
   "dragonbound/pixel.mjs": [
    1796,
@@ -867,29 +883,45 @@ self.sourceRelease={
    2200,
    "290935125fd37efc7c6f71fe3f3b3ce6fc1d3422f9ec532fa9ec2af62214407f"
   ],
+  "dragonbound/policy.mjs": [
+   3112,
+   "e28099b353667f54c8854c2d8232cc3f7d2fc90e55993da7ccd507c42a98152c"
+  ],
   "dragonbound/practice.mjs": [
    3414,
    "88bd0293189a4081549b1755e8ced77195c09ebf4fc717423081f69fba8d8011"
   ],
+  "dragonbound/progress.mjs": [
+   6680,
+   "41676a72744cc5c9d76780abba83656a9c7021d0dd12bd610719b319814cda04"
+  ],
+  "dragonbound/quests.mjs": [
+   7383,
+   "9c7a402d44f2c262c744b144a5149b3db9621104c9b13c05477c580d785257a1"
+  ],
   "dragonbound/reasoning.mjs": [
-   3853,
-   "2058334e200d1f101b11b90dc514306b44892832be6146a20226e56472645af3"
+   3955,
+   "ea30c51b8c0647b4bd7db0828f94be55d07e49d7b17be268e8b608903e455ee6"
+  ],
+  "dragonbound/reconcile.mjs": [
+   4289,
+   "9065ca912ffaeb74291b0dd113b62cd878bdc72cb6b6ac45560bb83d3ca33fa5"
   ],
   "dragonbound/report.mjs": [
-   10185,
-   "7fea49f32c5cb2abca9558400b1b6457e8c79f82e38ce36b03e0d0bad3413f72"
+   8043,
+   "30e909a10c31970f5fb8840ec1810138da40b4a576548c7b81504acbe1956591"
   ],
   "dragonbound/rpg.mjs": [
-   6792,
-   "742f5c801732d2a1cf77afaf4eb056c7a4844c84e661d951b299dd7b8950e63a"
+   6974,
+   "dff1444bec42d5b16e70c3d4966975a40342cffe25545773a76e15017cd369d6"
   ],
   "dragonbound/scenery.mjs": [
    9708,
    "1c3fbc5cabdf588ac43b6f91bd31ed7c601e22bf45b876ab666d8c80f440d67c"
   ],
   "dragonbound/scholar.mjs": [
-   1944,
-   "3d3d29a567cd269559fd844e15cf18ac258613930b5af40d9b0f868c9dfe9b7b"
+   2092,
+   "9fbf16482fe7cf1a6a49c6be155f98c7c853fbb3d38fcdf31fb5a867ad27f253"
   ],
   "dragonbound/school-combat.mjs": [
    2418,
@@ -908,8 +940,8 @@ self.sourceRelease={
    "fc3e5820fba59f147cccc27dca066d121d9798625f28c7c42c0989917de45fe1"
   ],
   "dragonbound/state.mjs": [
-   12004,
-   "8876e2d6a8c82b521eab4e08d920694c27a4c7e7cda51c90581b8e831db5565b"
+   12989,
+   "acbe8f4c572fc70cfc4e1eccc6ff5753482676bbd785946c1d0c102113c17df4"
   ],
   "dragonbound/storage.mjs": [
    6826,
@@ -923,17 +955,25 @@ self.sourceRelease={
    4065,
    "885c5609d35d58505e1023810056fbad6316ba0b9221d774d342ad32d825b3f8"
   ],
+  "dragonbound/study-diagram.mjs": [
+   1492,
+   "2b8831775f23f7311789322b76d8fc6f833d7cb1485f6851a1b6e140c32cec1c"
+  ],
   "dragonbound/study-maths.mjs": [
-   18617,
-   "74dcbb9e3d9b01dd83fbd26add2928cc68e88dcd152c8c6c35c5379e7cf87cd0"
+   19071,
+   "c2ab0cd310b564b68f4174554c35b4384c89c790cc0c29e1696cf9789296b5c2"
   ],
   "dragonbound/study-view.mjs": [
    27,
    "8377b9efbfc8dc993a459baed0d729f5269364e9fb7e3781ecb52283133e36bc"
   ],
   "dragonbound/style.css": [
-   94189,
-   "4fed92fb7be90d036acdfcba844e369b4075c425fd7ba6f5326938fdcc2408c2"
+   96513,
+   "ca62cce70cc513676f216fe876d6918c2f24193899df2de75bd09abb448f30a2"
+  ],
+  "dragonbound/teaching.mjs": [
+   15043,
+   "ea425a4ec9a859c7abe29a6bb305253a4ba0d709789bbb1c4bc663e7992ce7fc"
   ],
   "dragonbound/tide-art.mjs": [
    13323,
@@ -968,8 +1008,8 @@ self.sourceRelease={
    "91269657ce359cdc468fe86f7aa03078305aea6019f0358d1dfac01228558a67"
   ],
   "dragonbound/windhaven.mjs": [
-   23309,
-   "57904d1f34601978f39cdb8cce4a4b50f38885df3252101305e0ffdb24802bf9"
+   23413,
+   "82170453988638416137e0fed1acff686eb529119dbb8b27cf91f2b304219eec"
   ],
   "dragonbound/workshop.mjs": [
    7668,
