@@ -899,3 +899,9 @@ body.choosing > :is(header,main,footer){display:none}
  .banner-actions .hub-link span{display:none}
  .banner-actions .hub-link svg{display:block}
 }
+
+#learning-report {display:grid; gap:1rem; min-width:0; overflow-wrap:anywhere}
+#learning-report summary {cursor:pointer; padding:.7rem 0; font-weight:600}
+#learning-report details details {padding-inline:.7rem}
+.report-fields {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:.8rem; margin-block:1rem}
+.report-fields input,.report-fields select {display:block; width:100%; min-width:0; min-height:44px}
