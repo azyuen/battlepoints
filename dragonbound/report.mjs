@@ -1,3 +1,4 @@
+import {editor} from './parent-plan.mjs'
 import {endpoint,reviewEnabled} from './parent-api.mjs'
 import {realms,skills} from './content.mjs'
 import {areas} from './study-maths.mjs'
@@ -18,7 +19,7 @@ export function report(root,p,save,cloud){
  const db=p.learning||log({}),today=day(Date.now())
  const get=id=>root.querySelector('#'+id)
  const controls=['Maths','English','combat','minutes',...realms.map(r=>r[0])]
- root.innerHTML=`<section class="panel pad"><h2>Learning across both modes</h2>
+ root.innerHTML=`<div id="parent-plan"></div><section class="panel pad"><h2>Learning across both modes</h2>
  <div class="report-fields"><label>Subject<select id="sub"><option>Both</option><option>Maths</option><option>English</option></select></label>
  <label>Mode<select id="mode"><option>Both</option><option>Dragonbound</option><option value="Hub">Learning Hub</option></select></label>
  <label>From<input type="date" id="from" value="${dateOffset(today,-6)}"></label><label>To<input type="date" id="to" value="${today}"></label></div>
@@ -29,6 +30,7 @@ export function report(root,p,save,cloud){
  <label>Duration<select id="period"><option value="">Until changed</option><option value="0">Today</option><option value="6">One week</option><option value="month">One month</option><option value="custom">Custom expiry</option></select></label>
  <label id="custom" hidden>Last day<input id="until" type="date" min="${today}"></label></div>
  <button id="apply-rule">Save with PIN</button><p role="status" id="confirmation"></p><div id="rules"></div></details>`
+ const assign=editor(get('parent-plan'),p,cloud,save)
  function draw(){
   const from=get('from').value,to=get('to').value,sub=get('sub').value,mode=get('mode').value
   const view=get('insights')
@@ -69,9 +71,9 @@ export function report(root,p,save,cloud){
    form.onsubmit=async e=>{
     e.preventDefault()
     const status=form.lastElementChild,data=new FormData(form)
-    if(!p.schoolCombatPin){status.textContent='Set your parent PIN first.';return}
+    if(!endpoint&&!p.schoolCombatPin){status.textContent='Set your parent PIN first.';return}
     const pin=prompt('Parent PIN')
-    if(!await verifyParentPin(p.schoolCombatPin,pin)){status.textContent='Incorrect PIN.';return}
+    if(!endpoint&&!await verifyParentPin(p.schoolCombatPin,pin)){status.textContent='Incorrect PIN.';return}
     try{
      await cloud.override(pin)
      const bands=Object.fromEntries(Object.keys(rubric).map((k,i)=>[k,data.get('band'+i)]))
@@ -114,13 +116,13 @@ export function report(root,p,save,cloud){
   if(month.getUTCDate()!==number)month.setUTCDate(1)
   const until=d==='custom'?get('until').value:d==='month'?dateOffset(month.toISOString().slice(0,10),-1):d?dateOffset(today,+d):''
   if(d==='custom'&&until<today){msg.textContent='Choose a current or future expiry.';return}
-  if(!p.schoolCombatPin){msg.textContent='Set your PIN in school controls first.';return}
+  if(!endpoint&&!p.schoolCombatPin){msg.textContent='Set your PIN in school controls first.';return}
   const pin=prompt('Parent PIN')
-  if(!await verifyParentPin(p.schoolCombatPin,pin)){msg.textContent='Incorrect PIN.';return}
+  if(!endpoint&&!await verifyParentPin(p.schoolCombatPin,pin)){msg.textContent='Incorrect PIN.';return}
   const rule={weight:+get('weight').value,until}
   try{
    await cloud.setRule?.(k,rule,pin)
-   log(p).settings[k]=rule;db.settings[k]=rule;save();list();msg.textContent='Saved '+title(k)
+   log(p).policyAt=Date.now();log(p).settings[k]=rule;db.settings[k]=rule;save();list();msg.textContent='Saved '+title(k)
   }catch(e){msg.textContent=e.message}
  }
  get('target').onchange();list();draw()

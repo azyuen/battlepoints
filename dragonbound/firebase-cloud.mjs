@@ -1,3 +1,5 @@
+import {reconcile} from './reconcile.mjs';
+import {verifyParentPin} from './school-combat.mjs';
 import {endpoint,request} from './parent-api.mjs';
 // Dragonbound cloud saves. The game remains fully playable with local storage only.
 // Firebase configuration is public web-app metadata; access is enforced by Firestore rules.
@@ -30,13 +32,19 @@ function summary(payload) {
 }
 // Existing saves are never silently replaced with a different cloud save.
 export function createCloudSave({read, apply, verify, clearDevice, prepareClearDevice, onStatusChange}) {
-  let unsubscribe;
+  let unsubscribe,watchPlayer,policyReady=!endpoint,policyData;
+  const ownerKey='dragonbound.account-owner';
+  const isOtherOwner=()=>localStorage.getItem(ownerKey)&&localStorage.getItem(ownerKey)!==account?.uid;
+  const blocked=()=>conflict!==null||!!account&&(!enabled||!policyReady)&&navigator.onLine;
+  const refreshPolicy=()=>{
+    if(policyData&&enabled&&account&&policyReady)document.dispatchEvent(new CustomEvent('learning-policy',{detail:policyData}));
+  };
   let ui = null, uiMode = 'profile', auth = null, store = null, Auth = null, Fire = null;
   let account = null, enabled = false, conflict = null, revision = null;
   let loading = false, busy = false, pending = null, timer = null, generation = 0, activeUpload = null, signingOut = false;
   let status = 'Checking Firebase connection…';
   const paint = () => {
-    onStatusChange?.({signedIn:!!account,enabled,conflict:conflict!==null,busy:busy||signingOut,message:status});
+    onStatusChange?.({blocked:blocked(),signedIn:!!account,enabled,conflict:conflict!==null,busy:busy||signingOut,message:status});
     if (!ui || !ui.isConnected) return;
     const onboarding = uiMode === 'onboarding';
     let html = onboarding
@@ -87,7 +95,7 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
     }
   };
   function queue(delay = 1600) {
-    if (!enabled || !account || conflict !== null) return;
+    if (!enabled || !account || conflict !== null||!policyReady) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
       activeUpload = upload();
@@ -95,7 +103,7 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
     }, delay);
   }
   async function upload() {
-    if (busy || !enabled || !account || !pending) return;
+    if (busy || !enabled || !account || !pending||!policyReady||isOtherOwner()) return;
     const payload = pending;
     if (new TextEncoder().encode(payload).length > MAX_SAVE_BYTES) {
       status = 'This save is too large for one Firestore document. Export your backup; cloud upload paused.';
@@ -154,6 +162,8 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
       const snap = await Fire.getDoc(Fire.doc(store, 'players', uid));
       if (generation !== requestGeneration || account?.uid !== uid) return;
       if (!snap.exists()) {
+        if(isOtherOwner())throw Error('This save belongs to another account. Sign back into that account and clear this device before switching.')
+        localStorage.setItem(ownerKey,uid)
         revision = null;
         enabled = true;
         status = 'First cloud backup starting…';
@@ -164,10 +174,11 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
         if (data.schema !== 1 || typeof data.payload !== 'string' || typeof data.rev !== 'string') {
           throw new Error('Unrecognised cloud save format. Export a backup and check the database before continuing.');
         }
-        verify(data.payload);
+        const verified=verify(data.payload);
         revision = data.rev;
         pending = null;
-        if (data.payload === read()) {
+        if (!isOtherOwner()&&(data.payload===read()||JSON.stringify(verified)===read())) {
+          localStorage.setItem(ownerKey,uid)
           enabled = true;
           status = 'Cloud save is up to date.';
         } else {
@@ -181,30 +192,48 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
         status = messageFor(error);
       }
     }
+    if(enabled)refreshPolicy()
     paint();
   }
-  function useCloud() {
-    if (!account || conflict === null) return;
-    if (!confirm('Replace this device’s current Dragonbound progress with the cloud save? Export your current save first if you want to keep a copy.')) return;
-    try {
-      apply(conflict);
-      conflict = null;
-      pending = null;
-      enabled = true;
-      status = 'Cloud progress restored to this device.';
-      paint();
-    } catch (error) { status = 'Could not restore cloud save: ' + error.message; paint(); }
+  async function resolveConflict(device){
+    if(!account||conflict===null||busy)return
+    const uid=account.uid,expected=revision,original=read(),remote=verify(conflict),local=verify(original)
+    if(device&&isOtherOwner()){status='This save belongs to another account.';paint();return}
+    if(!confirm('Keep the '+(device?'device':'cloud')+' character and wallet? Export a backup first. Help history and claimed rewards will be protected.'))return
+    busy=true;paint()
+    try{
+     if(device&&(remote.schoolCombatPin||endpoint)){
+      const pin=prompt('Parent PIN to replace the cloud character')
+      if(endpoint)await request(account,{action:'override',pin})
+      else if(!await verifyParentPin(remote.schoolCombatPin,pin))throw Error('Incorrect PIN.')
+     }
+     const merged=isOtherOwner()?remote:reconcile(device?local:remote,device?remote:local,remote)
+     if(policyData&&endpoint){
+      const db=merged.learning??={events:[],sessions:[],portfolio:[],guided:{},settings:{}}
+      Object.assign(db,policyData)
+     }
+     const payload=JSON.stringify(merged)
+     if(new TextEncoder().encode(payload).length>MAX_SAVE_BYTES)throw Error('The combined history exceeds the cloud limit. Export both profiles.')
+     const rev=globalThis.crypto.randomUUID()
+     const ref=Fire.doc(store,'players',uid)
+     if(conflict!==payload){
+      await Fire.runTransaction(store,async tx=>{
+       const snapshot=await tx.get(ref)
+       if(account?.uid!==uid||read()!==original||!snapshot.exists()||snapshot.data().rev!==expected)
+        throw Error('Progress changed while comparing. Check cloud again.')
+       tx.set(ref,{schema:1,payload,rev,updatedAt:Fire.serverTimestamp()})
+      })
+      revision=rev
+     }
+     if(account?.uid!==uid||read()!==original)throw Error('Reload before applying the save.')
+     localStorage.setItem(ownerKey,uid)
+     pending=null;conflict=null;enabled=true;status='Cloud save is up to date.'
+     apply(payload)
+    }catch(error){status=error.message}
+    finally{busy=false;paint()}
   }
-  function useDevice() {
-    if (!account || conflict === null) return;
-    if (!confirm('Replace the cloud copy with this device’s current progress? This cannot be undone unless you exported a backup.')) return;
-    conflict = null;
-    enabled = true;
-    pending = read();
-    status = 'Uploading this device’s progress…';
-    paint();
-    queue(0);
-  }
+  const useCloud=()=>void resolveConflict(false)
+  const useDevice=()=>void resolveConflict(true)
   function signIn() {
     if (!auth || !Auth) return;
     // Call inside the click handler so browsers do not block the Google popup.
@@ -245,6 +274,7 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
       // Firebase sign-out must succeed before local data is removed.
       await Auth.signOut(auth);
       if (clearAfter) {
+        localStorage.removeItem(ownerKey);
         clearDevice();
         status='Signed out. This device’s Dragonbound character was cleared; the Google cloud save is safe.';
       } else {
@@ -279,11 +309,22 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
       auth = Auth.getAuth(app);
       Auth.onAuthStateChanged(auth, user => {
         ++generation;
-        unsubscribe?.();
+        unsubscribe?.();watchPlayer?.();
         account = user;
+        policyData=null;policyReady=!endpoint||!user
         if(user&&endpoint)unsubscribe=Fire.onSnapshot(Fire.doc(store,'learningPolicies',user.uid),snap=>{
-          if(account===user&&snap.exists())document.dispatchEvent(new CustomEvent('learning-policy',{detail:snap.data().settings}))
+          if(account!==user)return
+          const data=snap.exists()?snap.data():{}
+          policyData={settings:data.settings||{},plan:data.plan,policyAt:data.policyAt||0}
+          policyReady=true
+          refreshPolicy()
+          if(pending)queue(0)
+          paint()
         },()=>{status='Could not refresh parent settings.';paint()});
+        if(user&&Fire.onSnapshot)watchPlayer=Fire.onSnapshot(Fire.doc(store,'players',user.uid),snap=>{
+         if(account===user&&enabled&&!busy&&snap.exists()&&!snap.metadata?.hasPendingWrites&&snap.data().rev!==revision)
+          void inspect(user.uid,generation)
+        },()=>{})
         enabled = false;
         pending = null;
         conflict = null;
@@ -302,6 +343,7 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
   });
   void connect();
   return {
+    setPlan:(plan,pin)=>request(account,{action:'plan',plan,pin}),
     setRule:(key,rule,pin)=>request(account,{action:'rule',key,rule,pin}),
     updatePin:(pin,next)=>request(account,{action:'pin',pin:pin||next,next}),
     override:pin=>request(account,{action:'override',pin}),
@@ -316,7 +358,12 @@ export function createCloudSave({read, apply, verify, clearDevice, prepareClearD
       return enabled && !busy && !pending && conflict===null;
     },
     signOut(options) { return signOutUser(options); },
-    changed(payload) { if (enabled && account) { pending = payload; queue(); } },
-    status() { return {signedIn:!!account, enabled, conflict:conflict !== null, message:status}; }
+    changed(payload) {
+     if(enabled&&account){
+      const urgent=payload.includes('"support"')&&!pending
+      pending=payload;queue(urgent?0:900)
+     }
+    },
+    status() { return {blocked:blocked(),signedIn:!!account, enabled, conflict:conflict !== null, message:status}; }
   };
 }

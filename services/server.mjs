@@ -1,3 +1,4 @@
+import {validatePlan} from '../dragonbound/policy.mjs'
 // Deploy separately behind HTTPS with a dedicated service identity. No browser credentials.
 import {createServer} from 'node:http'
 import {randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
@@ -31,11 +32,15 @@ async function authorise(uid,b){
   }
   if(b.action==='pin')tx.set(ref,await secret(b.next))
   else tx.update(ref,{attempts:0})
+  if(b.action==='plan'){
+   const plan=validatePlan(b.plan)
+   tx.set(policy,{plan,policyAt:now},{merge:true})
+  }
   if(b.action==='rule'){
    const {key,rule}=b
    if(!/^(?:[0-9]{1,2}|Maths|English|Analogue clocks|Elapsed time|Measurement|Mathematical reasoning|combat|minutes|Dunewatch|Frostveil|Emberfall|Elderwood|Stormreach|Crystaldeep|Voidlands|grammar|spelling|vocab|reading|inference|ideas|craft|writing)$/.test(key)||
     !(key==='minutes'?[0,5,10,15,20,30,45,60]:[0,.3,1,4]).includes(rule.weight)||!/^($|\d{4}-\d\d-\d\d$)/.test(rule.until))throw Error()
-   tx.set(policy,{settings:{[key]:{weight:rule.weight,until:rule.until}}},{merge:true})
+   tx.set(policy,{policyAt:now,settings:{[key]:{weight:rule.weight,until:rule.until}}},{merge:true})
   }
   if(b.action==='review'){
    if(!env.OPENAI_API_KEY||!env.REVIEW_MODEL||now-(s.lastReview||0)<60000)throw Error()

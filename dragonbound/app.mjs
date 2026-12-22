@@ -1,3 +1,6 @@
+import {parentAccess} from './parent-plan.mjs'
+import {endpoint} from './parent-api.mjs'
+import {reconcile} from './reconcile.mjs'
 import {install as guidedInstall,questCard} from './guided.mjs';
 import {adventureAllowed,progress as questProgress} from './quests.mjs';
 import {planFor} from './policy.mjs';
@@ -66,9 +69,18 @@ const combatLocked=()=>schoolCombat().blocked||(!schoolCombat().unlocked&&!comba
 const schoolLockMessage='Check the parent learning goal and combat settings. School hours are Monday–Friday, 9:00 am–3:30 pm Melbourne time.';
 
 try{lastSaved=localStorage.getItem(KEY);const raw=lastSaved;if(raw)state=validate(JSON.parse(raw))}catch{loadIssue='Saved data could not be loaded. Import a backup from Player profile.';storageOK=false}
+let parentOpen=false,cloudBlocked=false;
 let page=globalThis.location?.hash==='#parent'?'parent':'atlas',film=null,feedback='',review=null,viewClock=null,activeSince=0,noticeTimer=0;
 const cloud = createCloudSave({
  read: () => JSON.stringify(state),
+ onStatusChange(info){
+  cloudBlocked=info.blocked
+  app.inert=cloudBlocked&&page!=='profile'&&!!Object.keys(state.rpg.dragons).length
+  if(info.conflict&&page!=='profile'&&Object.keys(state.rpg.dragons).length){
+   if(modal.open)modal.close()
+   go('profile')
+  }
+ },
  verify: payload => validate(JSON.parse(payload)),
  prepareClearDevice: () => {
   if(unlockBackup)throw Error('Exit developer unlock-all before signing out of a shared device.');
@@ -98,7 +110,13 @@ const cloud = createCloudSave({
   go(wasCreatingHero?'atlas':'profile');
  }
 });
-document.addEventListener('learning-policy',e=>{log(state).settings=e.detail;save();if(page==='parent')parent()});
+document.addEventListener('learning-policy',e=>{
+ const db=log(state)
+ if(db.policyAt===e.detail.policyAt&&JSON.stringify(db.plan)===JSON.stringify(e.detail.plan)&&JSON.stringify(db.settings)===JSON.stringify(e.detail.settings))return
+ Object.assign(db,e.detail);delete db.quest;save()
+ if(page==='parent')parent()
+ else if(page==='atlas'||page==='game')go('atlas')
+});
 const run=()=>state.run;
 const english=()=>state.subject==='English';
 const realmList=()=>mathsRealms.map(([name,focus],i)=>[name,english()?title(themes[i]):focus]);
@@ -127,6 +145,8 @@ return '<section class="panel pad"><h3>Activity time</h3><p>Educational dungeons
 document.addEventListener('visibilitychange',()=>{tally();activeSince=!document.hidden&&page==='game'?Date.now():0});window.addEventListener('pagehide',tally);setInterval(tally,15000);
 function go(to){
  seconds();
+ if(to!=='parent')parentOpen=false
+ if(cloudBlocked&&to!=='profile'&&to!=='atlas'){notify('Resolve cloud progress in Settings first.');return}
  if((trials.includes(to)||to==='bp-practice'||to==='bp-playtest')&&combatLocked()){
   notify(schoolLockMessage);return;
  }
@@ -446,7 +466,10 @@ function profile(){app.innerHTML=heading('Player Profile','Settings','Progress s
   window.mountGameStorage?.(app.appendChild(Object.assign(document.createElement('section'),{className:'panel pad layers storage-settings'})));
  const appearance=$('#appearance');appearance.value=window.dragonboundAppearance?.get()||'system';appearance.onchange=()=>window.dragonboundAppearance?.set(appearance.value);
  const uiStyle=$('#ui-style');uiStyle.value=window.dragonboundUI?.get()||'storybook';uiStyle.onchange=()=>window.dragonboundUI?.set(uiStyle.value);
- $('#import').onchange=async e=>{if(unlockBackup){notify('Turn off unlock-all before importing');return}try{let file=e.target.files[0];if(!file)return;let candidate=validate(JSON.parse(await file.text()));popup('<h2>Restore this profile?</h2><p>'+esc(candidate.name)+' · '+candidate.xp+' XP. This replaces the profile on this browser.</p>'+button('Restore profile','restore','primary'));$('#sheet [data-act=restore]').onclick=e=>{e.stopPropagation();state=candidate;storageOK=true;loadIssue='';save();modal.close();go('profile');notify('Profile restored')}}catch(err){notify(err.message)}}}
+ $('#import').onchange=async e=>{if(unlockBackup){notify('Turn off unlock-all before importing');return}try{let file=e.target.files[0];if(!file)return;if(cloudBlocked)throw Error('Resolve cloud progress before importing.')
+ if(state.schoolCombatPin||endpoint)await parentAccess(state,cloud,prompt('Parent PIN to import a profile'))
+ let candidate=validate(JSON.parse(await file.text()));
+ candidate=reconcile(candidate,state,state.schoolCombatPin?state:candidate);popup('<h2>Restore this profile?</h2><p>'+esc(candidate.name)+' · '+candidate.xp+' XP. This replaces the profile on this browser.</p>'+button('Restore profile','restore','primary'));$('#sheet [data-act=restore]').onclick=e=>{e.stopPropagation();state=candidate;storageOK=true;loadIssue='';save();modal.close();go('profile');notify('Profile restored')}}catch(err){notify(err.message)}}}
 function download(name,obj){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function learningReport(){
  const groups=[['Time and calendar',[0,1,2,3,4,5,8,16,17,18,19]],['Measurement and geometry',[6,7,9,10,11,15]],['Number and reasoning',[12,13,14,20]],['Fractions',[21,22,23,24,25,26,27,28,29,30,31,32,33,34,35]]];
@@ -495,7 +518,7 @@ async function parentSchoolAction(action){
    if(repeated===null)return;
    if(pin!==repeated)throw Error('The PIN entries do not match.');
    await cloud.updatePin(old,pin);
-   state.schoolCombatPin=await createParentPin(pin);
+   state.schoolCombatPin=await createParentPin(pin);parentOpen=true;
    try{sessionStorage.removeItem(SCHOOL_OVERRIDE_KEY)}catch{}
    save();parent();notify('Parent PIN saved. School-hours lock is active.');
   }else if(action==='school-unlock'){
@@ -512,7 +535,20 @@ async function parentSchoolAction(action){
   }
  }catch(error){notify(error.message||'Unable to update parent control.');}
 }
-function parent(){const list=priorities(state),seen=Object.entries(state.skills),strong=seen.filter(([,v])=>['Proficient','Mastered'].includes(rank(v))),recent=seen.sort((a,b)=>(b[1].introduced||b[1].last).localeCompare(a[1].introduced||a[1].last)).slice(0,3);
+function parent(){
+ if((state.schoolCombatPin||endpoint)&&!parentOpen){
+  app.innerHTML='<section class="panel pad"><h2>Parent dashboard</h2><form id="parent-door"><label class="field">Parent PIN<input required autocomplete="off" type="password" name="pin" maxlength="8" inputmode="numeric"></label><button class="primary">Open dashboard</button><p role="alert"></p></form></section>'
+  $('#parent-door').onsubmit=async e=>{
+   e.preventDefault()
+   const form=e.target
+   try{
+    await parentAccess(state,cloud,form.elements.pin.value)
+    if(form.isConnected&&!cloudBlocked){parentOpen=true;parent()}
+   }catch(err){form.querySelector('[role=alert]').textContent=err.message;form.reset()}
+  }
+  return
+ }
+ const list=priorities(state),seen=Object.entries(state.skills),strong=seen.filter(([,v])=>['Proficient','Mastered'].includes(rank(v))),recent=seen.sort((a,b)=>(b[1].introduced||b[1].last).localeCompare(a[1].introduced||a[1].last)).slice(0,3);
  app.innerHTML=heading('Parent dashboard','Learning Record','In-game estimates of independent performance. These observations are informal.')+'<div class="layers"><div id="learning-report"></div>'+'<a data-module class="panel pad" href="../english/#parent" style="color:inherit">English progress, rewards & writing review →</a><a data-module class="panel pad" href="../maths/#progress" style="color:inherit">Maths practice & skill progress →</a>'+schoolControlPanel()+activityPanel()+combatReport()+evidencePanel()+'<div class="tilegrid"><div class="panel"><div class="kicker">Learning priorities</div><p>'+list.slice(0,3).map(i=>skills[i]).join(' · ')+'</p></div><div class="panel"><div class="kicker">Strengths</div><p>'+(strong.map(([k])=>skills[k]).join(', ')||'Gathering independent evidence')+'</p></div><div class="panel"><div class="kicker">Expedition time</div><h3>'+Math.floor(state.seconds/60)+' min</h3><p>'+state.history.length+' dungeons completed</p></div></div><section class="panel pad"><h3>Skill observations</h3><p>Recently introduced · '+(recent.map(([k])=>skills[k]).join(', ')||'None yet')+'</p><div class="tablewrap"><table><thead><tr><th>Skill</th><th>Estimate</th><th>First try</th><th>Independent</th><th>Hints</th><th>Revision notes</th></tr></thead><tbody>'+skills.map((s,i)=>{let v=state.skills[i]||record();return '<tr><td>'+s+'</td><td>'+rank(v)+'</td><td>'+v.first+' / '+v.attempted+'</td><td>'+v.independent+'</td><td>'+v.hints+'</td><td>'+Object.entries(v.errors).map(([k,n])=>esc(k)+' ×'+n).join(', ')+'</td></tr>'}).join('')+'</tbody></table></div></section><div class="panel pad"><h3>Expedition history</h3>'+state.history.map(h=>'<p>'+esc(h.date.slice(0,10))+' · '+esc(h.dungeon)+' · '+esc(h.rarity)+' chest · '+esc(h.mastery||'Not recorded')+' mastery'+(h.developer?' · Developer test':'')+'</p>').join('')+button('Export learning record','records')+'</div></div>';
  report($('#learning-report'),state,save,cloud)}
 let openingFilm=null;
@@ -552,7 +588,7 @@ function layoutJournal(){
  const side=document.createElement('div'),index=document.createElement('div'),chapters=document.createElement('div');side.className='journal-side';index.className='journal-index';index.setAttribute('aria-label','Chronicle chapters');chapters.className='journal-chapters';
  side.append(intro,index);for(const entry of entries){const b=document.createElement('button');b.type='button';b.textContent=entry.querySelector('summary').textContent;b.addEventListener('click',()=>{for(const other of entries)other.open=other===entry;entry.scrollIntoView({block:'nearest'});entry.querySelector('summary').focus({preventScroll:true})});index.append(b);chapters.append(entry);}panel.append(side,chapters);
 }
-function render(){document.body.dataset.page=page;document.body.classList.toggle('playing',(page==='bp-playtest'||page==='game'||page==='bp'||page==='storm-bp'||page==='elder-bp'||page==='crystal-bp'||page==='dune-bp'||page==='ember-bp'||page==='void-bp'));document.body.classList.toggle('unlock-sandbox',!!unlockBackup);document.querySelector('nav').innerHTML=[['atlas','Atlas'],['pack','Character'],['journal','Journal']].map(([id,label])=>'<button class="'+(page===id?'on':'')+'" data-nav="'+id+'">'+icon(id)+label+'</button>').join('');
+function render(){app.inert=cloudBlocked&&page!=='profile'&&!!Object.keys(state.rpg.dragons).length;document.body.dataset.page=page;document.body.classList.toggle('playing',(page==='bp-playtest'||page==='game'||page==='bp'||page==='storm-bp'||page==='elder-bp'||page==='crystal-bp'||page==='dune-bp'||page==='ember-bp'||page==='void-bp'));document.body.classList.toggle('unlock-sandbox',!!unlockBackup);document.querySelector('nav').innerHTML=[['atlas','Atlas'],['pack','Character'],['journal','Journal']].map(([id,label])=>'<button class="'+(page===id?'on':'')+'" data-nav="'+id+'">'+icon(id)+label+'</button>').join('');
  if(!Object.keys(state.rpg.dragons).length&&page!=='profile'&&page!=='parent'){onboarding();return}if(page==='fracture')openingStory(false);else if(page==='atlas')mapPage();else if(page==='bp-practice'||page==='bp-playtest')practicePage();else if(page==='realm'||page==='frostveil'||page==='elderwood')realmPage();else if(page==='crystaldeep')realmPage();else if(page==='dunewatch')dunewatchPage();else if(page==='voidlands')realmPage();else if(page==='emberfall')emberfallPage();else if(page==='stormreach')stormreachPage();else if(page==='storm-education'){app.innerHTML=button('← Stormreach','storm-back','link')+'<iframe title="Stormreach educational dungeons" src="../stormreach-demo/?embedded=1&dungeon='+stormDungeon+'" style="display:block;width:100%;height:calc(100dvh - 112px);border:0"></iframe>'}else if(page==='storm-bp')stormBattlePage();else if(['bp','elder-bp','crystal-bp','dune-bp','ember-bp','void-bp'].includes(page))battlePointPage();else if(page==='game')game();else if(page==='parent')parent();else if(page==='profile')profile();else if(page==='pack')pack();else app.innerHTML=heading('Journal','Dragonbound Chronicles','The history and restoration of Chronosia')+'<div class="layers"><div class="panel pad chronicles">'+journal()+'</div>'+evidencePanel()+'</div>';if(page==='journal')layoutJournal();drawPortraits();if(loadIssue)notify(loadIssue)}
 function numberLine({start,end,ticks,mark}){
  const x=i=>20+240*i/ticks;

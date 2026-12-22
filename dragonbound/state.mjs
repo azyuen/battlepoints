@@ -1,3 +1,4 @@
+import {validatePlan} from './policy.mjs';
 import {migrate} from './progress.mjs';
 import {isVoid,voidKeys,voidBoss} from './voidlands.mjs';
 import {isEmber,emberKeys,emberBoss} from './emberfall.mjs';
@@ -58,6 +59,10 @@ export function validate(s){
   validate({...copy,run:parkedRun});
  }
  if(s.learning&&(!obj(s.learning)||!['events','sessions','portfolio'].every(k=>Array.isArray(s.learning[k]))||!obj(s.learning.settings)||!obj(s.learning.guided)))throw Error('Invalid learning record');
+ if(s.learning?.plan)s.learning.plan=validatePlan(s.learning.plan)
+ if(s.learning&&(!s.learning.events.every(e=>obj(e)&&Number.isFinite(e.at))||
+    ['seen','levels','profiles','claims','snapshots'].some(k=>s.learning[k]!=null&&!obj(s.learning[k]))||
+    s.learning.support&&!arr(s.learning.support,obj)))throw Error('Invalid learning evidence')
  const r=s.run;if(r!==null&&(!obj(r)||!str(r.id)||!Object.hasOwn(dungeons,r.dungeon)||!ints(r.step)||r.step>(isElder(r.dungeon)||isVoid(r.dungeon)||isEmber(r.dungeon)||isDune(r.dungeon)||isCrystal(r.dungeon)?6:7)||!ints(r.gate)||r.gate>=1440||!ints(r.hints)||!ints(r.tries)||typeof r.cleared!=='boolean'||typeof r.assist!=='boolean'||!str(r.started)||!arr(r.clues,str)||!obj(r.draft)))throw Error('The saved expedition is incomplete.');
  if(r){
    if(r.battle!==undefined&&!validBattle(r)){

@@ -44,13 +44,22 @@ export function connect(){
     location.reload();
   },
   onStatusChange(s){
-    blocked=s.conflict;
+    blocked=s.blocked;
     get('sync').textContent=s.message;
     if(s.conflict)get('account').open=true;
-    if(get('links'))document.querySelector('main').inert=s.conflict;
+    const main=document.querySelector('main')
+    if(!main.contains(get('account')))main.inert=blocked
+    else for(const node of main.querySelectorAll('a[data-module]'))node.inert=blocked
   }
  });
- document.addEventListener('learning-policy',e=>{log(player).settings=e.detail;if(!blocked){store();cloud.changed(raw)}});
+ document.addEventListener('learning-policy',e=>{
+  const db=log(player)
+  if(db.policyAt===e.detail.policyAt&&JSON.stringify(db.settings)===JSON.stringify(e.detail.settings)&&JSON.stringify(db.plan)===JSON.stringify(e.detail.plan))return
+  Object.assign(db,e.detail)
+  delete db.quest
+  store();cloud.changed(raw)
+  if(get('guided')||get('work')||document.querySelector('.study'))location.reload()
+ });
  cloud.mount(get('cloud'));
  addEventListener('storage',e=>{if(e.key===KEY||e.key===null)location.reload()});
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
@@ -73,6 +82,7 @@ export function connect(){
   },
   save(study,run){
     guard();
+    if(blocked)throw Error('Resolve the account conflict first.');
     const reward=credit(player,study,run);
     player.english=study;
     store();
