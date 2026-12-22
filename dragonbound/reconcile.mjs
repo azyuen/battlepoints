@@ -1,6 +1,6 @@
 // The chosen save owns the character and wallet. Never sum balances or grant a
 // second chest. A discarded branch can still contain irreversible disclosures.
-import {migrate,canonical,track,recordHelp} from './progress.mjs'
+import {day,migrate,canonical,track,recordHelp} from './progress.mjs'
 import {log} from './learning.mjs'
 
 export function reconcile(chosen,other,policy=chosen){
@@ -26,18 +26,23 @@ export function reconcile(chosen,other,policy=chosen){
  const helpIds=new Set(db.support?.map(r=>r.id))
  const help=(src.support||[]).filter(r=>!helpIds.has(r.id))
  const affected=new Set(help.map(r=>r.key))
+ const priorHelp=new Set((db.support||[]).flatMap(r=>[r.key,r.example]))
+ for(const e of extra)if(priorHelp.has(e.key))affected.add(e.key)
+ for(const row of help)if(row.example)affected.add(row.example)
  const keys=new Set(db.events.map(e=>e.key))
  for(const e of extra)if(keys.has(e.key))affected.add(e.key)
  // Conflicting assistance invalidates the assessment, even if the help
  // arrived from an offline device after the apparent success.
  const affectedSkills=new Set()
  for(const e of db.events)if(affected.has(e.key)&&e.assessment){
+  const bucket=db.snapshots?.[day(e.at)+'/'+e.mode+'/'+(Number.isInteger(+e.k)?'Maths':'English')+'/'+e.level]
+  if(bucket){bucket.independent--;bucket.correct-=Number(e.independent)}
   e.conflicted=true
   affectedSkills.add(canonical(e.k))
  }
  for(const e of extra){
   if(keys.has(e.key)||affected.has(e.key))e.conflicted=true
-  if(!affectedSkills.has(canonical(e.k)))track(db,e,true)
+  track(db,e,true)
   db.events.push(e)
  }
  for(const r of help)if(!affectedSkills.has(canonical(r.k)))recordHelp(db,r,r.kind,r.at)
