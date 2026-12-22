@@ -66,3 +66,36 @@ export function roomSkill(p,realm){
  const focus=themes[realm],pool=realm===6?['inference','reading','grammar','craft','vocab','spelling']:[focus,focus,focus,focus, ...({grammar:['craft'],craft:['inference'],vocab:['spelling'],reading:['inference'],spelling:['vocab'],inference:['reading']}[focus])]
  return choose(p,pool)
 }
+
+// The text field remains editable for keyboard and assistive technology users.
+export function attachTiles(input,q){
+ if(!input||!q||!['craft','spelling'].includes(q.k)||q.options)return
+ const letters=q.k==='craft'?'ABC':q.answer.split('').reverse().join('')
+ const box=document.createElement('div')
+ box.className='letter-tiles'
+ box.style.cssText='display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-block:8px'
+ const update=value=>{
+  input.value=value
+  input.dispatchEvent(new Event('input',{bubbles:true}))
+ }
+ const add=(label,fn)=>{
+  const b=document.createElement('button')
+  b.type='button';b.textContent=label;b.onclick=fn
+  b.style.cssText='min-width:42px;min-height:44px;padding:6px;flex:0 0 auto'
+  box.append(b)
+  return b
+ }
+ const tiles=[...letters].map(letter=>add(letter,()=>update(input.value+letter)))
+ add('Undo',()=>update(input.value.slice(0,-1)))
+ function sync(){
+  let used=input.value.toLowerCase()
+  tiles.forEach(b=>{
+   const ch=b.textContent.toLowerCase()
+   b.disabled=used.includes(ch)
+   used=used.replace(ch,'')
+  })
+ }
+ sync()
+ input.addEventListener('input',sync)
+ input.closest('label').insertAdjacentElement('afterend',box)
+}

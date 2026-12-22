@@ -13,6 +13,7 @@ export function credit(player,study,run,now=Date.now()){
  const check=Number.isInteger(run.d);
  let kind,bp,chest=false;
  if(daily){
+   if(today.some(r=>r.chest))return;
    if(independent.length<3||!rows.some(r=>r.ok===null&&r.value.trim().split(/\s+/).length>=5))return;
    kind='Daily practice';bp=30;chest=true;
  }else if(check){

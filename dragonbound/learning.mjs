@@ -3,7 +3,8 @@ export const labels={grammar:'Grammar and punctuation',spelling:'Spelling and wo
 export const title=k=>labels[k]||skills[k]||String(k)
 export const subject=k=>Object.hasOwn(labels,k)?'English':'Maths'
 export const escape=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-export const day=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Melbourne',year:'numeric',month:'2-digit',day:'2-digit'}).format(t)
+const calendar=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Melbourne',year:'numeric',month:'2-digit',day:'2-digit'})
+export const day=t=>calendar.format(t)
 export const log=p=>(p.learning??={events:[],sessions:[],portfolio:[],guided:{},settings:{}})
 export function priority(p,k,now=Date.now()){
  const rule=p.learning?.settings[k]
@@ -11,7 +12,7 @@ export function priority(p,k,now=Date.now()){
 }
 export const allowed=(p,k)=>priority(p,k)>0&&priority(p,subject(k))>0
 export function combatReady(p){
- const minutes=priority(p,'minutes')===1&&!p.learning?.settings.minutes?0:priority(p,'minutes')
+ const minutes=priority(p,'minutes')
  const rule=p.learning?.settings.minutes
  return priority(p,'combat')>0&&(!rule||rule.until&&rule.until<day(Date.now())||
   log(p).events.filter(e=>day(e.at)===day(Date.now())).reduce((n,e)=>n+e.sec,0)>=minutes*60)
@@ -19,7 +20,7 @@ export function combatReady(p){
 export const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)
 export function evidence(rows){
  const marked=rows.filter(e=>e.ok!=null&&!e.learn)
- const unique=[...new Map(marked.map(e=>[e.key,e])).values()].slice(-16)
+ const unique=[...new Map(marked.slice().reverse().map(e=>[e.key,e])).values()].slice(0,16)
  const n=unique.length,ind=unique.filter(e=>e.first&&!e.help)
  const days=new Set(ind.map(e=>day(e.at))).size,contexts=new Set(ind.map(e=>e.context)).size
  const rate=(ind.length+1)/(n+2)
@@ -67,18 +68,18 @@ export function choose(p,keys,now=Date.now()){
  return keys.filter(k=>allowed(p,k)).map(k=>[k,score(k)]).sort((a,b)=>b[1]-a[1])[0]?.[0]
 }
 // Count visible, recently active time only. Never run during feedback or navigation.
-let active,last,touch,ms
+let active,last,touch,ms,visible=true
 function tick(){
  const now=Date.now()
- if(active&&!document.hidden)ms+=Math.max(0,Math.min(now,touch+45000)-last)
+ if(active&&visible)ms+=Math.max(0,Math.min(now,touch+45000)-last)
  last=now
 }
 if(typeof document!=='undefined'){
  for(const name of ['keydown','pointerdown','input','scroll','visibilitychange'])
-  document.addEventListener(name,()=>{if(active){tick();touch=Date.now()}},true)
+  document.addEventListener(name,()=>{if(active){tick();visible=!document.hidden;touch=Date.now()}},true)
 }
 export function startClock(id){
  if(active===id)return
- active=id;last=touch=Date.now();ms=0
+ active=id;visible=!document.hidden;last=touch=Date.now();ms=0
 }
 export function seconds(){tick();active=null;return Math.round((ms||0)/1000)}

@@ -1,6 +1,6 @@
 import {log,choose,allowed,priority,level,title,recordEvent,seconds,startClock,escape as h,day,uid} from './learning.mjs'
-import {language,accepts} from './language.mjs'
-import {task,check,areas} from './study-maths.mjs'
+import {language,accepts,attachTiles} from './language.mjs'
+import {task,check,areas,examTask} from './study-maths.mjs'
 import {observe} from './state.mjs'
 import {createPiece,stages,genres,feedback,instruction,review,portfolio} from './workshop.mjs'
 const button=(id,label)=>'<button type="button" data-guide="'+id+'">'+label+'</button>'
@@ -16,6 +16,9 @@ export function worked(q){
   const first=60-b
   return q.answer<first?d+' − '+b+' = '+q.answer+' minutes':first+' minutes to the hour, then '+(q.answer-first)+' more = '+q.answer+' minutes.'
  }
+ if(q.id===99&&q.prompt.includes('tricycles'))return 'Start with two wheels each. '+b+' − 2 × '+a+' = '+q.answer+' extra wheels, one per tricycle.'
+ if(q.id===92||q.id===98)return 'Subtract '+b+' from both sides. Divide '+(c-b)+' by '+a+' to get x = '+q.answer+'.'
+ if(q.id===14)return 'Tickets cost '+a+' × $'+b+'. Subtract this and the $'+d+' fee from $'+c+' to leave $'+q.answer+'.'
  if(q.id===8)return '30 − '+a+' = '+(30-a)+' days to the end of April. '+b+' − '+(30-a)+' = '+q.answer+' days into May.'
  if(q.id===6)return a+' × 100 = '+q.answer+' cm.'
  if(q.id===10)return a+' × '+b+' = '+q.answer+' m².'
@@ -79,11 +82,21 @@ export function install(profile,subject,save,diagram=()=>''){
    return show()
   }
   const k=s.follow!=null&&allowed(p,s.follow)?s.follow:choose(p,pool)
-  if(k==null)return paint('<p>No activities are available under the current settings.</p>'+button('home','Back'))
+  if(k==null){
+   if(en&&canWrite()){s.piece=createPiece('Persuasive',db.portfolio.length);s.only=true;return show()}
+   delete db.guided[subject];s=null;save()
+   return paint('<p>No activities are available under the current settings.</p>'+button('home','Back'))
+  }
   const L=level(p,k),recent=db.events.filter(e=>e.k===String(k)).slice(-12).map(e=>e.key)
   let best=-1
   for(let i=0;i<60;i++){
-   const q=en?language(k,L,seed()):task(k,L,seed())
+   const extension=L>=4&&[78,89,96,97,99].includes(k)
+   const q=en?language(k,L,seed()):extension?examTask(2,k,seed()):task(k,L,seed())
+   if(!en&&s.follow!=null){
+    if(k===8)q.prompt=q.prompt.replace('A project starts','A library loan begins').replace('What date in May is','What is the May due date')
+    if(k===6)q.prompt=q.prompt.replace('A ribbon','A diving board')
+    if([3,4,5].includes(k))q.prompt=q.prompt.replace('How long from','A train travels from').replace('?','. How many minutes is the journey?')
+   }
    q.k=k;q.level=L
    q.key=JSON.stringify([q.prompt,q.diagram,q.passage])
    const distance=recent.includes(q.key)?recent.length-recent.lastIndexOf(q.key):99
@@ -112,6 +125,7 @@ export function install(profile,subject,save,diagram=()=>''){
    (q.help?'<p>'+h(q.hint)+'</p>':'')+(q.miss?'<p role="status">Have another go. '+h(q.error||q.hint)+'</p>':''))
   const input=field('entry');input.value=q.draft||''
   input.oninput=()=>{q.draft=input.value;save()}
+  if(en)attachTiles(input,q)
   field('response').onsubmit=e=>{
    e.preventDefault()
    const answer=input.value.trim()
@@ -121,6 +135,7 @@ export function install(profile,subject,save,diagram=()=>''){
    const sec=seconds();s.sec+=sec
    q.result={answer,ok}
    const first=!q.miss&&ok
+   if(!en&&q.help)observe(p,[q.k],{hint:true,adaptiveSet:true})
    if(!en)observe(p,[q.k],{first:true,ok:first,independent:first&&!q.help,context:'guided',tag:q.error||'Guided retry',adaptiveSet:true})
    recordEvent(p,{session:s.id,k:q.k,level:q.level,guided:true,context:q.transfer?'follow-up':'guided',key:q.key,prompt:q.prompt,answer,initial:q.miss,first,ok,expected:q.answer,sec,help:!!q.help,error:q.error||(!first&&en?title(q.k):'')})
    if((!first||q.help)&&!q.transfer)s.follow=q.k

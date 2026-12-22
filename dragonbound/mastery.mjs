@@ -35,6 +35,7 @@ export function openSet(s,base){
  // Pre-upgrade cleared rooms retain a standard share of the pending chest.
  for(let i=0;i<r.step;i++)r.ledger[i]??={xp:10,coins:3,legacy:true};
  const prior=new Set(r.previousSets[slot(r)]||[]),used=new Set();
+ if(set.language)for(const e of (s.learning?.events||[]).filter(e=>e.k===set.language).slice(-4))prior.add(e.key);
  let seed=(Math.random()*4294967296)>>>0;
  for(let i=0;i<count;i++){
   let sig;
@@ -77,7 +78,7 @@ export function submit(s,q){
  t.answers.push(a);t.phase='feedback';
  if(!a.developer){
   const context=r.dungeon+'/'+q.name;
-  recordEvent(s,{mode:'Dragonbound',session:r.id,context,k:t.language??q.skill[0],level:t.level,sec:seconds(),ok,help:!!(a.hints+a.demos||t.legacyAssist),error:ok?'':t.language||tag,prompt:q.story.replace(/<[^>]+>/g,' ').slice(0,450),key:signature(q).slice(0,300),answer:JSON.stringify(d),expected:q.fields.map(f=>f.value).join(' / ')});
+  recordEvent(s,{mode:'Dragonbound',session:r.id,step:r.step,type:t.type,context,k:t.language??q.skill[0],level:t.level,sec:seconds(),ok,help:!!(a.hints+a.demos||t.legacyAssist),error:ok?'':t.language||tag,prompt:q.story.replace(/<[^>]+>/g,' ').slice(0,450),key:signature(q),answer:JSON.stringify(d),expected:q.fields.map(f=>f.value).join(' / ')});
   if(t.language)return true;
   for(let i=0;i<a.hints+a.demos;i++)observe(s,q.skill,{hint:true,context});
   observe(s,q.skill,{first:true,ok,independent,tag,context,adaptiveSet:true});

@@ -170,7 +170,7 @@ export function finish(p,run,now=Date.now()){
  const daily=run.mode==='Daily';
  const key=daily?'Daily':'Practice';
  const earn=daily?eligible>=2&&correct>=Math.ceil(total*.6):eligible>0;
- const paid=m.rewards.some(r=>r.day===day(now)&&r.kind===key);
+ const paid=m.rewards.some(r=>r.day===day(now)&&(r.kind===key||daily&&r.chest));
  let reward=null;
  if(!paid&&earn&&!learn&&!assess){
   const bp=daily?30:5;

@@ -39,6 +39,8 @@ const by=id=>document.getElementById(id)
 const historyFor=m=>db.log.filter(r=>bank[r.id].m===m)
 const names=['Language skills','Reading & reasoning','Writing & thinking']
 function level(m){
+const shared=profile.player.learning?.levels?.[['ideas','reading','writing','grammar','vocab','spelling'][m]]
+if(shared)return shared
 let v=1
 for(let r of historyFor(m)){
 let b=bank[r.id],score=r.ok??r.rating
