@@ -907,3 +907,17 @@ body.choosing > :is(header,main,footer){display:none}
 .report-fields input,.report-fields select {display:block; width:100%; min-width:0; min-height:44px}
 .subject-picker {display:flex;justify-content:center;gap:.35rem;margin:.5rem auto}
 .subject-picker button {min-width:7rem}
+
+/* Shared daily quest inside the Atlas and the field journal. */
+.quest-card {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 14px}
+.quest-card>div {flex:1 1 195px;min-width:0}
+.quest-card h2 {font-size:1.14rem;margin:5px 0;overflow-wrap:anywhere}
+.quest-card p {margin:4px 0;font-size:.9rem}
+.quest-card progress,.quest-run progress {accent-color:#23ae9d;height:.6rem}
+.quest-run .line {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:.75rem 0}
+.quest-run :is(input,select,textarea) {max-width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:8px}
+.quest-run button {margin:4px}
+.quest-run .note {padding:14px;border:1px solid #74958b;border-radius:12px;margin:10px 0}
+.quest-run figure {margin:1rem auto;text-align:center}
+.quest-run figure text {fill:#193645}
+.quest-run .bar {background:#267467;color:white}

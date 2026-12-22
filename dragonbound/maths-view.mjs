@@ -1,9 +1,10 @@
+import {recommendations} from './quests.mjs'
 import {alternative,identity,hintFor,present,support,exampleHTML,exposed} from './teaching.mjs'
 import {install} from './guided.mjs'
 import {level,estimate,closePractice,allowed,uid,startClock,seconds,recordEvent} from './learning.mjs'
 import {connect} from './learning-profile.mjs';
 import {areas,exams,label,task,examTask,check,band,levels,structure,makeSet,finish} from './study-maths.mjs';
-import {angles} from './math.mjs';
+import {diagram} from './study-diagram.mjs';
 import {rank} from './state.mjs';
 const main=document.querySelector('main'),get=id=>document.getElementById(id);
 const profile=connect(),p=profile.player;
@@ -48,20 +49,10 @@ function home(){
  '<h2>Learning areas</h2><div class="grid">'+areas.map(([title,desc],i)=>btn('area:'+i,'<span class="icon" style="background:'+colours[i]+'">'+icons[i]+'</span><span class="title">'+title+'</span><span class="muted">'+desc+'</span>','card')).join('')+'</div>'+
  '<details class="box"><summary>Mastery and rewards</summary><p>Pass independently with 4 out of 5 at foundational level, 2 out of 3 at intermediate level or 1 advanced challenge. A hint makes that question guided. Learn mode leaves your record unchanged.</p><p>Once per Melbourne day, pass two of three daily sets and get at least 60% independently correct overall for 30 BP, 60 XP and a Scholar’s chest. Pass a separate targeted set at your current level for 5 BP and 10 XP once a day. Open chests on the Dragonbound Atlas.</p></details>';
 }
-function priority(id){
- const v=skill(id);
- if(!v.attempted)return 0;
- const age=Math.max(0,(Date.now()-Date.parse(v.last||new Date().toISOString()))/86400000);
- return (v.failedTier?3:0)+1-v.independent/v.attempted+Math.min(age/14,1)-(age<.5?1:0);
-}
 function daily(){
- const used=all.filter(i=>skill(i).attempted),focus=[0,1,3,5,8,6,7,20];
- const choose=a=>a[seed()%a.length];
- const first=used.sort((a,b)=>priority(b)-priority(a))[0]??choose(focus);
- const second=used.filter(i=>i!==first).sort((a,b)=>Date.parse(skill(a).last)-Date.parse(skill(b).last))[0]??choose(focus.filter(i=>i!==first));
- const options=all.filter(i=>i!==first&&i!==second);
- const novel=options.filter(i=>!skill(i).attempted);
- start('Daily','Daily practice',[first,second,choose(novel.length?novel:options)].map(i=>makeSet(i,difficulty(i),seed())));
+ const ids=[...new Set(recommendations(p).filter(o=>typeof o.k==='number'&&allowed(p,o.k)).map(o=>o.k))].slice(0,3)
+ if(!ids.length)return alert('Open today’s quest to see your next step.')
+ start('Daily','Daily practice',ids.map(i=>makeSet(i,difficulty(i),seed())))
 }
 function setup(i,selected){
  const [area,,ids]=areas[i];
@@ -76,21 +67,14 @@ function assess(){
 function progress(){
  return '<h1>Maths progress</h1><p>Shared with Dragonbound · '+Math.round(m.seconds/60)+' minutes of submitted maths practice</p>'+
  (m.last?primary('review','Review latest session'):'')+
- '<h2>Skills</h2>'+areas.map(([name,,ids],i)=>'<details class="box"><summary>'+name+' · '+ids.filter(id=>skill(id).attempted).length+' / '+ids.length+' attempted</summary>'+ids.map(id=>{const v=skill(id);return '<div class="row"><div>'+label(id)+'<br><span class="muted">Level '+difficulty(id)+' · '+rank(v)+' · '+(v.independent||0)+'/'+(v.attempted||0)+' independent · '+(v.hints||0)+' hints</span></div>'+btn('skill:'+id,'Practise')+'</div>'}).join('')+'</details>').join('')+
+ '<h2>Skills</h2>'+areas.map(([name,,ids],i)=>'<details class="box"><summary>'+name+' · '+ids.filter(id=>skill(id).attempted).length+' / '+ids.length+' attempted</summary>'+ids.map(id=>{const v=skill(id);return '<div class="row"><div>'+label(id)+'<br><span class="muted">Level '+difficulty(id)+' · '+(estimate(p.learning,id).proficient?'Ready for another challenge':'Practise to strengthen this skill')+'</span></div>'+btn('skill:'+id,'Practise')+'</div>'}).join('')+'</details>').join('')+
  '<h2>Recent sessions</h2>'+m.history.slice(0,20).map(r=>'<div class="row">'+new Date(r.at).toLocaleDateString('en-AU')+' · '+esc(r.name)+' · '+(r.mode==='Learn'?'Guided':r.correct+'/'+r.total+' independent')+(r.reward?' · +'+Number(r.reward.bp)+' BP':'')+'</div>').join('')+
  '<p><a data-module href="../english/#parent">All subjects & parent review →</a></p>';
 }
 function start(mode,name,sets,minutes=0){
  if(m.run){alert('Resume or end the current session first.');go();return}
- if(sets.some(t=>!allowed(p,t.id)))return alert("One of these skills is paused by parent settings.");
+ if(sets.some(t=>!allowed(p,t.id,{level:t.L})))return alert("One of these skills is paused by parent settings.");
  m.run={id:uid(),mode,name,sets,index:0,deadline:minutes?Date.now()+minutes*60000:0};save();show();
-}
-function diagram(d){
- if(!d)return '';
- if(d.bars)return '<figure>'+d.bars.map((v,i)=>'<div class="line">'+String.fromCharCode(65+i)+'<div class="bar" style="width:'+v*3+'%">'+v+'</div></div>').join('')+'</figure>';
- if(d.scale)return '<figure><svg viewBox="0 0 340 80" width="340"><path d="M20 40H320" stroke="currentColor"/>'+Array.from({length:11},(_,i)=>'<path d="M'+(20+i*30)+' 30v20" stroke="currentColor"/>').join('')+'<path d="M'+(20+30*d.mark)+' 28l-7 -15h14Z" fill="#b15a23"/><text x="20" y="70">0</text><text x="320" y="70" text-anchor="end">'+10*d.scale+' m</text></svg></figure>';
- const {hour,minute}=angles(d.clock);
- return '<figure><svg viewBox="-110 -110 220 220" width="220"><circle r="106" fill="#faf9f2" stroke="#20384a" stroke-width="2"/>'+Array.from({length:60},(_,i)=>'<path transform="rotate('+i*6+')" d="M0 -102v'+(i%5?5:10)+'" stroke="#20384a" stroke-width="'+(i%5?1:2)+'"/>').join('')+Array.from({length:12},(_,i)=>'<text x="'+80*Math.sin(i*Math.PI/6)+'" y="'+(-80*Math.cos(i*Math.PI/6)+5)+'" text-anchor="middle">'+(i||12)+'</text>').join('')+'<path transform="rotate('+hour+')" d="M0 0V-53" stroke="#20384a" stroke-width="7"/><path transform="rotate('+minute+')" d="M0 0V-86" stroke="#14756a" stroke-width="4"/><circle r="5" fill="#20384a"/></svg></figure>';
 }
 const solution=q=>esc(q.answer)+' '+(q.unit==='hh:mm'||q.unit.includes('fraction')?'':esc(q.unit));
 function explanation(q){
@@ -105,7 +89,7 @@ function tick(){
 function show(){
  stop();active=true;began=document.hidden?0:Date.now();
  const r=m.run,q=current(),learn=r.mode==='Learn',exam=r.mode==='Assess',text=q.unit.includes('fraction')||q.unit==='hh:mm';
- if(!allowed(p,q.id)){stop();go();alert('Paused by parent settings.');return}
+ if(!q.result&&!allowed(p,q.id,{level:q.L})){stop();go();alert('Paused by parent settings.');return}
  if(!q.result){
   startClock((r.id??=uid())+r.index)
   present(p,q,q)
@@ -124,7 +108,7 @@ function show(){
  if(r.deadline){interval=setInterval(tick,500);tick()}
 }
 function submit(skip){
- const r=m.run,q=current();if(q.result)return;
+ const r=m.run,q=current();if(q.result||!allowed(p,q.id,{level:q.L}))return;
  if(r.deadline&&Date.now()>=r.deadline)return complete(true);
  const value=skip?'':(r.draft||'').trim();
  if(!value&&!skip)return;

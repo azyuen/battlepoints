@@ -1,3 +1,6 @@
+import {allowed,priority,progress,daily} from './quests.mjs'
+import {levelRange,planFor} from './policy.mjs'
+export {allowed,priority,groups} from './quests.mjs'
 import {canonical,day,estimate,track,migrate} from './progress.mjs'
 export {canonical,day,estimate}
 import {skills} from './content.mjs'
@@ -6,17 +9,9 @@ export const title=k=>labels[k]||skills[k]||String(k)
 export const subject=k=>Object.hasOwn(labels,k)?'English':'Maths'
 export const escape=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export const log=p=>(migrate(p).learning??={schema:3,events:[],sessions:[],portfolio:[],guided:{},settings:{}})
-export const groups={'Analogue clocks':[0,1,2,16],'Elapsed time':[3,4,5,18,19],'Measurement':[6,7,9,10,11,15,67],'Mathematical reasoning':[12,13,14,96,97,99]}
-export function priority(p,k,now=Date.now()){
- const rule=p.learning?.settings[canonical(k)]??p.learning?.settings[k]
- if(rule&&(!rule.until||rule.until>=day(now)))return rule.weight
- const group=Object.keys(groups).find(g=>groups[g].includes(+k))
- const shared=p.learning?.settings[group]
- if(shared&&(!shared.until||shared.until>=day(now)))return shared.weight
- return p.priority?.includes(+k)?3:1
-}
-export const allowed=(p,k)=>priority(p,k)>0&&priority(p,subject(k))>0
 export function combatReady(p){
+ const plan=planFor(p)
+ if(plan.mode!=='free'&&!progress(p).complete)return false
  const minutes=priority(p,'minutes')
  const rule=p.learning?.settings.minutes
  return priority(p,'combat')>0&&(!rule||rule.until&&rule.until<day(Date.now())||
@@ -46,7 +41,8 @@ export function evidence(rows){
 }
 export function level(p,k){
  const key=canonical(k)
- return p.learning?.levels?.[key]??p.skills?.[key]?.difficulty??p.skills?.[k]?.difficulty??1
+ const [min,max]=levelRange(p,k)
+ return Math.max(min,Math.min(max,p.learning?.levels?.[key]??p.skills?.[key]?.difficulty??p.skills?.[k]?.difficulty??1))
 }
 export function setLevel(p,k,value){
  const key=canonical(k),next=Math.max(1,Math.min(subject(k)==='Maths'?5:3,value))
@@ -69,6 +65,7 @@ export function recordEvent(p,e){
   seen[row.key]=true
  }
  delete row.ticket
+ if(!db.quest||db.quest.date!==day(row.at))db.quest=daily(p,row.at)
  track(db,row)
  db.events.push(row)
  if(db.events.length>480)db.events.shift()

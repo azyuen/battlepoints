@@ -98,7 +98,7 @@ function exam(hard=false){let ids=[];for(let m of hard?[1]:[1,3,4])for(let l of 
 begin(hard?'Scholarship reading':'ICAS-style English',ids,'Assess')}
 function begin(name,ids,mode='Practise',d=null,min=0){
 if(db.s){alert('Resume or end your current session first.');go(0);return}
-if(ids.some(i=>!learning.allowed(profile.player,bankSkill(bank[i]))))return alert("An activity is paused by parent settings.")
+if(ids.some(i=>!learning.allowed(profile.player,bankSkill(bank[i]),{level:bank[i].l})))return alert("An activity is paused by parent settings.")
 db.s={id:learning.uid(),name,ids,mode,d,i:0,start:db.log.length,end:min?Date.now()+60000*min:0};nextTask()}
 function nextTask(){let s=db.s,b=bank[s.ids[s.i]]
 Object.assign(s,{ticket:null,hints:0,draft:[],help:s.mode==='Learn',first:null,started:Date.now(),order:b.a.map((_,i)=>i).sort(()=>Math.random()-.5),answered:false,method:'Typed'});save();show()}
@@ -133,7 +133,7 @@ function draft(i,value){let s=db.s;if(!s.first&&value.trim())s.first=Date.now();
 function show(){
 clearInterval(timer)
 let s=db.s,b=bank[s.ids[s.i]],open=!b.a.length,spell=b.m===5
-if(!learning.allowed(profile.player,bankSkill(b))){go(0);alert('Paused by parent settings.');return}
+if(!s.answered&&!learning.allowed(profile.player,bankSkill(b),{level:b.l})){go(0);alert('Paused by parent settings.');return}
 if(!s.answered){learning.startClock((s.id??=learning.uid())+s.i);if(!open)teaching.present(profile.player,bankQuestion(b),s);save()}
 let content=''
 if(s.answered)content=review(db.log.at(-1))+primary(s.i===s.ids.length-1?'See summary':'Next →','advance()')
@@ -154,7 +154,7 @@ if(s.end&&!s.answered){timer=setInterval(tick,500);tick()}}
 function tick(){let n=Math.ceil((db.s.end-Date.now())/1000);if(n<=0){clearInterval(timer);submitAnswer(null,false,true)}else by('clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
 function submitAnswer(j,skip=false,expired=false){
 let s=db.s,b=bank[s.ids[s.i]]
-if(s.answered)return
+if(s.answered||!learning.allowed(profile.player,bankSkill(b),{level:b.l}))return
 let value=skip?'':b.a.length>1?b.a[j]:s.draft.join('\n').trim()
 if(!skip&&!expired&&!value){alert('Add your response first.');return}
 let r={n:db.log.length,id:b.id,value,ok:b.a.length?value.toLowerCase()===b.a[0].toLowerCase():null,first:s.first?Math.round((s.first-s.started)/1000):null,time:Date.now(),seconds:Math.round((Date.now()-s.started)/1000),mode:s.mode,help:s.help,method:s.method,expired}
