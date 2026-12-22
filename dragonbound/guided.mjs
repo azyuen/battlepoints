@@ -1,0 +1,176 @@
+import {log,choose,allowed,priority,level,title,recordEvent,seconds,startClock,escape as h,day,uid} from './learning.mjs'
+import {language,accepts} from './language.mjs'
+import {task,check,areas} from './study-maths.mjs'
+import {observe} from './state.mjs'
+import {createPiece,stages,genres,feedback,instruction,review,portfolio} from './workshop.mjs'
+const button=(id,label)=>'<button type="button" data-guide="'+id+'">'+label+'</button>'
+const englishKeys=['grammar','spelling','vocab','reading','inference','craft']
+const writingKeys=['ideas','craft','writing']
+const mathsKeys=[0,1,3,4,5,6,7,8,14,19,24,68,77,89,96,99,...areas.flatMap(a=>a[2])]
+const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
+const field=id=>document.getElementById(id)
+export function worked(q){
+ const nums=q.prompt.match(/\d+(?:\.\d+)?/g)?.map(Number)||[]
+ const [a,b,c,d]=nums
+ if([3,4,5].includes(q.id)){
+  const first=60-b
+  return q.answer<first?d+' − '+b+' = '+q.answer+' minutes':first+' minutes to the hour, then '+(q.answer-first)+' more = '+q.answer+' minutes.'
+ }
+ if(q.id===8)return '30 − '+a+' = '+(30-a)+' days to the end of April. '+b+' − '+(30-a)+' = '+q.answer+' days into May.'
+ if(q.id===6)return a+' × 100 = '+q.answer+' cm.'
+ if(q.id===10)return a+' × '+b+' = '+q.answer+' m².'
+ if(q.id===9||q.id===69)return '2 × ('+a+' + '+b+') = '+q.answer+' m.'
+ return q.hint+' → '+q.answer+' '+q.unit
+}
+function diagnose(q,value){
+ if(q.id===8&&Math.abs(+value-Number(q.answer))===1)return 'counting the starting day'
+ if(q.id===6&&[10,100].includes(+q.answer/+value))return 'metric place value'
+ if([3,4,5].includes(q.id)&&+value===Number(q.answer)+40)return 'using 100 minutes per hour'
+ return ''
+}
+export function reward(p,s,rows,now=Date.now()){
+ const book=s.subject==='English'?p.english:p.maths
+ const rewards=book.rewards??=[]
+ if(rewards.some(r=>r.session===s.id||day(r.at)===day(now)&&(r.kind==='Guided'||r.chest)))return
+ const unique=new Set(),score=rows.reduce((n,r)=>{
+  if(unique.has(r.key)||!r.first||r.help||r.sec<2)return n
+  unique.add(r.key)
+  return n+1+(r.level>=3?1:0)+(['reading','inference'].includes(r.k)?1:0)
+ },0)
+ const writing=s.revised&&s.words>=40&&s.sec>=120
+ if(s.sec<90||score<3&&!writing)return
+ const bp=Math.min(30,5+Math.min(15,score*2)+(writing?15:0)+(s.sec>=600?10:0))
+ const grant={kind:'Guided',session:s.id,at:now,day:new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Melbourne',dateStyle:'short'}).format(now),ids:[],bp,xp:2*bp,chest:bp===30}
+ rewards.push(grant);p.bp+=bp;p.xp+=bp*2
+ return grant
+}
+export function install(profile,subject,save,diagram=()=>''){
+ const p=profile.player,db=log(p),en=subject==='English',main=document.querySelector('main')
+ const rows=()=>db.events.filter(e=>e.session===s.id)
+ let s=db.guided[subject]
+ const canWrite=()=>writingKeys.every(k=>allowed(p,k))
+ function home(){
+  return '<section class="box guide"><small>GUIDED LEARNING · '+subject+'</small><h1>'+(s?'Continue your session':'One step at a time')+'</h1><p>'+(en?'Edit sentences, read for evidence and develop a piece of writing.':'Build confidence, revisit tricky skills and try a stretch problem.')+'</p>'+
+  (s?button('resume','Resume · '+Math.floor(s.sec/60)+' active minutes'):'<label>Session length <select id="length"><option value="10">Short · 10 min</option><option selected value="22">Standard · 22 min</option><option value="40">Extended · 40 min</option></select></label> '+button('begin','Start guided session')+(en&&canWrite()?'<p>Writing workshop <select aria-label="Genre" id="genre">'+Object.keys(genres).map(g=>'<option>'+g+'</option>').join('')+'</select> '+button('write','Start workshop')+'</p>':''))+
+  '<p><a href="../dragonbound/#parent">Parent dashboard</a></p></section><h2>More ways to practise</h2>'
+ }
+ function paint(content){
+  main.innerHTML='<section id="guided" class="box" style="max-width:740px;margin:1em auto;overflow-wrap:anywhere">'+content+'</section>'
+  scrollTo(0,0)
+ }
+ function finish(complete){
+  seconds()
+  const data=rows(),marked=data.filter(e=>e.ok!=null),correct=marked.filter(e=>e.first&&!e.help).length
+  const next=[...new Set(marked.filter(e=>!e.first||e.help).map(e=>title(e.k)))].slice(0,3)
+  const grant=complete&&reward(p,s,data)
+  db.sessions.unshift({id:s.id,at:Date.now(),subject,sec:s.sec,complete,correct,total:marked.length})
+  db.sessions.length=Math.min(120,db.sessions.length)
+  delete db.guided[subject]
+  save()
+  paint('<h1>Session '+(complete?'complete':'ended')+'</h1><p>'+s.sec+' active seconds · '+correct+' of '+marked.length+' independently correct</p><p>'+h([...new Set(data.map(e=>title(e.k)))].join(' · '))+'</p><p>'+(next.length?'Revisit '+h(next.join(', ')):'Try applying these skills in a new setting.')+'</p>'+(grant?'<b>+'+grant.bp+' BP · +'+grant.xp+' XP'+(grant.chest?' · Scholar’s chest':'')+'</b>':'')+(s.revised?portfolio(db.portfolio.filter(x=>x.id===s.piece.id)):'')+button('home','Back to practice'))
+  s=null
+ }
+ function generate(){
+  if(s.sec>=s.goal&&rows().length)return finish(true)
+  const pool=en?englishKeys:mathsKeys
+  const write=en&&canWrite()&&!s.piece&&(rows().length>=5||rows().length>=2&&writingKeys.some(k=>priority(p,k)>1))
+  if(write){
+   s.piece=createPiece(Object.keys(genres)[db.portfolio.length%3],Math.floor(db.portfolio.length/3))
+   return show()
+  }
+  const k=s.follow!=null&&allowed(p,s.follow)?s.follow:choose(p,pool)
+  if(k==null)return paint('<p>No activities are available under the current settings.</p>'+button('home','Back'))
+  const L=level(p,k),recent=db.events.filter(e=>e.k===String(k)).slice(-12).map(e=>e.key)
+  let best=-1
+  for(let i=0;i<60;i++){
+   const q=en?language(k,L,seed()):task(k,L,seed())
+   q.k=k;q.level=L
+   q.key=JSON.stringify([q.prompt,q.diagram,q.passage])
+   const distance=recent.includes(q.key)?recent.length-recent.lastIndexOf(q.key):99
+   if(distance>best){s.q=q;best=distance}
+   if(best===99)break
+  }
+  s.q.transfer=s.follow!=null;delete s.follow
+  show()
+ }
+ function show(){
+  if(!s)return
+  if(!s.q&&!s.piece)return generate()
+  save()
+  const head='<div class="line">'+button('home','Save and pause')+'<small>'+Math.floor(s.sec/60)+' / '+s.goal/60+' active min</small>'+button('end','End session')+'</div><progress style="width:100%" max="'+s.goal+'" value="'+s.sec+'"></progress>'
+  if(s.piece&&!s.revised)return workshop(head)
+  const q=s.q
+  if(!q)return generate()
+  if(!allowed(p,q.k))return paint(head+'<p>Paused by parent settings.</p>')
+  const prompt=head+'<small>'+h(title(q.k))+' · Level '+q.level+(q.transfer?' · Try another':'')+'</small><p style="white-space:pre-line">'+h(q.passage)+'</p><h2>'+h(q.prompt)+'</h2>'+diagram(q.diagram)
+  if(q.result){
+   paint(prompt+'<h3>'+(q.result.ok?'Correct':'Let’s work through it')+'</h3><p>Your answer · '+h(q.result.answer)+'</p><p>'+h(en?q.hint+' → '+q.answer:worked(q))+'</p>'+button('next','Continue →'))
+   return
+  }
+  startClock(s.id+q.key)
+  paint(prompt+'<form id="response"><label>Your answer '+(q.options?'<select id="entry"><option value="">Choose…</option>'+q.options.map(o=>'<option>'+h(o)+'</option>').join('')+'</select>':'<input id="entry" maxlength="450" autocomplete="off" spellcheck="false">')+' '+h(q.unit)+'</label> <button class="primary">Check</button></form>'+button('hint','Hint')+
+   (q.help?'<p>'+h(q.hint)+'</p>':'')+(q.miss?'<p role="status">Have another go. '+h(q.error||q.hint)+'</p>':''))
+  const input=field('entry');input.value=q.draft||''
+  input.oninput=()=>{q.draft=input.value;save()}
+  field('response').onsubmit=e=>{
+   e.preventDefault()
+   const answer=input.value.trim()
+   if(!answer||q.result)return
+   const ok=en?accepts(q,answer):check(q,answer)
+   if(!ok&&!q.miss){q.miss=answer;q.error=en?'':diagnose(q,answer);return show()}
+   const sec=seconds();s.sec+=sec
+   q.result={answer,ok}
+   const first=!q.miss&&ok
+   if(!en)observe(p,[q.k],{first:true,ok:first,independent:first&&!q.help,context:'guided',tag:q.error||'Guided retry',adaptiveSet:true})
+   recordEvent(p,{session:s.id,k:q.k,level:q.level,guided:true,context:q.transfer?'follow-up':'guided',key:q.key,prompt:q.prompt,answer,initial:q.miss,first,ok,expected:q.answer,sec,help:!!q.help,error:q.error||(!first&&en?title(q.k):'')})
+   if((!first||q.help)&&!q.transfer)s.follow=q.k
+   show()
+  }
+ }
+ function workshop(head){
+  if(!canWrite())return paint(head+'<p>Writing paused by parent settings.</p>')
+  const piece=s.piece,{step,notes,versions}=piece
+  const k=step===1?'ideas':step===2?'craft':'writing'
+  startClock(piece.id+step)
+  paint(head+'<small>'+h(piece.genre)+' · '+(step+1)+' of 7</small><h2>'+h(piece.topic)+'</h2><h3>'+stages[step]+'</h3><p>'+instruction(piece)+'</p>'+
+   (step>0?'<details><summary>Your plan</summary>'+notes.slice(0,4).map(x=>'<p style="white-space:pre-wrap">'+h(x)+'</p>').join('')+'</details>':'')+
+   (step>=5?feedback(versions[0]):'')+
+   (step===5?'<p style="white-space:pre-wrap">'+h(notes[4])+'</p>':(step===1?'<p>Write at least two distinct ideas, one per line.</p>':'')+'<textarea id="draft" aria-label="Your writing" maxlength="12000" rows="'+(step>=4?13:5)+'" style="width:100%;font:inherit;padding:12px">'+h(notes[step]??(step===6?notes[4]:''))+'</textarea><small id="count"></small>')+'<p role="alert" id="error"></p>'+button('stage',step===4?'Submit draft':step===6?'Save revision':'Continue →'))
+  const draft=field('draft')
+  if(draft)draft.oninput=()=>{notes[step]=draft.value;field('count').textContent=draft.value.trim().split(/\s+/).filter(Boolean).length+' words';save()}
+  field('guided').querySelector('[data-guide=stage]').onclick=()=>{
+   const text=draft?.value.trim()||''
+   if(step!==5&&(!text||step===1&&new Set(text.toLowerCase().split(/\n/).map(x=>x.trim()).filter(Boolean)).size<2||step===6&&text===notes[4].trim())){
+    field('error').textContent=step===1?'Separate two different ideas with Enter.':step===6?'Make a change before resubmitting.':'Add your thoughts before moving on.';return
+   }
+   const sec=seconds();s.sec+=sec
+   recordEvent(p,{k,session:s.id,sec,context:piece.genre,level:level(p,k),prompt:stages[step]+' · '+piece.topic,answer:text.slice(0,180),ok:null})
+   if(step===4||step===6){
+    versions.push({at:Date.now(),text,report:review(text,piece)})
+    const saved=structuredClone(piece),index=db.portfolio.findIndex(x=>x.id===piece.id)
+    if(index<0)db.portfolio.push(saved);else db.portfolio[index]=saved
+   }
+   piece.step++
+   if(step===6){
+    s.revised=true;s.words=versions.at(-1).report.count
+    if(s.only||s.sec>=s.goal)return finish(true)
+    save();return generate()
+   }
+   show()
+  }
+ }
+ document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-guide]')?.dataset.guide
+  if(!a)return
+  if(a==='home'){seconds();save();location.reload();return}
+  if((a==='begin'||a==='write')&&!s){
+   s=db.guided[subject]={id:uid(),subject,sec:0,goal:Number(field('length').value)*60,only:a==='write'}
+   if(s.only)s.piece=createPiece(field('genre').value,db.portfolio.length)
+   show()
+  }else if(a==='resume')show()
+  else if(a==='end'&&confirm('End this session? Submitted work stays saved.'))finish(false)
+  else if(a==='hint'){s.q.help=true;show()}
+  else if(a==='next'){delete s.q;generate()}
+ })
+ return {home,portfolio:()=>portfolio(db.portfolio)}
+}

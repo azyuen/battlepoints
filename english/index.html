@@ -10,7 +10,7 @@ a{color:#11675d;font-weight:600;text-decoration:none}#account{font-size:14px}#cl
 <script>
 const areas=['Ideas Lab','Reading','Writing Workshop','Grammar','Vocabulary','Spelling']
 const desc=['Find fresh angles and build a case','Read between the lines','Develop sentences, plans and stories','Edit for clarity and accuracy','Explore shades of meaning','Listen, spell and spot patterns']
-let bank,learning
+let bank,learning,guided,bankSkill
 const fields={'Three angles':['Reason one','A different reason','A third angle'],'Story seeds':['Possibility one','Possibility two','Possibility three'],Consequences:['Immediate change','What happens because of that?','An unexpected result'],'Essay plan':['Position','First reason and example','Second reason and example','Objection and reply','Closing thought']}
 const levels=['','Year 4 focus','Extension','Challenge']
 const key='bp.english.1',main=document.querySelector('main')
@@ -55,13 +55,13 @@ if(r&&r.ok===false&&db.log.length-r.n>=4)return -10
 return r?1000+r.n:0}
 return bank.filter(b=>b.m===m&&(!l||b.l===l)&&(!k||b.k===k)&&!used.includes(b.id)).map(b=>[b,cost(b)+Math.random()]).sort((a,b)=>a[1]-b[1]).slice(0,count).map(x=>x[0].id)}
 function go(i=page){
-page=i;clearInterval(timer)
+learning.seconds();page=i;clearInterval(timer)
 document.querySelector('nav').innerHTML=['Home','Assess','Portfolio','Parent'].map((x,j)=>btn(x,'go('+j+')',i===j?'on':'')).join('')
 main.innerHTML=(db.s?'<div class="note line">In progress · '+esc(db.s.name)+primary('Resume','show()')+btn('End early','endEarly()')+'</div>':'')+[home,assess,portfolio,parentView][i]()
 scrollTo(0,0)}
 function home(){
 let d=[0,1,2].find(i=>!db.done.includes(i))
-return `<div class="hero"><svg viewBox="0 0 340 240" aria-hidden="true">
+return guided.home()+`<div class="hero"><svg viewBox="0 0 340 240" aria-hidden="true">
 <circle cx="175" cy="116" r="104" fill="#204759"/><circle cx="212" cy="69" r="45" fill="#f5bd68"/>
 <path d="M20 139Q98 102 166 155Q225 107 319 136L310 212Q244 189 166 221Q80 187 31 210Z" fill="#65baac"/>
 <path d="M30 123Q98 100 166 148L166 213Q86 178 37 197Z" fill="#e4dcc5"/><path d="M302 121Q230 104 166 148V213Q233 180 301 198Z" fill="#fff8e4"/>
@@ -96,7 +96,8 @@ function exam(hard=false){let ids=[];for(let m of hard?[1]:[1,3,4])for(let l of 
 begin(hard?'Scholarship reading':'ICAS-style English',ids,'Assess')}
 function begin(name,ids,mode='Practise',d=null,min=0){
 if(db.s){alert('Resume or end your current session first.');go(0);return}
-db.s={name,ids,mode,d,i:0,start:db.log.length,end:min?Date.now()+60000*min:0};nextTask()}
+if(ids.some(i=>!learning.allowed(profile.player,bankSkill(bank[i]))))return alert("An activity is paused by parent settings.")
+db.s={id:learning.uid(),name,ids,mode,d,i:0,start:db.log.length,end:min?Date.now()+60000*min:0};nextTask()}
 function nextTask(){let s=db.s,b=bank[s.ids[s.i]]
 Object.assign(s,{draft:[],help:s.mode==='Learn',first:null,started:Date.now(),order:b.a.map((_,i)=>i).sort(()=>Math.random()-.5),answered:false,method:'Typed'});save();show()}
 function endEarly(){if(confirm('End this session? Submitted responses stay saved. Your current unsubmitted draft will be lost.')){db.s=null;save();go(0)}}
@@ -111,6 +112,8 @@ function draft(i,value){let s=db.s;if(!s.first&&value.trim())s.first=Date.now();
 function show(){
 clearInterval(timer)
 let s=db.s,b=bank[s.ids[s.i]],open=!b.a.length,spell=b.m===5
+if(!learning.allowed(profile.player,bankSkill(b))){go(0);alert('Paused by parent settings.');return}
+if(!s.answered)learning.startClock((s.id??=learning.uid())+s.i)
 let content=''
 if(s.answered)content=review(db.log.at(-1))+primary(s.i===s.ids.length-1?'See summary':'Next →','advance()')
 else{
@@ -131,6 +134,7 @@ if(s.answered)return
 let value=skip?'':b.a.length>1?b.a[j]:s.draft.join('\n').trim()
 if(!skip&&!expired&&!value){alert('Add your response first.');return}
 let r={n:db.log.length,id:b.id,value,ok:b.a.length?value.toLowerCase()===b.a[0].toLowerCase():null,first:s.first?Math.round((s.first-s.started)/1000):null,time:Date.now(),seconds:Math.round((Date.now()-s.started)/1000),mode:s.mode,help:s.help,method:s.method,expired}
+learning.recordEvent(profile.player,{session:s.id,k:bankSkill(b),context:s.mode,learn:s.mode==='Learn',level:b.l,prompt:b.q,answer:value.slice(0,200),expected:b.a[0],sec:learning.seconds(),ok:r.ok,help:!!r.help})
 db.log.push(r);s.answered=true;save()
 if(s.mode==='Assess')advance();else show()}
 function review(r){
@@ -147,17 +151,18 @@ const run={name:s.name,start:s.start,end:db.log.length,d:s.d}
 db.runs.push(run);db.s=null;const earned=save(run);clearInterval(timer)
 main.innerHTML='<div class="study"><small>'+esc(s.name)+'</small><h1>Session review</h1>'+(earned?'<div class="note">Dragonbound · +'+earned.bp+' BP · +'+earned.xp+' XP'+(earned.chest?' · Scholar’s chest waiting on the Atlas':'')+'</div>':'')+'<p>'+(closed.length?closed.filter(r=>r.ok).length+' of '+closed.length+' objective answers correct. ':'')+(rows.length>closed.length?'Writing is saved for human review.':'')+'</p>'+primary('Back home','go(0)')+rows.map(sample).join('')+'</div>';scrollTo(0,0)}
 function sample(r){let b=bank[r.id];return '<div class="box"><small>'+new Date(r.time).toLocaleDateString('en-AU')+' · '+b.k+' · '+esc(r.mode)+(r.help?' · Guided':'')+'</small>'+(b.t?'<details><summary>Read passage</summary><blockquote>'+b.t+'</blockquote></details>':'')+'<h2>'+b.q+'</h2>'+review(r)+(r.note?'<p>Feedback · '+esc(r.note)+'</p>':'')+'</div>'}
-function portfolio(){return '<h1>Writing portfolio</h1><p>Ideas, plans and finished pieces from this browser.</p>'+db.log.filter(r=>r.ok===null&&r.value).reverse().map(sample).join('')}
+function portfolio(){return guided.portfolio()+'<h1>Writing portfolio</h1><p>Ideas, plans and finished pieces from this browser.</p>'+db.log.filter(r=>r.ok===null&&r.value).reverse().map(sample).join('')}
 function rate(n,v){db.log[n].rating=v;save(db.runs.find(r=>r.start<=n&&n<r.end));let y=scrollY;go(3);scrollTo(0,y)}
 function parentView(){
 return '<h1>Parent review</h1>'+overview()+'<p>Year 4 starting point with two extension bands. Three consecutive independent successes at the current band move practice up. Two misses move it down. Bands are practice settings, not year-level estimates.</p>'+btn('Export progress','download()')+'<h2>Learning profile</h2><div class="grid">'+areas.map((x,i)=>{
 let rows=historyFor(i),ind=rows.filter(r=>!r.help&&(r.ok??r.rating)!=null),weak=[...new Set(ind.slice(-8).filter(r=>!(r.ok??r.rating)).map(r=>bank[r.id].k))]
 return '<div class="box"><small>'+levels[level(i)]+'</small><span class="title">'+x+'</span><p>'+ind.filter(r=>r.ok??r.rating).length+' / '+ind.length+' independent successes<br>'+rows.filter(r=>r.help).length+' guided tasks</p>'+(weak.length?'Revisit · '+weak.join(', '):'')+'</div>'}).join('')+'</div><h2>Review writing</h2><p>Look for relevant, distinct ideas, specific detail and clear organisation. Mark the goal met if the response satisfies the prompt. Leave uncertain samples unrated. Times include breaks.</p>'+db.log.filter(r=>r.ok===null&&r.value).reverse().map(r=>'<details class="box"><summary>'+bank[r.id].k+' · '+esc(r.method)+' · '+(r.rating==null?'Awaiting review':r.rating?'Goal met':'Revisit')+'</summary>'+sample(r)+'<p>First input '+Number(r.first)+'s · Total '+Number(r.seconds)+'s</p><textarea aria-label="Feedback" placeholder="One strength and one next step" oninput="db.log['+Number(r.n)+'].note=this.value;save()">'+esc(r.note||'')+'</textarea>'+btn('Goal met','rate('+Number(r.n)+',true)')+btn('Revisit','rate('+Number(r.n)+',false)')+'</details>').join('')+'<h2>Answer history</h2>'+db.log.filter(r=>r.ok!==null).reverse().map(r=>'<details><summary>'+(r.ok?'Correct':'Revisit')+' · '+bank[r.id].k+' · '+new Date(r.time).toLocaleDateString('en-AU')+'</summary>'+sample(r)+'</details>').join('')}
 function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='english-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-Promise.all([import('../dragonbound/hub.mjs'),import('../dragonbound/english-bank.mjs')]).then(([{connect},content])=>{
+Promise.all([import('../dragonbound/hub.mjs'),import('../dragonbound/english-bank.mjs'),import('../dragonbound/guided.mjs'),import('../dragonbound/learning.mjs'),import('../dragonbound/language.mjs')]).then(([{connect},content,guide,engine,language])=>{
  bank=content.bank
  profile=connect()
  db=profile.data||{log:[],done:[],runs:[],s:null}
+ learning=engine;bankSkill=language.bankSkill;guided=guide.install(profile,"English",()=>save())
  go(location.hash==='#parent'?3:location.hash==='#assess'?1:0)
  if(!profile.data&&localStorage.getItem(key))main.insertAdjacentHTML('afterbegin','<div class="note">Earlier device-only English work found. '+btn('Import my work','bringAcross()')+'</div>')
 }).catch(()=>{main.textContent='Could not open the shared profile. Check your connection and Dragonbound save, then reload.'})

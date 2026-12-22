@@ -1,3 +1,5 @@
+import {install} from './guided.mjs'
+import {allowed,uid,startClock,seconds,recordEvent} from './learning.mjs'
 import {connect} from './learning-profile.mjs';
 import {areas,exams,label,task,examTask,check,band,levels,structure,makeSet,finish} from './study-maths.mjs';
 import {angles} from './math.mjs';
@@ -16,6 +18,7 @@ const actionNav=['Practice','Assess','Progress'];
 const icons=['x²','½','cm','∠','%','?'];
 const colours=['#f5e3c1','#dbece5','#e6e3f7','#f8ddd0','#dceaf7','#f4edca'];
 const save=()=>{p.maths=m;try{profile.saveMaths()}catch(e){alert('Could not save. Check your storage or account status before continuing.');throw e}};
+const guided=install(profile,"Maths",save,diagram);
 let interval,active=false,began=0,page=0;
 const queue=()=>m.run.sets.flatMap(s=>s.qs);
 const current=()=>queue()[m.run.index];
@@ -34,12 +37,13 @@ function nav(i){
 }
 function display(s){main.innerHTML=s;scrollTo(0,0)}
 function go(i=0){
+ seconds();
  if(active){stop();save()}
  nav(i);
  display((m.run?'<div class="line note">'+esc(m.run.name)+' · In progress '+primary('resume','Resume')+btn('end','End early')+'</div>':'')+[home,assess,progress][i]());
 }
 function home(){
- return '<div class="hero"><section><small>Daily practice · About 15 minutes</small><h1>Maths for today</h1><p>Work through three short sets. Practise a skill that needs attention, revisit an earlier topic and try something new.</p>'+primary(m.run?'resume':'daily',m.run?'Continue session →':'Start session →')+'</section></div>'+
+ return guided.home()+'<div class="hero"><section><small>Daily practice · About 15 minutes</small><h1>Maths for today</h1><p>Work through three short sets. Practise a skill that needs attention, revisit an earlier topic and try something new.</p>'+primary(m.run?'resume':'daily',m.run?'Continue session →':'Start session →')+'</section></div>'+
  '<h2>Learning areas</h2><div class="grid">'+areas.map(([title,desc],i)=>btn('area:'+i,'<span class="icon" style="background:'+colours[i]+'">'+icons[i]+'</span><span class="title">'+title+'</span><span class="muted">'+desc+'</span>','card')).join('')+'</div>'+
  '<details class="box"><summary>Mastery and rewards</summary><p>Pass independently with 4 out of 5 at foundational level, 2 out of 3 at intermediate level or 1 advanced challenge. A hint makes that question guided. Learn mode leaves your record unchanged.</p><p>Once per Melbourne day, pass two of three daily sets and get at least 60% independently correct overall for 30 BP, 60 XP and a Scholar’s chest. Pass a separate targeted set at your current level for 5 BP and 10 XP once a day. Open chests on the Dragonbound Atlas.</p></details>';
 }
@@ -77,7 +81,8 @@ function progress(){
 }
 function start(mode,name,sets,minutes=0){
  if(m.run){alert('Resume or end the current session first.');go();return}
- m.run={mode,name,sets,index:0,deadline:minutes?Date.now()+minutes*60000:0};save();show();
+ if(sets.some(t=>!allowed(p,t.id)))return alert("One of these skills is paused by parent settings.");
+ m.run={id:uid(),mode,name,sets,index:0,deadline:minutes?Date.now()+minutes*60000:0};save();show();
 }
 function diagram(d){
  if(!d)return '';
@@ -99,6 +104,8 @@ function tick(){
 function show(){
  stop();active=true;began=document.hidden?0:Date.now();
  const r=m.run,q=current(),learn=r.mode==='Learn',exam=r.mode==='Assess',text=q.unit.includes('fraction')||q.unit==='hh:mm';
+ if(!allowed(p,q.id)){stop();go();alert('Paused by parent settings.');return}
+ if(!q.result)startClock((r.id??=uid())+r.index);
  let extra='';
  if(learn&&r.index===0&&!q.result){
   const example=task(q.id,q.L,(q.seed+172393)>>>0);
@@ -122,6 +129,7 @@ function submit(skip){
  if(!value&&!skip)return;
  accountTime();
  q.result={value,correct:check(q,value),elapsed:Math.round(r.ms/1000),help:!!r.help||r.mode==='Learn'};
+ recordEvent(p,{session:r.id,k:q.id,level:q.L,sec:seconds(),context:r.mode,learn:r.mode==='Learn',prompt:q.prompt,key:JSON.stringify([q.prompt,q.diagram]),answer:value,expected:q.answer,ok:q.result.correct,help:q.result.help});
  r.ms=0;r.help=false;r.draft='';
  if(r.mode==='Assess')next();else{save();show()}
 }
