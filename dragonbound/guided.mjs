@@ -3,7 +3,7 @@ import {progress,foundation} from './quests.mjs'
 import {planFor,subjectOf,realmFor} from './policy.mjs'
 import {diagram as defaultDiagram} from './study-diagram.mjs'
 import {worked,identity,alternative,exposed,present,support,hintFor,exampleHTML} from './teaching.mjs'
-import {canonical,log,choose,allowed,priority,level,title,recordEvent,seconds,startClock,escape as h,day,uid} from './learning.mjs'
+import {canonical,log,choose,allowed,priority,level,title,recordEvent,seconds,startClock,escape as h,day,uid,estimate} from './learning.mjs'
 import {language,accepts,attachTiles} from './language.mjs'
 import {task,check,areas,examTask} from './study-maths.mjs'
 import {observe} from './state.mjs'
@@ -15,7 +15,49 @@ const mathsKeys=[0,1,3,4,5,6,7,8,14,19,24,68,77,89,96,99,...areas.flatMap(a=>a[2
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const field=id=>document.getElementById(id)
 export {worked}
-function diagnose(q,value){
+// Change the setting of review tasks while retaining the original identity.
+// A change of story alone cannot turn a repeat into fresh evidence.
+export function varyContext(q){
+ const original=q.prompt
+ const variations={
+  0:['What time does the clock show this morning?','The clock shows the start of swimming practice this morning. What time is it?','swimming'],
+  1:['What time does the clock show this morning?','The ferry leaves at the time on this clock. What is the morning departure time?','ferry'],
+  6:['A ribbon','A diving board','pool'],
+  8:['A project starts','A library loan begins','library'],
+  9:['A rectangle measures','A rectangular garden measures','garden'],
+  10:['A rectangular floor','A rectangular playground','playground'],
+  11:['A box','An aquarium','aquarium'],
+  18:['Convert','A race lasts','race'],
+  19:['A class','A rehearsal','theatre'],
+  21:['A sheet','A piece of fabric','sewing'],
+  23:['Reduce ','A recipe uses this fraction of a cup. Reduce ','recipe'],
+  25:['A walk','A cycle route','cycling'],
+  31:['of a collection','of a bag of marbles','marbles'],
+  58:[' jacket',' tent','camping'],59:[' jacket',' tent','camping']
+ }
+ if([3,4,5].includes(q.id)){
+  q.prompt=q.prompt.replace('How long from','A train travels from').replace('?','. How many minutes is the journey?')
+  q.setting='railway'
+ }else if(variations[q.id]){
+  const [phrase,replacement,setting]=variations[q.id]
+  q.prompt=q.prompt.replace(phrase,replacement)
+  if(q.id===18)q.prompt=q.prompt.replace(' into seconds.','. How many seconds is that altogether?')
+  q.setting=setting
+ }
+ if(q.prompt!==original)q.sourcePrompt=original
+ return q
+}
+export function diagnose(q,value){
+ if([9,69].includes(q.id)&&+value*2===+q.answer)return 'counting only two sides'
+ if(q.id===18){
+  const [m,s]=q.prompt.match(/\d+/g).map(Number)
+  if(+value===100*m+s)return 'using 100 seconds per minute'
+  if(+value===60*m)return 'missing the extra seconds'
+ }
+ if([23,45].includes(q.id)&&/^\d+\/\d+$/.test(value)){
+  const [a,b]=value.split('/').map(Number),[c,d]=q.answer.split('/').map(Number)
+  if(b&&a*d===b*c)return 'equivalent fraction still needs simplifying'
+ }
  if(q.id===8&&Math.abs(+value-Number(q.answer))===1)return 'counting the starting day'
  if(q.id===6&&[10,100].includes(+q.answer/+value))return 'metric place value'
  if([3,4,5].includes(q.id)&&+value===Number(q.answer)+40)return 'using 100 minutes per hour'
@@ -52,6 +94,14 @@ export function install(profile,subject,save,diagram=defaultDiagram,mode='Hub'){
  listeners=new AbortController()
  const p=profile.player,main=document.querySelector('main')
  let db=p.learning||log({}),slot=subject,en=subject==='English'
+ function recordUnfinishedMiss(q){
+  if(!q?.miss||q.result)return
+  const sec=seconds()
+  s.sec+=sec
+  recordEvent(p,{mode,quest:s.daily,session:s.id,k:q.k,level:q.level,context:q.setting||'guided',guided:true,
+   key:q.key,ticket:q.ticket,hints:q.hints,initialHelp:q.initialHelp,first:false,ok:false,help:!!q.initialHelp,
+   prompt:q.prompt,answer:q.miss,expected:q.answer,diagram:q.diagram,error:q.error,sec})
+ }
  const rows=()=>db.events.filter(e=>e.session===s.id)
  let s=db.guided[slot]
  const canWrite=()=>writingKeys.every(k=>allowed(p,k))||['ideas','writing'].some(k=>allowed(p,k)&&planFor(p).skills.includes(k))
@@ -65,6 +115,7 @@ export function install(profile,subject,save,diagram=defaultDiagram,mode='Hub'){
   scrollTo(0,0)
  }
  function finish(complete){
+  recordUnfinishedMiss(s.q)
   seconds()
   const data=rows(),marked=data.filter(e=>e.ok!=null),correct=marked.filter(e=>e.independent).length
   const next=[...new Set(marked.filter(e=>!e.first||e.help).map(e=>title(e.k)))].slice(0,3)
@@ -85,6 +136,7 @@ export function install(profile,subject,save,diagram=defaultDiagram,mode='Hub'){
    en=subjectOf(target.k)==='English'
    if(['writing','ideas'].includes(target.k)&&!s.piece){
     s.piece=createPiece('Narrative',db.portfolio.length)
+    s.writingTarget=target.k
     s.only=true
     return show()
    }
@@ -110,15 +162,12 @@ export function install(profile,subject,save,diagram=defaultDiagram,mode='Hub'){
    return paint('<p>No activities are available under the current settings.</p>'+button('home','Back'))
   }
   const L=level(p,k),recent=db.events.filter(e=>e.k===String(k)).slice(-12).map(e=>e.key)
+  const vary=s.follow!=null||estimate(db,k).due
   let best=-1
   for(let i=0;i<60;i++){
    const extension=L>=4&&[78,89,96,97,99].includes(k)
    const q=en?language(k,L,seed()):extension?examTask(2,k,seed()):task(k,L,seed())
-   if(!en&&s.follow!=null){
-    if(k===8)q.prompt=q.prompt.replace('A project starts','A library loan begins').replace('What date in May is','What is the May due date')
-    if(k===6)q.prompt=q.prompt.replace('A ribbon','A diving board')
-    if([3,4,5].includes(k))q.prompt=q.prompt.replace('How long from','A train travels from').replace('?','. How many minutes is the journey?')
-   }
+   if(!en&&vary)varyContext(q)
    q.k=k;q.level=L
    q.key=identity(q);q.extension=extension
    const distance=exposed(p,q)?recent.length-recent.lastIndexOf(q.key):99
@@ -134,7 +183,7 @@ export function install(profile,subject,save,diagram=defaultDiagram,mode='Hub'){
   if(!s)return
   if(s.daily){
    const a=progress(p)
-   if(!s.q?.result&&(a.complete||a.quest.date!==s.daily))return finish(true)
+   if(!s.q?.result&&!s.piece&&(a.complete||a.quest.date!==s.daily))return finish(true)
    if(s.q)en=subjectOf(s.q.k)==='English'
   }
   if(!s.q&&!s.piece)return generate()
@@ -173,7 +222,7 @@ export function install(profile,subject,save,diagram=defaultDiagram,mode='Hub'){
    const first=!q.miss&&ok
    if(!en&&q.help)observe(p,[q.k],{hint:true,adaptiveSet:true})
    if(!en)observe(p,[q.k],{first:true,ok:first,independent:first&&!q.help,context:'guided',tag:q.error||'Guided retry',adaptiveSet:true})
-   recordEvent(p,{mode,quest:s.daily,prerequisite:q.prerequisite,ticket:q.ticket,hints:q.hints||0,reassessment:!!q.transfer,revealed:!ok||!!q.miss,passage:q.passage,options:q.options,diagram:q.diagram,initialHelp:q.initialHelp,session:s.id,k:q.k,level:q.level,guided:true,context:q.transfer?'follow-up':s.daily?realmFor(q.k)+' quest':'guided',key:q.key,prompt:q.prompt,answer,initial:q.miss,first,ok,expected:q.answer,sec,help:!!q.help,error:q.error||(!first&&en?title(q.k):'')})
+   recordEvent(p,{mode,quest:s.daily,prerequisite:q.prerequisite,ticket:q.ticket,hints:q.hints||0,reassessment:!!q.transfer,revealed:!ok||!!q.miss,passage:q.passage,options:q.options,diagram:q.diagram,initialHelp:q.initialHelp,session:s.id,k:q.k,level:q.level,guided:true,context:q.setting||(q.transfer?'follow-up':s.daily?realmFor(q.k)+' quest':'guided'),key:q.key,prompt:q.prompt,answer,initial:q.miss,first,ok,expected:q.answer,sec,help:!!q.help,error:q.error||(!first&&en?title(q.k):'')})
    delete s.example
    if((!first||q.help)&&!q.transfer&&!q.prerequisite)s.follow=q.k
    if(!first||q.help){
@@ -208,7 +257,7 @@ export function install(profile,subject,save,diagram=defaultDiagram,mode='Hub'){
     field('error').textContent=step===1?'Separate two different ideas with Enter.':step===6?'Make a change before resubmitting.':'Add your thoughts before moving on.';return
    }
    const sec=seconds();s.sec+=sec
-   recordEvent(p,{mode,quest:s.daily,revised:step===6,k:s.daily&&step===6?progress(p).pending[0]?.k??k:k,session:s.id,sec,context:piece.genre,level:level(p,k),prompt:stages[step]+' · '+piece.topic,answer:text.slice(0,180),ok:null})
+   recordEvent(p,{mode,pieceId:piece.id,quest:s.daily,revised:step===6,k:s.writingTarget??k,session:s.id,sec,context:piece.genre,level:level(p,k),prompt:stages[step]+' · '+piece.topic,answer:text.slice(0,180),ok:null})
    if(step===4||step===6){
     versions.push({at:Date.now(),text,report:review(text,piece)})
     const saved=structuredClone(piece),index=db.portfolio.findIndex(x=>x.id===piece.id)
@@ -233,8 +282,8 @@ export function install(profile,subject,save,diagram=defaultDiagram,mode='Hub'){
    if(a.complete||!a.pending.length)return
    db.quest=a.quest
    slot='Daily'
-   if(db.guided.Daily?.daily!==a.quest.date)delete db.guided.Daily
-   s=db.guided.Daily??={id:uid(),subject,daily:a.quest.date,sec:0,goal:a.quest.minutes*60}
+   if(db.guided.Daily?.daily!==a.quest.date||db.guided.Daily?.settings!==a.quest.settings)delete db.guided.Daily
+   s=db.guided.Daily??={id:uid(),subject,daily:a.quest.date,settings:a.quest.settings,sec:0,goal:a.quest.minutes*60}
    if(s.q&&!s.q.result&&(!allowed(p,s.q.k,{level:s.q.level})||!a.pending.some(t=>String(t.k)===String(s.q.k))))delete s.q
    show()
   }else if((a==='begin'||a==='write')&&!s){
@@ -256,7 +305,7 @@ export function install(profile,subject,save,diagram=defaultDiagram,mode='Hub'){
     support(p,q,q,'example',meta,example)
     const next=alternative(example,make,x=>exposed(p,x))?.q
     if(next){
-     if(q.miss)recordEvent(p,{...meta,ticket:q.ticket,key:q.key,prompt:q.prompt,answer:q.miss,ok:false,first:false,initialHelp:q.initialHelp,expected:q.answer,help:true,sec:seconds()})
+     recordUnfinishedMiss(q)
      s.q={...next,k,level:L,transfer:true,extension:q.extension,key:identity(next)}
     }else q.help=true
     s.example=example

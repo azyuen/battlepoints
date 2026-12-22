@@ -26,7 +26,7 @@ export function openSet(s,base){
  const r=s.run;
  if(r.set||r.cleared)return r.set;
  const key=r.dungeon==='tower'&&!s.history.length&&!r.hardMode?'tutorial':r.dungeon;
- const skill=(key==='crown'&&r.reviewId===undefined?crownSkills[r.step]:undefined)??base.skill[0],level=skillLevel(s,skill);
+ const skill=(key==='tutorial'&&r.step===7?13:key==='crown'&&r.reviewId===undefined?crownSkills[r.step]:undefined)??base.skill[0],level=skillLevel(s,skill);
  const type=isVoid(key)||isEmber(key)||isDune(key)||isElder(key)||isCrystal(key)?base.type:isStormEducation(key)&&r.reviewId===undefined?stormRooms(key)[r.step].type:isFrost(key)&&r.reviewId===undefined?frostRoom(key,r.step)[2]:classification(key,r.step,skill,level,r.reviewId!==undefined);
  const [count,required]=(key==="elder-guardian"&&r.step===6||voidBoss(key,r.step)||emberBoss(key,r.step)||duneBoss(key,r.step)||crystalBoss(key,r.step))?[3,3]:rules[type],set={key,skill,level,type,required,seeds:[],answers:[],index:0,phase:'question',hints:0,demos:0,developer:false};
  if(r.language){

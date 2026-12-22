@@ -1,6 +1,6 @@
 import {canonical,day,estimate,DAY} from './progress.mjs'
 import {level,title,subject,escape as h} from './learning.mjs'
-import {allSkills,recommendations,locationFor} from './quests.mjs'
+import {allSkills,recommendations,locationFor,progress} from './quests.mjs'
 
 const dateOf=t=>new Date(t).toISOString().slice(0,10)
 export function period(date,unit){
@@ -47,7 +47,7 @@ export function overview(p,now=Date.now()){
 export function exportData(p,now=Date.now()){
  const db=p.learning||{}
  return {schema:3,generated:new Date(now).toISOString(),timeZone:'Australia/Melbourne',
-  overview:overview(p,now),recommendations:recommendations(p,now),events:db.events||[],
+  overview:overview(p,now),assignment:progress(p,now),recommendations:recommendations(p,now),events:db.events||[],
   assistance:db.support||[],sessions:db.sessions||[],daily:trends(db),weekly:trends(db,{unit:'week'}),
   monthly:trends(db,{unit:'month'}),portfolio:db.portfolio||[],activity:p.activity||[],
   encounters:p.encounters||[],legacySkills:p.skills,legacyAssessments:p.assessments||[]}
@@ -63,7 +63,7 @@ export function csv(p){
  const db=p.learning||{}
  const lines=[['Record','Date (Melbourne)','Mode','Subject','Skill','Level','Context','Question','First response','Final response','Expected','Classification','Hints','Examples','Revealed','Seconds','Status','Retention','Attempts','Independent attempts','Independent correct','Assisted attempts','Assisted correct','Review due','Confidence','Next action']]
  for(const e of db.events||[])lines.push(['Response',day(e.at),e.mode,subject(e.k),title(e.k),e.level,e.context,
-  questionText(e),e.initial??e.answer,e.answer,e.expected,classification(e),e.hints,e.demos,!!e.revealed,e.sec,e.status,e.retention,Number(e.ok!=null),
+  questionText(e),e.initial??e.answer,e.answer,e.expected,classification(e),e.hints,e.demos,!!e.revealed,e.sec,e.status,e.retention,Number(e.ok!=null&&!e.skipped&&!e.expired),
   Number(!!e.assessment),Number(!!e.independent),Number(!!(e.help||e.initial)),Number(!!((e.help||e.initial)&&e.ok))])
  for(const e of db.support||[])lines.push(['Help',day(e.at),e.mode,subject(e.k),title(e.k),e.level,'',e.prompt,'','','',e.kind])
  for(const r of trends(db))lines.push(['Daily',r.start,r.source,r.area,'',r.tier,'','','','','','','','','',r.sec,'','',r.attempts,r.independent,r.correct,r.assisted,r.assistedCorrect])
@@ -86,12 +86,15 @@ const mins=sec=>sec<60?sec+' s':Math.round(sec/60)+' min'
 const details=(name,body)=>'<details><summary>'+h(name)+'</summary>'+body+'</details>'
 const metric=(label,value)=>'<div><small>'+label+'</small><strong>'+h(value)+'</strong></div>'
 export function summaryHTML(p){
- const o=overview(p)
+ const o=overview(p),today=progress(p)
  return '<section class="panel pad"><h2>Learning overview</h2><div class="learning-metrics">'+
   metric('Questions',o.attempts)+metric('Independent',o.independent)+metric('Assisted',o.assisted)+
   metric('Active learning',mins(o.active))+metric('BP combat',mins(o.combat))+
   metric('Skills assessed',o.assessed)+metric('Mastered',o.mastered)+metric('Consolidate or review',o.consolidation)+
-  '</div><p class="meta">All recorded sessions. An independent first miss and a supported correction can appear in both rates. Repeats never add independent credit.</p>'+
+  '</div><h3>Today’s quest · '+(today.complete?'Session finished':'In progress')+'</h3>'+
+  '<p>'+today.correct+' independent successes'+(today.quest.target?' of '+today.quest.target+' requested':'')+' · '+mins(today.sec)+' of '+today.quest.minutes+' min'+
+  (today.deferred.length?'<br>Saved for another day · '+today.deferred.map(k=>h(title(k))).join(', '):'')+'</p>'+
+  '<p class="meta">All recorded sessions. An independent first miss and a supported correction can appear in both rates. Repeats never add independent credit.</p>'+
   '<div class="actions"><button id="csv-report">Download CSV</button><button id="json-report">Download JSON</button></div></section>'
 }
 export function insights(p,filters,rows,prev){

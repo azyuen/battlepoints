@@ -54,3 +54,12 @@ test('the daily list rotates on a new day and is frozen once started',()=>{
  assert.deepEqual(daily(p,at),first)
  assert.equal(db.quest.date,first.date)
 })
+test('one extended writing revision can complete an assignment without automatic mastery',()=>{
+ const p=fresh(),db=log(p)
+ db.plan=validatePlan({mode:'focused',skills:['writing'],target:3})
+ recordEvent(p,{k:'writing',session:'essay',ok:null,revised:true})
+ const a=progress(p)
+ assert.equal(a.complete,true)
+ assert.equal(a.correct,0)
+ assert.equal(db.profiles.writing.independent,0)
+})

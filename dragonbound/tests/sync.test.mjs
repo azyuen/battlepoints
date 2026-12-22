@@ -33,3 +33,21 @@ test('sync preserves unsubmitted exposed content and opened chest state',()=>{
  assert.ok(merged.maths.rewards[0].opened)
  assert.ok(!recordEvent(merged,{key:identity(q),k:9,ok:true}).independent)
 })
+test('conflict handling survives support history rotation and keeps writing versions',()=>{
+ const left=fresh(),q={prompt:'Convert minutes to seconds.'},ticket=present(left,q,q)
+ const right=structuredClone(left)
+ recordEvent(left,{k:18,ticket,key:ticket.key,ok:true})
+ support(right,q,structuredClone(q),'hint',{k:18})
+ for(let i=0;i<245;i++)support(right,{prompt:'Extra '+i},{},'hint',{k:3})
+ assert.equal(right.learning.support.length,240)
+ const piece={id:'story',versions:[{at:1,text:'First draft'}]}
+ left.learning.portfolio.push(structuredClone(piece))
+ right.learning.portfolio.push({...piece,versions:[...piece.versions,{at:2,text:'A revision'}]})
+ for(const a of [left,right]){
+  const b=a===left?right:left
+  const s=reconcile(a,b)
+  assert.equal(estimate(s.learning,18).correct,0)
+  assert.equal(s.learning.portfolio[0].versions.length,2)
+  assert.equal(reconcile(s,b).learning.portfolio[0].versions.length,2)
+ }
+})

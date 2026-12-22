@@ -9,14 +9,14 @@ export function fingerprint(text){
 export function identity(raw){
  const q=raw.english||raw
  if(q.bankId!=null)return 'bank.'+q.bankId
- const text=(q.prompt??q.story??'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()
+ const text=(q.sourcePrompt??q.prompt??q.story??'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()
  return fingerprint(JSON.stringify([text,q.passage||'',q.diagram||null,q.clock,q.scale,q.given,q.line,q.models,q.lineChoice,q.construct,q.fields?.map(f=>[f.label,f.unit,f.options?.slice().sort()]),q.options?.slice().sort()]))
 }
 
 // The old room signature ended with the solution. Match the displayed parts
 // of that signature even when the new renderer also has labels and choices.
 export function legacyKey(q){
- const text=(q.story??q.prompt??'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()
+ const text=(q.story??q.sourcePrompt??q.prompt??'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()
  return fingerprint(JSON.stringify(q.story!==undefined?
   [text,q.clock,q.given,q.line,q.models,q.lineChoice,q.construct]:
   [text,q.diagram||null,q.passage||'']))

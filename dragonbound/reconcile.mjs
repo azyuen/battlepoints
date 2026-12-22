@@ -17,18 +17,38 @@ export function reconcile(chosen,other,policy=chosen){
  }
  if(!src)return p
  if(src.legacySeen)db.legacySeen={...db.legacySeen,...src.legacySeen}
- const seen=db.seen??={}
+ const seen=db.seen??={},disclosures=new Set(),retired=new Set(Object.keys(seen))
+ for(const piece of src.portfolio){
+  const current=db.portfolio.find(p=>p.id===piece.id)
+  if(!current){db.portfolio.push(piece);continue}
+  for(const version of piece.versions){
+   const existing=current.versions.find(v=>v.at===version.at&&v.text===version.text)
+   if(!existing)current.versions.push(version)
+   else{
+    if(!existing.reader&&version.reader)existing.reader=version.reader
+    if(!existing.ai&&version.ai)existing.ai=version.ai
+   }
+  }
+  current.versions.sort((a,b)=>a.at-b.at)
+ }
+ const sessions=new Set(db.sessions.map(s=>s.id))
+ db.sessions=[...db.sessions,...src.sessions.filter(s=>!sessions.has(s.id))].sort((a,b)=>b.at-a.at).slice(0,120)
  for(const [key,value] of Object.entries(src.seen||{})){
-  if(!Object.hasOwn(seen,key))seen[key]=value
+  if(value==='guided'){
+   if(seen[key]!=='guided'&&retired.has(key))disclosures.add(key)
+   seen[key]=value
+  }else if(seen[key]==='guided')continue
+  else if(!Object.hasOwn(seen,key))seen[key]=value
   else if(value!==seen[key])seen[key]=true
  }
  const ids=new Set(db.events.map(e=>e.id))
- const extra=src.events.filter(e=>!ids.has(e.id))
+ const oldest=db.events.length>=480?db.events[0].at:-Infinity
+ const extra=src.events.filter(e=>!ids.has(e.id)&&!(retired.has(e.key)&&e.at<oldest))
  const helpIds=new Set(db.support?.map(r=>r.id))
  const help=(src.support||[]).filter(r=>!helpIds.has(r.id))
- const affected=new Set(help.map(r=>r.key))
+ const affected=new Set([...disclosures,...help.map(r=>r.key)])
  const priorHelp=new Set((db.support||[]).flatMap(r=>[r.key,r.example]))
- for(const e of extra)if(priorHelp.has(e.key))affected.add(e.key)
+ for(const e of extra)if(priorHelp.has(e.key)||retired.has(e.key)&&seen[e.key]==='guided'&&!e.help)affected.add(e.key)
  for(const row of help)if(row.example)affected.add(row.example)
  const keys=new Set(db.events.map(e=>e.key))
  for(const e of extra)if(keys.has(e.key))affected.add(e.key)
@@ -43,7 +63,7 @@ export function reconcile(chosen,other,policy=chosen){
  }
  for(const e of extra){
   if(keys.has(e.key)||affected.has(e.key))e.conflicted=true
-  track(db,e,true)
+  track(db,e,'merge')
   db.events.push(e)
  }
  for(const r of help)if(!affectedSkills.has(canonical(r.k)))recordHelp(db,r,r.kind,r.at)

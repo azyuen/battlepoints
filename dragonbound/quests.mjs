@@ -100,7 +100,12 @@ export function progress(p,now=Date.now()){
   const index=pending.findIndex(t=>canonical(t.k)===key)
   if(!quest.tasks.some(t=>canonical(t.k)===key)&&!(e.quest===quest.date))continue
   sec+=e.sec
-  if(e.ok==null){if(e.revised&&index>=0)pending.splice(index,1);continue}
+  if(e.ok==null){
+   // Completing one revision is a sustained objective. Never require a
+   // separate essay for every automatically allocated short question.
+   if(e.revised&&index>=0)for(let i=pending.length-1;i>=0;i--)if(canonical(pending[i].k)===key)pending.splice(i,1)
+   continue
+  }
   attempts++
   if(e.independent){correct++;if(index>=0)pending.splice(index,1)}
   else if(!e.repeat&&(mistakes[key]=(mistakes[key]||0)+1)>=2){

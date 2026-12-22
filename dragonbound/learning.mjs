@@ -64,7 +64,7 @@ export function recordEvent(p,e){
   const seen=db.seen??={},ticket=row.ticket
   row.repeat=!!(ticket?.repeat||Object.hasOwn(seen,row.key)&&seen[row.key]!==ticket?.id&&!ticket?.assisted)
   row.help=!!(row.help||ticket?.assisted||row.learn)
-  seen[row.key]=true
+  if(seen[row.key]!=='guided')seen[row.key]=row.help&&!row.repeat?'guided':true
  }
  delete row.ticket
  db.quest=daily(p,row.at)

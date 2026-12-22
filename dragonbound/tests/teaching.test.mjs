@@ -77,3 +77,15 @@ test('examples use the displayed measures and provide an accessible construction
   assert.match(worked(q),/[+×÷−]/,String(k))
  }
 })
+
+import {varyContext,diagnose} from '../guided.mjs'
+test('a new story varies review context without awarding credit for the same numbers',()=>{
+ for(const k of [0,1,3,4,5,6,8,9,10,11,18,19,21,23,25,31,58,59]){
+  const original=task(k,2,4787)
+  const review=varyContext(structuredClone(original))
+  assert.notEqual(review.prompt,original.prompt)
+  assert.equal(identity(review),identity(original))
+  assert.ok(check(review,review.answer))
+ }
+ assert.equal(diagnose({id:18,prompt:'Convert 3 minutes and 4 seconds into seconds.',answer:'184'},'304'),'using 100 seconds per minute')
+})

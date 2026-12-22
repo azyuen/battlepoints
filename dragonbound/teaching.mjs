@@ -18,8 +18,9 @@ export function present(p,q,holder){
 export function support(p,q,holder,kind,meta,example){
  const db=log(p),ticket=present(p,q,holder)
  ticket.assisted=true
- db.seen[ticket.key]=true
- if(example)db.seen[identity(example)]=true
+ // Retain disclosures even after the detailed support log rotates.
+ if(!ticket.repeat)db.seen[ticket.key]='guided'
+ if(example&&db.seen[identity(example)]!==true)db.seen[identity(example)]='guided'
  recordHelp(db,meta,kind)
  const rows=db.support??=[]
  rows.push({id:uid(),at:Date.now(),kind,key:ticket.key,k:String(meta.k),...meta,
@@ -132,7 +133,7 @@ function equation(q,k){
   if(q.id===92||q.id===98)return 'Subtract '+b+' on both sides. Then divide '+(c-b)+' by '+a+'.'
   if(q.id===99&&text.includes('tricycles'))return b+' − 2 × '+a+' extra wheels. Each extra wheel means one tricycle.'
  }
- if(/^(Reduce|Simplify) /i.test(text)&&a&&b&&ans.includes('/')){
+ if(/^(Reduce|Simplify) /i.test(q.sourcePrompt||text)&&a&&b&&ans.includes('/')){
   const divisor=a/Number(ans.match(/(\d+)\//)?.[1])
   if(Number.isInteger(divisor))return 'Divide both parts by their common factor. ('+a+' ÷ '+divisor+') / ('+b+' ÷ '+divisor+')'
  }

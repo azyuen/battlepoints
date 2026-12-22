@@ -64,7 +64,7 @@ export function track(db,e,legacy=false){
  if(e.help||e.initial){a.assisted++;a.assistedCorrect+=Number(e.ok)}
  if(e.reassessment)a.reassessments++
  if(e.revealed)a.reveals++
- if(legacy){a.hints+=Number(e.hints??!!e.help);a.demos+=Number(e.demos||0)}
+ if(legacy===true){a.hints+=Number(e.hints??!!e.help);a.demos+=Number(e.demos||0)}
  const context=e.mode+' · '+e.context
  const stats=a.contexts[context]??={attempts:0,independent:0,correct:0}
  stats.attempts++
@@ -74,6 +74,10 @@ export function track(db,e,legacy=false){
  // A retry can contribute a failed first attempt and an assisted correction.
  e.assessment=!e.repeat&&!e.learn&&!e.skipped&&!e.expired&&!e.conflicted&&(!e.help||e.initialHelp===false)
  e.independent=!!(e.assessment&&e.ok&&e.first&&!e.initial)
+ if(e.conflicted){
+  e.newMastery=e.retainedMastery=e.improved=false
+  delete e.retention
+ }
  if(e.assessment){
   for(const counts of [a,stats,tier]){counts.independent++;counts.correct+=Number(e.independent)}
   const previous=a.sample.at(-1)
