@@ -29,7 +29,15 @@ export function language(k,L,seed){
   const b=list[(seed>>>8)%list.length]
   if(k==='spelling'){
    const w=b.a[0]
-   return {...question(b.q+' Unscramble '+w.split('').reverse().join(' · ')+'.',w,b.h),bankId:b.id}
+   const letters=[...w]
+   let z=seed
+   for(let j=letters.length-1;j>0;j--){
+    z=(Math.imul(z,1664525)+1013904223)>>>0
+    const n=z%(j+1)
+    ;[letters[j],letters[n]]=[letters[n],letters[j]]
+   }
+   if(letters.join('')===w)letters.push(letters.shift())
+   return {...question(b.q+' Unscramble '+letters.join(' · ')+'.',w,b.h),tiles:letters.join(''),bankId:b.id}
   }
   return {...question(b.q,b.a[0],b.h,rotate(b.a),b.t),bankId:b.id}
  }
@@ -42,7 +50,8 @@ export function language(k,L,seed){
   return question(line+' Supply the word meaning “'+meaning+'” ('+word[0]+'…, '+word.length+' letters).',word,'Build the word from '+word.split('').reverse().join(' · ')+'.')
  }
  const claim='We added '+change+' at '+place
- const passage=claim+' so '+why+'. In the first week, '+fact+'. '+(L>1?'A local paper called the project a complete success. ':'')+(L>2?'The council did not collect any figures before the change.':'')
+ const gap=['did not record how many people boarded before the change','kept no earlier figures for book returns','never counted saplings in the previous summer','had no record of damp seats before the rack was built','did not measure how long the old lights lasted','had not counted nesting birds before the hide was built','had no earlier figures for missed connections','had not counted damaged leaves beforehand','had no observations from before the shade was added'][i]
+ const passage=claim+' so '+why+'. In the first week, '+fact+'. '+(L>1?'A local paper called the project a complete success. ':'')+(L>2?'The council '+gap+'.':'')
  if(k==='craft'){
   const parts=['We should keep '+change+' at '+place+'.','The aim was clear: '+why+'.','For instance, '+fact+'.']
   if(L>=2)parts.push('Even so, a single week cannot show whether the benefit will last.')
@@ -62,7 +71,7 @@ export function language(k,L,seed){
    order.map((index,j)=>letters[j]+' · '+parts[index]).join('\n'))
  }
  const inference=k==='inference'
- const target=inference?L===1?why:L===2?fact:'did not collect any figures before the change':L===1?change:L===2?place:fact
+ const target=inference?L===1?why:L===2?fact:gap:L===1?change:L===2?place:fact
  return question(inference?['','Copy the intended benefit after “so”.','Quote the observation that could support the newspaper’s opinion.','Which words after “The council” reveal why a comparison is unreliable?'][L]:['','What was added? Include the article.','Where was the change made? Include the article.','Copy the observation, leaving out the time phrase.'][L],target,'Use the exact words. Distinguish an aim from a measured result.',null,passage)
 }
 export function accepts(q,value){
@@ -84,7 +93,7 @@ export function roomSkill(p,realm){
 // The text field remains editable for keyboard and assistive technology users.
 export function attachTiles(input,q){
  if(!input||!q||!['craft','spelling'].includes(q.k)||q.options)return
- const letters=q.k==='craft'?'ABCDE'.slice(0,q.answer.length):q.answer.split('').reverse().join('')
+ const letters=q.k==='craft'?'ABCDE'.slice(0,q.answer.length):q.tiles||q.answer.split('').sort().join('')
  const box=document.createElement('div')
  box.className='letter-tiles'
  box.style.cssText='display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-block:8px'

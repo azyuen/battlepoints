@@ -1,3 +1,5 @@
+import {parentAccess} from './parent-plan.mjs'
+import {endpoint} from './parent-api.mjs'
 import {log} from './learning.mjs';
 import {KEY,fresh,validate} from './state.mjs';
 import {createCloudSave} from './firebase-cloud.mjs';
@@ -72,6 +74,13 @@ export function connect(){
    location.assign(a.href);
  });
  return {
+  get parentProtected(){return !!(endpoint||player.schoolCombatPin)},
+  async unlockParent(pin){
+    guard()
+    if(blocked)throw Error('Resolve the account conflict first.')
+    await parentAccess(player,cloud,pin)
+    guard()
+  },
   get data(){return player.english},
   activity:player.activity||[],
   get player(){return player},

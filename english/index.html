@@ -6,15 +6,15 @@
 
 a{color:#11675d;font-weight:600;text-decoration:none}#account{font-size:14px}#cloud button{margin:4px}#links{max-width:1040px;width:90%;margin:14px auto;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}#account[open]{width:100%}#account[open] summary{padding:8px}#sync{font-weight:400}#balance{font-size:14px}
 </style>
-<header><div><small>Battle Points</small><strong>English</strong></div><nav></nav></header><div id="links"><a data-module href="../">← Hub</a><span id="balance"></span><a data-module href="../dragonbound/">Dragonbound ↗</a><details id="account"><summary>Google account · <span id="sync">Connecting…</span></summary><p>Your writing and rewards share your Dragonbound save. On a school device, sign out and clear the device after use.</p><div id="cloud"></div></details></div><main>Loading English…</main><footer>Year 4 & beyond · Australian English · Shared Dragonbound profile</footer>
+<header><div><small>Battle Points</small><strong>English</strong></div><nav></nav></header><div id="links"><a data-module href="../">← Hub</a><span id="balance"></span><a data-module href="../dragonbound/">Dragonbound ↗</a><details id="account"><summary>Google account · <span id="sync">Connecting…</span></summary><p>Your writing and rewards share your Dragonbound save. On a school device, sign out and clear the device after use.</p><div id="cloud"></div></details></div><main>Loading English…</main><footer>Australian English · Shared Dragonbound profile</footer>
 <script>
 const areas=['Ideas Lab','Reading','Writing Workshop','Grammar','Vocabulary','Spelling']
 const desc=['Find fresh angles and build a case','Read between the lines','Develop sentences, plans and stories','Edit for clarity and accuracy','Explore shades of meaning','Listen, spell and spot patterns']
 let bank,learning,guided,bankSkill,teaching
 const fields={'Three angles':['Reason one','A different reason','A third angle'],'Story seeds':['Possibility one','Possibility two','Possibility three'],Consequences:['Immediate change','What happens because of that?','An unexpected result'],'Essay plan':['Position','First reason and example','Second reason and example','Objection and reply','Closing thought']}
-const levels=['','Year 4 focus','Extension','Challenge']
+const levels=['','Core skills','Extension','Challenge']
 const key='bp.english.1',main=document.querySelector('main')
-let profile,db,page=0,timer
+let profile,db,page=0,timer,workshop,authorised=false
 function save(run){
  try{return profile.save(db,run)}
  catch(e){alert('Could not save changes. Check storage or reload if another tab changed the profile.');throw e}
@@ -24,7 +24,10 @@ function bringAcross(){
  const data=JSON.parse(localStorage.getItem(key));
  if(!data)return;
  data.runs.forEach(r=>r.legacy=true);
- db=data;save();localStorage.removeItem(key);go(0);
+ db=data
+ const seen=learning.log(profile.player).seen??={}
+ for(const r of db.log)seen['bank.'+r.id]=true
+ save();localStorage.removeItem(key);go(0);
 }
 function overview(){
  const minutes=n=>Math.round(n/60)+' min'
@@ -58,6 +61,7 @@ return r?1000+r.n:0}
 return bank.filter(b=>b.m===m&&(!l||b.l===l)&&(!k||b.k===k)&&!used.includes(b.id)).map(b=>[b,cost(b)+Math.random()]).sort((a,b)=>a[1]-b[1]).slice(0,count).map(x=>x[0].id)}
 function go(i=page){
 learning.seconds();page=i;clearInterval(timer)
+if(i!==3)authorised=false
 document.querySelector('nav').innerHTML=['Home','Assess','Portfolio','Parent'].map((x,j)=>btn(x,'go('+j+')',i===j?'on':'')).join('')
 main.innerHTML=(db.s?'<div class="note line">In progress · '+esc(db.s.name)+primary('Resume','show()')+btn('End early','endEarly()')+'</div>':'')+[home,assess,portfolio,parentView][i]()
 scrollTo(0,0)}
@@ -101,6 +105,7 @@ if(db.s){alert('Resume or end your current session first.');go(0);return}
 if(ids.some(i=>!learning.allowed(profile.player,bankSkill(bank[i]),{level:bank[i].l})))return alert("An activity is paused by parent settings.")
 db.s={id:learning.uid(),name,ids,mode,d,i:0,start:db.log.length,end:min?Date.now()+60000*min:0};nextTask()}
 function nextTask(){let s=db.s,b=bank[s.ids[s.i]]
+delete s.transfer;delete s.example
 Object.assign(s,{ticket:null,hints:0,draft:[],help:s.mode==='Learn',first:null,started:Date.now(),order:b.a.map((_,i)=>i).sort(()=>Math.random()-.5),answered:false,method:'Typed'});save();show()}
 function endEarly(){if(confirm('End this session? Submitted responses stay saved. Your current unsubmitted draft will be lost.')){learning.closePractice(profile.player,db.s.id,'English',false);db.s=null;save();go(0)}}
 function speak(){
@@ -158,16 +163,51 @@ if(s.answered||!learning.allowed(profile.player,bankSkill(b),{level:b.l}))return
 let value=skip?'':b.a.length>1?b.a[j]:s.draft.join('\n').trim()
 if(!skip&&!expired&&!value){alert('Add your response first.');return}
 let r={n:db.log.length,id:b.id,value,ok:b.a.length?value.toLowerCase()===b.a[0].toLowerCase():null,first:s.first?Math.round((s.first-s.started)/1000):null,time:Date.now(),seconds:Math.round((Date.now()-s.started)/1000),mode:s.mode,help:s.help,method:s.method,expired}
-const row=learning.recordEvent(profile.player,{skipped:skip,expired,ticket:s.ticket,key:teaching.identity(bankQuestion(b)),passage:b.t,options:b.a.length>1?s.order.map(i=>b.a[i]):undefined,hints:s.hints||0,revealed:r.ok===false,reassessment:!!s.transfer,session:s.id,k:bankSkill(b),context:s.mode,learn:s.mode==='Learn',level:b.l,prompt:b.q,answer:value.slice(0,200),expected:b.a[0],sec:learning.seconds(),ok:r.ok,help:!!r.help})
+if(value&&!b.a.length&&['Narrative','Persuasive writing','Elaboration'].includes(b.k)){
+ const piece=workshop.createPiece(b.k==='Narrative'?'Narrative':'Persuasive',0)
+ piece.topic=b.q
+ piece.versions.push({text:value,at:r.time,report:workshop.review(value,piece)})
+ learning.log(profile.player).portfolio.push(piece)
+ r.pieceId=piece.id
+}
+const row=learning.recordEvent(profile.player,{pieceId:r.pieceId,skipped:skip,expired,ticket:s.ticket,key:teaching.identity(bankQuestion(b)),passage:b.t,options:b.a.length>1?s.order.map(i=>b.a[i]):undefined,hints:s.hints||0,revealed:!skip&&r.ok===false,reassessment:!!s.transfer,session:s.id,k:bankSkill(b),context:s.mode,learn:s.mode==='Learn',level:b.l,prompt:b.q,answer:value.slice(0,200),expected:b.a[0],sec:learning.seconds(),ok:r.ok,help:!!r.help})
 r.help||=!!row?.repeat;delete s.example;delete s.transfer;db.log.push(r);s.answered=true;save()
 if(s.mode==='Assess')advance();else show()}
 function review(r){
 let b=bank[r.id],open=!b.a.length
-return '<div class="note '+(r.ok===false?'warn':'')+'"><b>'+(r.expired?'Time ended · ':'')+(open?'Writing sample':r.ok?'Correct':'Answer · '+b.a[0])+'</b><div style="white-space:pre-wrap">'+esc(r.value||'Skipped')+'</div><p>'+b.h+'</p>'+(open&&r.value?reflection(r):'')+'</div>'}
+return '<div class="note '+(r.ok===false?'warn':'')+'"><b>'+(r.expired?'Time ended · ':'')+(open?'Writing sample':!r.value?'Skipped':r.ok?'Correct':'Answer · '+b.a[0])+'</b><div style="white-space:pre-wrap">'+esc(r.value||'Skipped')+'</div>'+(r.value?'<p>'+esc(b.h)+'</p>':'')+(open&&r.value?reflection(r):'')+'</div>'}
+function findPiece(r){return r.pieceId&&profile.player.learning?.portfolio.find(p=>p.id===r.pieceId)}
 function reflection(r){
+const piece=findPiece(r)
+if(piece){
+ const version=piece.versions.at(-1)
+ return '<details open><summary>Check your work</summary>'+workshop.feedback(version)+'</details>'+
+  (page===3?'':btn('Revise your writing','revise('+Number(r.n)+')'))
+}
 let lines=r.value.split('\n').filter(x=>x.trim()),k=bank[r.id].k
 let same=lines.some((x,i)=>lines.slice(i+1).some(y=>x.trim().toLowerCase()===y.trim().toLowerCase()))
 return '<strong style="font-size:20px">Check your work</strong><p>'+r.value.trim().split(/\s+/).length+' words · '+(same?'Two lines repeat. Try another angle.':k==='Three angles'?'Could the same example prove two reasons? If so, change one.':k==='Narrative'?'Which choice changed the outcome?':k==='Story seeds'?'Would each idea lead to a different ending?':'Which detail makes your meaning clearest?')+'</p>'}
+function revise(n){
+ const r=db.log[n],b=bank[r.id],piece=findPiece(r)
+ if(!piece||!learning.allowed(profile.player,bankSkill(b),{level:b.l}))return alert('Paused by parent settings.')
+ const previous=piece.versions.at(-1)
+ learning.startClock('revise-'+piece.id)
+ const again=()=>db.s?.answered?show():go(2)
+ main.innerHTML='<div class="study"><h1>Improve one idea and one sentence</h1><p>'+esc(piece.topic)+'</p>'+
+  '<form id="revision"><label>Your revision<textarea required maxlength="12000" rows="12">'+esc(previous.text)+'</textarea></label>'+
+  '<button class="primary">Submit revision</button><button type="button" id="cancel-revision">Back</button></form>'+workshop.feedback(previous)+'</div>'
+ scrollTo(0,0)
+ by('cancel-revision').onclick=again
+ by('revision').onsubmit=e=>{
+  e.preventDefault()
+  const text=e.target.querySelector('textarea').value.trim()
+  if(!text||text===previous.text)return alert('Make a change to your draft before resubmitting.')
+  if(!learning.allowed(profile.player,bankSkill(b),{level:b.l}))return alert('Paused by parent settings.')
+  piece.versions.push({text,at:Date.now(),report:workshop.review(text,piece)})
+  learning.recordEvent(profile.player,{pieceId:piece.id,session:piece.id,k:bankSkill(b),context:'Revision',level:b.l,prompt:b.q,answer:text.slice(0,200),sec:learning.seconds(),ok:null,revised:true,help:true})
+  save();again()
+ }
+}
 function advance(){let s=db.s;if(++s.i<s.ids.length)return nextTask()
 let rows=db.log.slice(s.start),closed=rows.filter(r=>r.ok!==null)
 if(s.d!==null&&rows.every(r=>r.value)&&!db.done.includes(s.d))db.done.push(s.d)
@@ -176,13 +216,23 @@ learning.closePractice(profile.player,s.id,'English');db.runs.push(run);db.s=nul
 main.innerHTML='<div class="study"><small>'+esc(s.name)+'</small><h1>Session review</h1>'+(earned?'<div class="note">Dragonbound · +'+earned.bp+' BP · +'+earned.xp+' XP'+(earned.chest?' · Scholar’s chest waiting on the Atlas':'')+'</div>':'')+'<p>'+(closed.length?closed.filter(r=>r.ok).length+' of '+closed.length+' objective answers correct. ':'')+(rows.length>closed.length?'Writing is saved for human review.':'')+'</p>'+primary('Back home','go(0)')+rows.map(sample).join('')+'</div>';scrollTo(0,0)}
 function sample(r){let b=bank[r.id];return '<div class="box"><small>'+new Date(r.time).toLocaleDateString('en-AU')+' · '+b.k+' · '+esc(r.mode)+(r.help?' · Guided':'')+'</small>'+(b.t?'<details><summary>Read passage</summary><blockquote>'+b.t+'</blockquote></details>':'')+'<h2>'+b.q+'</h2>'+review(r)+(r.note?'<p>Feedback · '+esc(r.note)+'</p>':'')+'</div>'}
 function portfolio(){return guided.portfolio()+'<h2>Targeted writing</h2><p>Ideas, plans and finished pieces from this browser.</p>'+db.log.filter(r=>r.ok===null&&r.value).reverse().map(sample).join('')}
-function rate(n,v){db.log[n].rating=v;save(db.runs.find(r=>r.start<=n&&n<r.end));let y=scrollY;go(3);scrollTo(0,y)}
+function rate(n,v){if(page!==3||!authorised&&profile.parentProtected)return;db.log[n].rating=v;save(db.runs.find(r=>r.start<=n&&n<r.end));let y=scrollY;go(3);scrollTo(0,y)}
+async function unlockReview(e){
+ e.preventDefault()
+ const form=e.currentTarget
+ try{
+  await profile.unlockParent(form.elements.pin.value)
+  if(form.isConnected&&page===3){authorised=true;go(3)}
+ }catch(error){form.querySelector('[role=alert]').textContent=error.message}
+}
 function parentView(){
-return '<a data-module href="../dragonbound/#parent">Parent dashboard</a><h1>English review</h1>'+overview()+'<p>Year 4 starting point with two extension bands. Three consecutive independent successes at the current band move practice up. Two misses move it down. Bands are practice settings, not year-level estimates.</p>'+btn('Export progress','download()')+'<h2>Learning profile</h2><div class="grid">'+areas.map((x,i)=>{
+if(profile.parentProtected&&!authorised)return '<h1>English review</h1><form class="box" id="review-door" onsubmit="unlockReview(event)"><label>Parent PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" required></label><button>Unlock review</button><p role="alert"></p></form>'
+return '<a data-module href="../dragonbound/#parent">Parent dashboard</a><h1>English review</h1>'+overview()+'<p>Each skill adapts separately. The parent dashboard includes independent assessments, reviews and writing feedback from both modes.</p>'+btn('Export progress','download()')+'<h2>Learning profile</h2><div class="grid">'+areas.map((x,i)=>{
 let rows=historyFor(i),ind=rows.filter(r=>!r.help&&(r.ok??r.rating)!=null),weak=[...new Set(ind.slice(-8).filter(r=>!(r.ok??r.rating)).map(r=>bank[r.id].k))]
 return '<div class="box"><small>'+levels[level(i)]+'</small><span class="title">'+x+'</span><p>'+ind.filter(r=>r.ok??r.rating).length+' / '+ind.length+' independent successes<br>'+rows.filter(r=>r.help).length+' guided tasks</p>'+(weak.length?'Revisit · '+weak.join(', '):'')+'</div>'}).join('')+'</div><h2>Review writing</h2><p>Look for relevant, distinct ideas, specific detail and clear organisation. Mark the goal met if the response satisfies the prompt. Leave uncertain samples unrated. Times include breaks.</p>'+db.log.filter(r=>r.ok===null&&r.value).reverse().map(r=>'<details class="box"><summary>'+bank[r.id].k+' · '+esc(r.method)+' · '+(r.rating==null?'Awaiting review':r.rating?'Goal met':'Revisit')+'</summary>'+sample(r)+'<p>First input '+Number(r.first)+'s · Total '+Number(r.seconds)+'s</p><textarea aria-label="Feedback" placeholder="One strength and one next step" oninput="db.log['+Number(r.n)+'].note=this.value;save()">'+esc(r.note||'')+'</textarea>'+btn('Goal met','rate('+Number(r.n)+',true)')+btn('Revisit','rate('+Number(r.n)+',false)')+'</details>').join('')+'<h2>Answer history</h2>'+db.log.filter(r=>r.ok!==null).reverse().map(r=>'<details><summary>'+(r.ok?'Correct':'Revisit')+' · '+bank[r.id].k+' · '+new Date(r.time).toLocaleDateString('en-AU')+'</summary>'+sample(r)+'</details>').join('')}
 function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='english-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-Promise.all([import('../dragonbound/hub.mjs'),import('../dragonbound/english-bank.mjs'),import('../dragonbound/guided.mjs'),import('../dragonbound/learning.mjs'),import('../dragonbound/language.mjs'),import('../dragonbound/teaching.mjs')]).then(([{connect},content,guide,engine,language,teacher])=>{
+Promise.all([import('../dragonbound/hub.mjs'),import('../dragonbound/english-bank.mjs'),import('../dragonbound/guided.mjs'),import('../dragonbound/learning.mjs'),import('../dragonbound/language.mjs'),import('../dragonbound/teaching.mjs'),import('../dragonbound/workshop.mjs')]).then(([{connect},content,guide,engine,language,teacher,editor])=>{
+ workshop=editor
  teaching=teacher
  bank=content.bank
  profile=connect()
