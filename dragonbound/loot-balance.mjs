@@ -20,14 +20,14 @@ export const lootTables={
 };
 const validLevel=n=>Number.isInteger(n)&&n>=1&&n<=5;
 export const uniqueEducationalDungeons=s=>new Set((s.history||[])
-  .filter(h=>h&&!h.developer&&typeof h.dungeon==='string')
+  .filter(h=>h&&!h.developer&&!h.limited&&typeof h.dungeon==='string')
   .map(h=>h.dungeon)).size;
 export function advancedMastery(s){
   // A tier-4/5 mastery is granted only after an independently passed
   // question set (see mastery.mjs), not from XP or time played.
   if(Object.values(s.skills||{}).some(v=>Array.isArray(v?.masteredTiers)&&
        v.masteredTiers.some(level=>validLevel(level)&&level>=4)))return true;
-  return (s.encounters||[]).some(e=>e&&!e.developer&&validLevel(e.level)&&
+  return (s.encounters||[]).some(e=>e&&!e.developer&&(!e.completion||e.newMastery)&&validLevel(e.level)&&
     e.level>=4&&e.passed&&e.independent>=e.required&&e.required>=1);
 }
 export function equipmentUnlocks(s){

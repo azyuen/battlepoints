@@ -1,3 +1,4 @@
+import {grant,reserve} from './education-rewards.mjs'
 // Each credit lives inside the same save as the balance it changed.
 const melbourne=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Melbourne',dateStyle:'short'});
 export function credit(player,study,run,now=Date.now()){
@@ -28,15 +29,16 @@ export function credit(player,study,run,now=Date.now()){
  }else return;
  const ids=rows.map(r=>r.id);
  if(today.some(r=>r.kind===kind||r.ids?.some(id=>ids.includes(id))&&kind==='Practice'))return;
- const reward={day,kind,ids,bp,xp:bp*2,chest,at:now};
- (study.rewards??=[]).push(reward);
+ const reward=grant(player,study,{day,kind,ids,bp,xp:bp*2,chest,at:now,session:run.id||kind+day});
+ if(!reward)return;
  run.credit=now;
- player.bp+=bp;player.xp+=bp*2;
+
  return reward;
 }
 export function openScholar(player,award){
  const pending=[...(player.english?.rewards||[]),...(player.maths?.rewards||[])].find(r=>r.chest&&!r.opened);
  if(!pending||!Object.keys(player.rpg.dragons).length)return;
+ if(!reserve(player,'opened:'+(pending.session||pending.at))){pending.opened=Date.now();return}
  const item=award(player,player.history.length+1,Math.random,{source:'bp-single'});
  pending.opened=Date.now();pending.prize=item.name;
  return item;

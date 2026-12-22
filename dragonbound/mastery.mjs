@@ -1,3 +1,4 @@
+import {roomReward} from './education-rewards.mjs'
 import {alternative,answerText,identity,exposed,present,support} from './teaching.mjs'
 import {languageRoom} from './language.mjs';
 import {level as skillLevel,setLevel,estimate,recordEvent,seconds} from './learning.mjs';
@@ -93,7 +94,7 @@ export function result(t,hard){
  const hints=t.answers.reduce((n,a)=>n+a.hints,0),demos=t.answers.reduce((n,a)=>n+a.demos,0);
  const passed=t.answers.length===t.seeds.length&&score>=t.required,perfect=passed&&independent===t.seeds.length;
  const multiplier=perfect?(hard?2:1.5):passed?1:0;
- return {score,independent,hints,demos,passed,perfect,multiplier,xp:passed?Math.max(1,10*multiplier-2*(hints+demos)):0,coins:passed?Math.max(0,4*multiplier-3*(hints+demos)):0};
+ return {score,independent,hints,demos,passed,perfect,multiplier,...roomReward(t,passed,perfect,multiplier,hints,demos)};
 }
 export function submit(s,q){
  const r=s.run,t=r?.set;

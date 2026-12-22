@@ -101,11 +101,16 @@ export function awardLoot(s,completion,random=Math.random,options={}){
 export function rewardDragon(s){
  if(s.run.dragonReward)return s.run.dragonReward;
  const name=s.dragon,previous=s.rpg.dragons[name];
- const xp=100+(s.run.hardMode?25:0)+(['palace','crown'].includes(s.run.dungeon)?50:0);
+ const xp=s.history.at(-1)?.limited&&s.history.at(-1)?.id===s.run.id?15:100+(s.run.hardMode?25:0)+(['palace','crown'].includes(s.run.dungeon)?50:0);
  s.rpg.dragons[name]+=xp;
  return s.run.dragonReward={name,xp,previous:stageOf(previous),stage:stageOf(previous+xp),evolved:stageOf(previous)!==stageOf(previous+xp)};
 }
 export function settleDragon(s,receipt){
  receipt.dragon=rewardDragon(s);
+ if(receipt.limited){
+  receipt.loot={kind:'xp',amount:2,name:'+2 Dragonbound XP',rarity:'Bonus'}
+  s.xp+=2
+  return
+ }
  receipt.loot=awardLoot(s,s.history.length);if(receipt.loot.kind==='dragonXP'){receipt.dragon.stage=stageOf(s.rpg.dragons[s.dragon]);receipt.dragon.evolved=receipt.dragon.previous!==receipt.dragon.stage;}
 }

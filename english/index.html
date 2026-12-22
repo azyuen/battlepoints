@@ -171,7 +171,7 @@ return '<strong style="font-size:20px">Check your work</strong><p>'+r.value.trim
 function advance(){let s=db.s;if(++s.i<s.ids.length)return nextTask()
 let rows=db.log.slice(s.start),closed=rows.filter(r=>r.ok!==null)
 if(s.d!==null&&rows.every(r=>r.value)&&!db.done.includes(s.d))db.done.push(s.d)
-const run={name:s.name,start:s.start,end:db.log.length,d:s.d}
+const run={id:s.id,name:s.name,start:s.start,end:db.log.length,d:s.d}
 learning.closePractice(profile.player,s.id,'English');db.runs.push(run);db.s=null;const earned=save(run);clearInterval(timer)
 main.innerHTML='<div class="study"><small>'+esc(s.name)+'</small><h1>Session review</h1>'+(earned?'<div class="note">Dragonbound · +'+earned.bp+' BP · +'+earned.xp+' XP'+(earned.chest?' · Scholar’s chest waiting on the Atlas':'')+'</div>':'')+'<p>'+(closed.length?closed.filter(r=>r.ok).length+' of '+closed.length+' objective answers correct. ':'')+(rows.length>closed.length?'Writing is saved for human review.':'')+'</p>'+primary('Back home','go(0)')+rows.map(sample).join('')+'</div>';scrollTo(0,0)}
 function sample(r){let b=bank[r.id];return '<div class="box"><small>'+new Date(r.time).toLocaleDateString('en-AU')+' · '+b.k+' · '+esc(r.mode)+(r.help?' · Guided':'')+'</small>'+(b.t?'<details><summary>Read passage</summary><blockquote>'+b.t+'</blockquote></details>':'')+'<h2>'+b.q+'</h2>'+review(r)+(r.note?'<p>Feedback · '+esc(r.note)+'</p>':'')+'</div>'}

@@ -1,3 +1,4 @@
+import {recognise} from './education-rewards.mjs'
 import {allowed,priority,progress,daily} from './quests.mjs'
 import {levelRange,planFor} from './policy.mjs'
 export {allowed,priority,groups} from './quests.mjs'
@@ -67,6 +68,7 @@ export function recordEvent(p,e){
  delete row.ticket
  if(!db.quest||db.quest.date!==day(row.at))db.quest=daily(p,row.at)
  track(db,row)
+ recognise(p,row)
  db.events.push(row)
  if(db.events.length>480)db.events.shift()
  // Sets decide the next tier at the end of the room. Continuous sessions

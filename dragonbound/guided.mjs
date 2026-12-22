@@ -1,3 +1,4 @@
+import {grant as settle,participation} from './education-rewards.mjs'
 import {progress,foundation} from './quests.mjs'
 import {planFor,subjectOf,realmFor} from './policy.mjs'
 import {diagram as defaultDiagram} from './study-diagram.mjs'
@@ -25,16 +26,15 @@ export function reward(p,s,rows,now=Date.now()){
  const rewards=book.rewards??=[]
  if(rewards.some(r=>r.session===s.id||day(r.at)===day(now)&&(r.kind==='Guided'||r.chest)))return
  const unique=new Set(),score=rows.reduce((n,r)=>{
-  if(unique.has(r.key)||!r.first||r.help||r.sec<2)return n
+  if(unique.has(r.key)||r.repeat||r.independent===false||!r.first||r.help||r.sec<2||r.previouslyMastered&&r.level<=2&&!r.retention)return n
   unique.add(r.key)
   return n+1+(r.level>=3?1:0)+(['reading','inference'].includes(r.k)?1:0)
  },0)
  const writing=s.revised&&s.words>=40&&s.sec>=120
- if(s.sec<90||score<3&&!writing)return
+ if(s.sec<90||score<3&&!writing)return participation(p,book,s.id,rows,now)
  const bp=Math.min(30,5+Math.min(15,score*2)+(writing?15:0)+(s.sec>=600?10:0))
  const grant={kind:'Guided',session:s.id,at:now,day:new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Melbourne',dateStyle:'short'}).format(now),ids:[],bp,xp:2*bp,chest:bp===30}
- rewards.push(grant);p.bp+=bp;p.xp+=bp*2
- return grant
+ return settle(p,book,grant)
 }
 let listeners
 export function questCard(p){
@@ -66,7 +66,7 @@ export function install(profile,subject,save,diagram=defaultDiagram,mode='Hub'){
  }
  function finish(complete){
   seconds()
-  const data=rows(),marked=data.filter(e=>e.ok!=null),correct=marked.filter(e=>e.first&&!e.help).length
+  const data=rows(),marked=data.filter(e=>e.ok!=null),correct=marked.filter(e=>e.independent).length
   const next=[...new Set(marked.filter(e=>!e.first||e.help).map(e=>title(e.k)))].slice(0,3)
   const grant=complete&&reward(p,s,data)
   db.sessions.unshift({id:s.id,at:Date.now(),subject,sec:s.sec,complete,correct,total:marked.length})

@@ -1,3 +1,4 @@
+import {grant,participation} from './education-rewards.mjs'
 import {setLevel,level,estimate} from './learning.mjs'
 import {skills} from './content.mjs';
 import {time,angles} from './math.mjs';
@@ -170,14 +171,15 @@ export function finish(p,run,now=Date.now()){
  }
  const daily=run.mode==='Daily';
  const key=daily?'Daily':'Practice';
+ const rows=p.learning?.events.filter(e=>e.session===run.id)||[]
+ const trivial=rows.length&&rows.every(e=>e.repeat||e.previouslyMastered&&e.level<=2&&!e.retention)
  const earn=daily?eligible>=2&&correct>=Math.ceil(total*.6):eligible>0;
  const paid=m.rewards.some(r=>r.day===day(now)&&(r.kind===key||daily&&r.chest));
  let reward=null;
- if(!paid&&earn&&!learn&&!assess){
+ if(!paid&&earn&&!learn&&!assess&&!trivial){
   const bp=daily?30:5;
-  reward={kind:key,day:day(now),at:now,bp,xp:2*bp,chest:daily};
-  m.rewards.push(reward);p.bp+=bp;p.xp+=2*bp;
- }
+  reward=grant(p,m,{kind:key,session:run.id||key+day(now),day:day(now),at:now,bp,xp:2*bp,chest:daily})
+ }else if(!assess&&run.id)reward=participation(p,m,run.id,rows,now)
  const summary={at:now,name:run.name,seconds,correct,total,passed,reward,mode:run.mode};
  m.history.unshift(summary);m.history.length=Math.min(100,m.history.length);
  m.seconds=(m.seconds||0)+seconds;
