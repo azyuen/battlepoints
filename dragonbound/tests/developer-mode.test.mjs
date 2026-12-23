@@ -25,7 +25,16 @@ test('developer tools require the Settings unlock rather than a character name',
  const backup={name:'Ordinary hero',xp:1};ctx.setBackup(backup);ctx.state={name:'Ordinary hero',xp:1000};
  ctx.toggle();assert.equal(ctx.state,backup);assert.equal(ctx.active(),false);
  ctx.state={name:'Arkon_Den'};assert.equal(ctx.active(),false);
- ctx.state.schoolCombatPin={salt:'test'};ctx.toggle();assert.equal(ctx.active(),false);assert.match(ctx.panel(),/disabled/);
+ // Parent-managed and remote-managed profiles use the same passcode gate.
+ ctx.state.schoolCombatPin={salt:'test'};ctx.endpoint='https://parent.example';
+ assert.match(ctx.panel(),/Unlock Developer Mode/);
+ assert.doesNotMatch(ctx.panel(),/disabled|Dev BP Encounter/);
+ ctx.toggle();input.value='incorrect';await form.onsubmit({preventDefault(){}});
+ assert.equal(ctx.active(),false);
+ input.value=fixture;await form.onsubmit({preventDefault(){}});
+ assert.equal(ctx.active(),true);assert.match(ctx.panel(),/Dev BP Encounter/);
+ assert.equal(ctx.state.schoolCombatPin.salt,'test');
+ ctx.toggle();assert.equal(ctx.active(),false);assert.equal(ctx.state.schoolCombatPin.salt,'test');
  assert.match(src,/developerPasscodeHash='[a-f0-9]{64}'/);
  assert.doesNotMatch(src,/state\.name==='Arkon_Den'/);
  assert.ok(src.indexOf("app.insertAdjacentHTML('beforeend',developerPanel())")>src.indexOf('window.mountGameStorage?.'));

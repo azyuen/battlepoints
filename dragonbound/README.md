@@ -22,7 +22,7 @@ Pause returns to the atlas. Resume expedition restores the encounter, settings a
 
 ### Rewards
 
-Passage rewards accumulate in the dungeon ledger. A boss victory adds XP and coins based on accuracy, difficulty, breadth of skills and hints. Open the chest to collect once. Defeating the Timekeeper earns a Legendary chest and the permanent Temporal Rift ability. Battle simulations accessed through Developer Mode give no treasure or unlocks. Open Settings and use the Developer Mode panel at the bottom to enter the developer passcode. Access is session-only, is disabled on parent-managed profiles, and does not depend on the character name.
+Passage rewards accumulate in the dungeon ledger. A boss victory adds XP and coins based on accuracy, difficulty, breadth of skills and hints. Open the chest to collect once. Defeating the Timekeeper earns a Legendary chest and the permanent Temporal Rift ability. Battle simulations accessed through Developer Mode give no treasure or unlocks. Open Settings and use the Developer Mode panel at the bottom to enter the developer passcode. Access is session-only, works on parent-managed profiles, and does not depend on the character name. Normal parent learning and school-hours combat controls remain in effect.
 
 ## Architecture
 

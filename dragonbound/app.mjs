@@ -35,14 +35,13 @@ import {enemies} from './combat.mjs';
 import {allPlans} from './math.mjs';
 let developerMode=false, unlockBackup=null;
 // Developer access is local to this page session, never part of a player save.
-const devAllowed=()=>!state.schoolCombatPin&&!endpoint;
 const developerPasscodeHash='60f94d00f3f4d5d60836275298754f923505cb56da0326b2626568027324b36c';
 async function verifyDeveloperPasscode(value){
  if(!globalThis.crypto?.subtle)throw Error('A secure browser connection is required.');
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')===developerPasscodeHash;
 }
-const canPractice=()=>developerMode&&devAllowed();
+const canPractice=()=>developerMode;
 import {reasoning} from './reasoning.mjs';
 import {relicFor,abilities,relics} from './loot.mjs';
 import {playback,shotContext,preview} from './cinema.mjs';
@@ -79,7 +78,7 @@ try{lastSaved=localStorage.getItem(KEY);const raw=lastSaved;if(raw)state=validat
 let parentOpen=false,cloudBlocked=false,cloudWasSignedIn=false;
 let page=globalThis.location?.hash==='#parent'?'parent':'atlas',film=null,feedback='',review=null,viewClock=null,activeSince=0,noticeTimer=0;
 const cloud = createCloudSave({
- read: () => JSON.stringify(state),
+ read: () => JSON.stringify(unlockBackup||state),
  onStatusChange(info){
   if(cloudWasSignedIn&&!info.signedIn&&(developerMode||unlockBackup)){
    if(unlockBackup){state=unlockBackup;unlockBackup=null}
@@ -138,7 +137,7 @@ const realmIndex=id=>['dune-bp','ember-bp','bp','elder-bp','crystal-bp','storm-b
 const available=id=>adventureAllowed(state,id,mathsRealms[realmIndex(id)]?.[0],english()?'English':'Maths');
 const roomAllowed=(r,k,level)=>available(r.dungeon)&&allowed(state,k,{level,dungeon:r.dungeon,realm:mathsRealms[realmIndex(r.dungeon)]?.[0]});
 
-const unlocked=(s,k)=>!!dungeons[k]&&(!!unlockBackup||(developerMode&&devAllowed())||normallyUnlocked({...s,history:past()},k));
+const unlocked=(s,k)=>!!dungeons[k]&&(!!unlockBackup||(canPractice())||normallyUnlocked({...s,history:past()},k));
 const book={tower,observatory};
 const rooms=()=>{const r=run();if(r.seed===undefined&&book[r.dungeon])return book[r.dungeon](r,state);if(r.dungeon==='tower'&&!state.history.length&&!r.hardMode)return tower(r);return expedition(r.hardMode?{...r,seed:((r.seed||0)+(r.revision||0)*104729)>>>0}:r);};
 const level=()=>1+Math.floor(state.xp/100);
@@ -284,7 +283,7 @@ function battlePointPage(){
 }
 const combatKeys=realm=>({'bp':frostKeys,'elder-bp':elderKeys,'crystal-bp':crystalKeys,'dune-bp':duneKeys,'void-bp':voidKeys,'ember-bp':emberKeys,'storm-bp':[WINDHAVEN,SKYFORGE,CLOUDSPIRE,STORMHEART]})[realm]||[];
 const combatDiscount=realm=>{const keys=combatKeys(realm);return keys.length===4&&keys.every(k=>state.history.some(h=>h.dungeon===k));};
-const combatFee=realm=>developerMode&&devAllowed()?0:combatDiscount(realm)?100:150;
+const combatFee=realm=>canPractice()?0:combatDiscount(realm)?100:150;
 const combatPriceText=realm=>(combatLocked()?'<span class="school-combat-locked">🔒 Check parent settings and school hours.</span>':'')+combatFee(realm)+' BP per entry · win a special reward chest'+(combatDiscount(realm)?' · Education discount earned':combatFee(realm)?'<br><small>Complete all four educational dungeons in this realm to reduce entry to 100 BP.</small>':' · Developer entry');
 const trials=['bp','storm-bp','elder-bp','crystal-bp','dune-bp','ember-bp','void-bp'];
 const trialFor=id=>trials.find(t=>combatKeys(t).includes(id));
@@ -325,7 +324,7 @@ const leaveMessage=()=>encounterTicket.single?'Leave battle? Your free attempt w
 window.frostveilEncounter=window.stormreachPreview={
  info(){
   if(!trials.includes(page)||combatLocked())return null;
-  return {bp:state.bp,quest:false,freeEntry:developerMode&&devAllowed(),entryFee:selectedPass?0:combatFee(page),
+  return {bp:state.bp,quest:false,freeEntry:canPractice(),entryFee:selectedPass?0:combatFee(page),
    singleRoom:selectedPass?combatKeys(page).indexOf(selectedPass.dungeon):null,loadout:loadout(state)};
  },
  enter(){
@@ -344,7 +343,7 @@ window.frostveilEncounter=window.stormreachPreview={
   }
   const activityId='bp-'+Date.now()+'-'+Math.random().toString(36).slice(2);
   encounterTicket={fee,single:!!pass,activityId};
-  activity().push({id:activityId,type:'bp',realm:page,dungeon:pass?.dungeon||null,started:new Date().toISOString(),seconds:0,outcome:'In progress / interrupted',developer:developerMode&&devAllowed()});save();
+  activity().push({id:activityId,type:'bp',realm:page,dungeon:pass?.dungeon||null,started:new Date().toISOString(),seconds:0,outcome:'In progress / interrupted',developer:canPractice()});save();
   return state.bp;
  },
  timing(seconds){if(!encounterTicket||!Number.isFinite(seconds))return;const row=activity().find(x=>x.id===encounterTicket.activityId);if(row){row.seconds=Math.max(row.seconds,Math.floor(seconds));save();}},
@@ -466,7 +465,7 @@ function journal(){
  entry('Expedition notes',r?.clues.length?'<ol>'+r.clues.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ol>':paragraph('Discovered clues appear here.'));
 }
 let pendingDeparture=null;
-function pack(){app.innerHTML=(pendingDeparture&&!run()?'<button class="primary departure-return" data-act="return-departure">Return to '+esc(dungeons[pendingDeparture].title)+' →</button>':'')+'<div class="layers character-layout">'+camp(state,developerMode&&devAllowed())+'</div>'}
+function pack(){app.innerHTML=(pendingDeparture&&!run()?'<button class="primary departure-return" data-act="return-departure">Return to '+esc(dungeons[pendingDeparture].title)+' →</button>':'')+'<div class="layers character-layout">'+camp(state,canPractice())+'</div>'}
 function profile(){app.innerHTML=heading('Player Profile','Settings','Progress saves locally and can sync to your Google account.')+'<section class="panel pad layers"><label class="field">Dragonbound name<input id="name" maxlength="32" value="'+esc(state.name)+'"></label><p>Level '+level()+' · '+state.xp+' XP · '+stage()+'</p><div class="actions">'+button('Save name','name','primary')+button('Export save','export')+'<label class="field">Import save<input type="file" id="import" accept=".json,application/json"></label></div></section><section class="panel pad layers appearance-settings"><h2>Settings</h2><label class="field">Appearance<select id="appearance"><option value="system">Follow device (automatic)</option><option value="light">Light</option><option value="dark">Dark</option></select></label><p class="meta">Automatic follows your device’s light and dark appearance.</p><label class="field">Interface style<select id="ui-style"><option value="storybook">Storybook (bright RPG)</option><option value="classic">Classic</option></select></label><p class="meta">Storybook decorates the light theme. Dark appearance stays unchanged.</p></section>';
  const unlocks=equipmentUnlocks(state),independentlyAdvanced=advancedMastery(state);
  app.querySelector('.appearance-settings').insertAdjacentHTML('beforebegin',
@@ -487,13 +486,13 @@ function profile(){app.innerHTML=heading('Player Profile','Settings','Progress s
 function developerPanel(){
  const active=canPractice();
  return '<section class="panel pad layers developer-settings"><h2>Developer Mode</h2><p class="meta">'+
- (!devAllowed()?'Unavailable on parent-managed profiles.':active?'Unlocked for this session. Developer tools are currently enabled.':'Passcode required to access developer tools.')+
- '</p><div class="actions"><button type="button" class="primary" data-act="dev-toggle"'+(devAllowed()?'':' disabled')+'>'+
+ (active?'Unlocked for this session. Developer tools are currently enabled.':'Passcode required to access developer tools.')+
+ '</p><div class="actions"><button type="button" class="primary" data-act="dev-toggle">'+
  (active?'Disable Developer Mode':'Unlock Developer Mode')+'</button></div>'+
  (active?'<div class="actions">'+button('Dev BP Encounter','bp-practice','primary')+'<a class="primary" href="./editor.html" target="_blank" rel="noopener">BP level editor ↗</a>'+button(unlockBackup?'Turn off unlock-all sandbox':'Unlock all items and dungeons (sandbox)','dev-unlock')+'</div>':'')+'</section>';
 }
 function toggleDeveloperMode(){
- if(page!=='profile'||!devAllowed()||cloudBlocked)return;
+ if(page!=='profile'||cloudBlocked)return;
  if(developerMode){
   if(unlockBackup){state=unlockBackup;unlockBackup=null}
   developerMode=false;render();notify('Developer Mode disabled.');return;
@@ -509,7 +508,7 @@ function toggleDeveloperMode(){
   submitter.disabled=true;
   try{
    const valid=await verifyDeveloperPasscode(passcode);
-   if(!form.isConnected||!modal.open||page!=='profile'||!devAllowed()||cloudBlocked)return;
+   if(!form.isConnected||!modal.open||page!=='profile'||cloudBlocked)return;
    if(!valid)throw Error('Incorrect developer passcode.');
    developerMode=true;modal.close();render();notify('Developer Mode unlocked.');
   }catch(error){if(form.isConnected&&modal.open){form.querySelector('[role=alert]').textContent=error.message;input.focus()}}
@@ -656,7 +655,7 @@ function game(){
  const r=run();if(!r){go('atlas');return}if(!activeSince&&!document.hidden)activeSince=Date.now();
  if(!available(r.dungeon)){go('atlas');notify('Paused by parent settings. Your expedition is saved.');return}
  if(r.step===7&&enemies[r.dungeon]&&r.reviewId===undefined&&(r.battle||r.gatePassed)){
-  film?.stop();film=battleView(app,state,{save,refresh:game,developer:developerMode&&devAllowed(),collect:()=>collectTreasure(r)});return
+  film?.stop();film=battleView(app,state,{save,refresh:game,developer:canPractice(),collect:()=>collectTreasure(r)});return
  }
  if(r.introPending){app.innerHTML='<div class="game frost-panorama"><div class="playbar">'+button('☰ Atlas','pause','link')+'<span>'+dungeons[r.dungeon].title+'</span></div><section class="panel"><div class="hero intro-hero"><div class="scene-frame"><canvas class="scenery"></canvas><p class="scene-story">'+esc(dungeonIntroductions[r.dungeon]||(isElder(r.dungeon)?elderRooms[elderKeys.indexOf(r.dungeon)][0][4]:'')||'Prepare for the adventure ahead.')+'</p></div></div><div class="room dungeon-intro">'+button('Begin adventure →','village-intro','primary')+'</div></section></div>';showScene(null);return}
  const index=realmIndex(r.dungeon);
@@ -675,7 +674,7 @@ function game(){
  (q.clock!==undefined?'<canvas id="reader" class="dial" role="img" aria-label="Analogue clock with short gold hour hand and long teal minute hand"></canvas>':'')+
  (q.scale!==undefined?'<div class="chart"><div style="margin-left:'+q.scale*10+'%">▼</div><div class="meter"></div><div class="spread"><span>0 m</span><span>50 m</span></div></div>':'')+
  (q.diagram||'')+(q.line?numberLine(q.line):'')+(q.models||q.lineChoice||q.construct?'<div class="wind-visual" style="width:100%">'+windVisual(q,d)+'</div>':'')+(q.given?'<div class="fraction-strip" role="img" aria-label="'+q.given.n+' of '+q.given.d+' equal panes glow">'+Array.from({length:q.given.d},(_,i)=>'<i class="'+(i<q.given.n?'lit':'')+'"></i>').join('')+'</div>':'')+(q.routes?routeChart():'')+(q.plan&&isFrost(r.dungeon)?'<details><summary>Crew timings</summary><p>Lifts leave on a bell. Copper takes 6 minutes and Silver takes 4. Charge 60 sparks in batches of 8 every 3 minutes, at either landing.</p><p>Finish both jobs before the 2-minute rescue. Then exit by Aqueduct (7 minutes), Causeway (6) or Gallery (7).</p></details>':'')+(q.plan?planner(d):'')+'<div class="fields">'+fields(q,d)+'</div></div><div id="feedback" aria-live="polite">'+(feedback?'<div class="feedback">'+esc(feedback)+'</div>':'')+'</div><div class="actions">'+
- button(q.plan?'Launch rescue →':'Cast rune →','answer','primary')+button(t.hints?'Next hint':'Hint','hint')+button('Worked example','demo')+(developerMode&&devAllowed()?button('DEV: Progress →','dev-fill'):'')+'</div></div></section></div>';
+ button(q.plan?'Launch rescue →':'Cast rune →','answer','primary')+button(t.hints?'Next hint':'Hint','hint')+button('Worked example','demo')+(canPractice()?button('DEV: Progress →','dev-fill'):'')+'</div></div></section></div>';
  // Keep the guardian's crown and seal effects clear of the long story caption.
  if((r.dungeon==='elder-guardian'&&r.step===6||crystalBoss(r.dungeon,r.step)||duneBoss(r.dungeon,r.step)||emberBoss(r.dungeon,r.step)||voidBoss(r.dungeon,r.step))&&q.discovery){
   const story=$('.game .scene-story');
@@ -697,7 +696,7 @@ function msg(s){feedback=s;const node=$('#feedback');if(node)node.innerHTML='<di
 function answer(){
  const r=run();if(r?.set?.phase!=='question')return;
  if(!roomAllowed(r,r.set.language??current().skill[0],r.set.level)){go('atlas');return}
- if(developerMode&&devAllowed()){assist(r,'developer');r.devProgress=true}
+ if(canPractice()){assist(r,'developer');r.devProgress=true}
  if(!submit(state,current())){msg('Complete each answer before casting your spell.');return}
  feedback='';save();game();if((r.dungeon==='elder-guardian'&&r.step===6||voidBoss(r.dungeon,r.step)||emberBoss(r.dungeon,r.step)||duneBoss(r.dungeon,r.step)||crystalBoss(r.dungeon,r.step))&&r.set.answers.at(-1)?.ok&&r.set.index<2)showScene(current(),'success');
 }
@@ -782,7 +781,7 @@ function begin(kind='snowfall-village'){
  pendingDeparture=kind;
  popup('<section class="departure"><div class="kicker">Before departure</div><h2>'+dungeons[kind].title+'</h2><canvas class="party-preview" aria-label="Equipped wizard and dragon"></canvas><div class="departure-actions"><button data-act="departure-gear">Change equipment</button><button class="primary" data-start="'+kind+'">Enter dungeon →</button></div></section>')
 }
-function openPicker(k,id=currentItem(state,k)){if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;const oldList=modal.open?modal.querySelector('.picker-items'):null;const listY=oldList?.scrollTop||0,dialogY=modal.open?modal.scrollTop:0;popup(picker(state,k,id,developerMode&&devAllowed()));modal.querySelector('#gear-choice').onchange=e=>openPicker(k,e.target.value);const list=modal.querySelector('.picker-items');if(list)list.scrollTop=listY;modal.scrollTop=dialogY;paintCandidate(state,k,id)}
+function openPicker(k,id=currentItem(state,k)){if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;const oldList=modal.open?modal.querySelector('.picker-items'):null;const listY=oldList?.scrollTop||0,dialogY=modal.open?modal.scrollTop:0;popup(picker(state,k,id,canPractice()));modal.querySelector('#gear-choice').onchange=e=>openPicker(k,e.target.value);const list=modal.querySelector('.picker-items');if(list)list.scrollTop=listY;modal.scrollTop=dialogY;paintCandidate(state,k,id)}
 document.addEventListener('click',e=>{
  let el=e.target.closest('button');if(!el)return;
  if(el.dataset.subject&&page==='atlas'){
@@ -801,11 +800,11 @@ document.addEventListener('click',e=>{
  if(el.dataset.windField!==undefined&&run()?.set?.phase==='question'){const field=el.dataset.windField;run().draft[field]=el.dataset.windValue;save();const input=document.querySelector('[data-field="'+field+'"]');if(input)input.value=el.dataset.windValue;const area=el.closest('.wind-visual');if(area)area.innerHTML=windVisual(current(),run().draft);else game();return}
  if(el.dataset.picker){openPicker(el.dataset.picker);return}
  if(el.dataset.pickKind){openPicker(el.dataset.pickKind,el.dataset.pickId);return}
- if(el.dataset.equipKind){const k=el.dataset.equipKind,id=el.dataset.equipId;if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;let ok=false;if(k==='dragon'&&id.startsWith('egg:')){const n=id.slice(4);ok=hatch(state,n)&&equip(state,k,n)}else ok=equip(state,k,k==='dragon'?id:Number(id),developerMode&&devAllowed());if(ok){save();modal.close();render();if(id.startsWith('egg:'))revealDragon('A new companion');else notify('Equipment updated')}return}
+ if(el.dataset.equipKind){const k=el.dataset.equipKind,id=el.dataset.equipId;if(page!=='pack'||locked(state)||!previewItem(state,k,id))return;let ok=false;if(k==='dragon'&&id.startsWith('egg:')){const n=id.slice(4);ok=hatch(state,n)&&equip(state,k,n)}else ok=equip(state,k,k==='dragon'?id:Number(id),canPractice());if(ok){save();modal.close();render();if(id.startsWith('egg:'))revealDragon('A new companion');else notify('Equipment updated')}return}
  if(el.dataset.starter&&!Object.keys(state.rpg.dragons).length&&species.slice(0,3).includes(el.dataset.starter)){
  if(state.openingStage!=='egg')return;delete state.openingStage;state.dragon=el.dataset.starter;state.rpg.dragons[state.dragon]=0;save();go('atlas');revealDragon('Your egg has hatched');return
  }
- if(el.dataset.test&&devAllowed()&&developerMode&&!locked(state)){
+ if(el.dataset.test&&canPractice()&&!locked(state)){
  const a=el.dataset.test,old=stage();
  if(a==='stage'){state.dragon=$('#dev-species').value;state.rpg.eggs=state.rpg.eggs.filter(n=>n!==state.dragon);state.rpg.dragons[state.dragon]=thresholds[$('#dev-stage').selectedIndex]}
  if(a==='xp')state.rpg.dragons[state.dragon]+=500;
@@ -820,7 +819,7 @@ document.addEventListener('click',e=>{
  if(el.dataset.enterRealm!==undefined){const dest={0:'dunewatch',1:'emberfall',2:'frostveil',3:'elderwood',4:'crystaldeep',5:'stormreach',6:'voidlands'}[+el.dataset.enterRealm];if(!priority(state,realmList()[+el.dataset.enterRealm][0])||planFor(state).mode==='focused'&&planFor(state).realms.length&&!planFor(state).realms.includes(realmList()[+el.dataset.enterRealm][0]))notify('Realm paused by parent settings.');else if(dest)go(dest);return}
  if(el.dataset.start){if(run()||!available(el.dataset.start)||!unlocked(state,el.dataset.start))return;state.run=newRun(state,el.dataset.start);state.run.hardMode=false;if(dungeonIntroductions[el.dataset.start])state.run.introPending=true;pendingDeparture=null;save();modal.close();go('game');return}
  let a=el.dataset.act;if(!a)return;if(a.startsWith('storm-education-')){stormDungeon=Number(a.slice(-1));const key=[WINDHAVEN,SKYFORGE,CLOUDSPIRE,STORMHEART][stormDungeon];if(key)begin(key);return}if(a==='storm-preview'){offerTrial('storm-bp');return}if(a==='storm-back'){go('stormreach');return}
- if(a==='village-intro'){delete run().introPending;save();fadeTravel(()=>game());return}if(a==='departure-gear'){modal.close();go('pack')}else if(a==='return-departure'){if(pendingDeparture)begin(pendingDeparture)}else if(a.startsWith('dungeon-')){begin(a.slice(8))}else if(a==='continue'){go(run()?'game':'realm')}else if(a==='coast'){if(state.history.length&&(!run()||run().dungeon==='observatory'))begin('observatory')}else if(a==='enter'){modal.close();go('frostveil')}else if(a==='quit'){if(run())popup('<h2>Abandon expedition?</h2><p>Current dungeon progress and unclaimed treasure will be lost. Your learning records and previously earned rewards are kept.</p>'+button('Abandon dungeon','confirm-quit','primary')+button('Keep playing','cancel-quit'));}else if(a==='cancel-quit'){modal.close()}else if(a==='confirm-quit'){const dest=isVoid(run()?.dungeon)?'voidlands':isEmber(run()?.dungeon)?'emberfall':isDune(run()?.dungeon)?'dunewatch':isCrystal(run()?.dungeon)?'crystaldeep':isElder(run()?.dungeon)?'elderwood':isStormEducation(run()?.dungeon)?'stormreach':'frostveil';tally();recordEducation(run(),'Abandoned');state.run=null;save();modal.close();go(dest)}else if(a==='pause')go('atlas');else if(a==='notes')popup(journal());else if(a==='dev-unlock'&&page==='profile'&&canPractice()&&!cloudBlocked){if(unlockBackup){state=unlockBackup;unlockBackup=null;developerMode=false;render();notify('Normal progress restored');return}if(run()){notify('Finish or abandon your expedition before enabling unlock-all.');return}unlockBackup=state;state=structuredClone(state);for(const k of ['costume','staff','book'])state.rpg.owned[k]=names[k].map((_,i)=>i);for(const n of species)state.rpg.dragons[n]??=0;state.rpg.eggs=[];if(!species.includes(state.dragon))state.dragon=species[0];developerMode=true;render();notify('Sandbox enabled · changes are not saved')}else if(a==='dev-toggle'){toggleDeveloperMode()}else if(a==='cancel-dev'){modal.close()}else if(a==='dev-fill'&&developerMode&&devAllowed()&&run()&&!run().cleared){const r=run(),q=current(),d={};q.fields.forEach((f,i)=>{d[i]=f.type==='time'?time(f.value):f.type==='dial'?mod(f.value,720):f.value});if(q.plan){const p=allPlans(q.planStart).find(p=>q.validate(d,p.order,p.lift,p.route));if(!p){msg('Developer fill: no valid rescue plan found.');return}Object.assign(d,{order:p.order,lift:p.lift,route:p.route})}if(!assist(r,'developer'))return;r.draft=d;r.devFilled=true;r.devProgress=true;if(!submit(state,q)){msg('Developer progression could not submit this question.');return}advance(state,baseRoom());feedback='';save();game()}else if(a==='answer')answer();else if(a==='next-question'){
+ if(a==='village-intro'){delete run().introPending;save();fadeTravel(()=>game());return}if(a==='departure-gear'){modal.close();go('pack')}else if(a==='return-departure'){if(pendingDeparture)begin(pendingDeparture)}else if(a.startsWith('dungeon-')){begin(a.slice(8))}else if(a==='continue'){go(run()?'game':'realm')}else if(a==='coast'){if(state.history.length&&(!run()||run().dungeon==='observatory'))begin('observatory')}else if(a==='enter'){modal.close();go('frostveil')}else if(a==='quit'){if(run())popup('<h2>Abandon expedition?</h2><p>Current dungeon progress and unclaimed treasure will be lost. Your learning records and previously earned rewards are kept.</p>'+button('Abandon dungeon','confirm-quit','primary')+button('Keep playing','cancel-quit'));}else if(a==='cancel-quit'){modal.close()}else if(a==='confirm-quit'){const dest=isVoid(run()?.dungeon)?'voidlands':isEmber(run()?.dungeon)?'emberfall':isDune(run()?.dungeon)?'dunewatch':isCrystal(run()?.dungeon)?'crystaldeep':isElder(run()?.dungeon)?'elderwood':isStormEducation(run()?.dungeon)?'stormreach':'frostveil';tally();recordEducation(run(),'Abandoned');state.run=null;save();modal.close();go(dest)}else if(a==='pause')go('atlas');else if(a==='notes')popup(journal());else if(a==='dev-unlock'&&page==='profile'&&canPractice()&&!cloudBlocked){if(unlockBackup){state=unlockBackup;unlockBackup=null;developerMode=false;render();notify('Normal progress restored');return}if(run()){notify('Finish or abandon your expedition before enabling unlock-all.');return}unlockBackup=state;state=structuredClone(state);for(const k of ['costume','staff','book'])state.rpg.owned[k]=names[k].map((_,i)=>i);for(const n of species)state.rpg.dragons[n]??=0;state.rpg.eggs=[];if(!species.includes(state.dragon))state.dragon=species[0];developerMode=true;render();notify('Sandbox enabled · changes are not saved')}else if(a==='dev-toggle'){toggleDeveloperMode()}else if(a==='cancel-dev'){modal.close()}else if(a==='dev-fill'&&canPractice()&&run()&&!run().cleared){const r=run(),q=current(),d={};q.fields.forEach((f,i)=>{d[i]=f.type==='time'?time(f.value):f.type==='dial'?mod(f.value,720):f.value});if(q.plan){const p=allPlans(q.planStart).find(p=>q.validate(d,p.order,p.lift,p.route));if(!p){msg('Developer fill: no valid rescue plan found.');return}Object.assign(d,{order:p.order,lift:p.lift,route:p.route})}if(!assist(r,'developer'))return;r.draft=d;r.devFilled=true;r.devProgress=true;if(!submit(state,q)){msg('Developer progression could not submit this question.');return}advance(state,baseRoom());feedback='';save();game()}else if(a==='answer')answer();else if(a==='next-question'){
  const r=run();if(advance(state,baseRoom())){
  if(!isVoid(r.dungeon)&&!isEmber(r.dungeon)&&!isDune(r.dungeon)&&!isCrystal(r.dungeon)&&!isElder(r.dungeon)&&!isStormEducation(r.dungeon)&&r.cleared&&r.step<7&&r.reviewId===undefined&&[1,4].includes(r.step)&&(state.priority.length||state.history.length)&&!r.set.answers.some(v=>v.developer)){
  const pool=priorities(state).filter(i=>frostDungeons[r.dungeon]?i>=21&&i<36:i<21);r.nextReview=pool[r.step===4?1:0];
@@ -833,7 +832,7 @@ document.addEventListener('click',e=>{
  else if(a.startsWith('tick'))viewClock.set(viewClock.get()+Number(a.slice(4)));
  else if(a==='collection')go('collection');
  else if(a.startsWith('equip-')&&!locked(state)){state.equipped=state.inventory[Number(a.slice(6))];save();render()}
- else if(a==='name'){if(unlockBackup){notify('Turn off unlock-all before changing your name');return}state.name=$('#name').value.trim()||'Explorer';if(!devAllowed())developerMode=false;save();render();notify('Dragonbound name saved')}
+ else if(a==='name'){if(unlockBackup){notify('Turn off unlock-all before changing your name');return}state.name=$('#name').value.trim()||'Explorer';save();render();notify('Dragonbound name saved')}
  else if(a==='export'){
   const backup=unlockBackup||state
   if(backup.schoolCombatPin||endpoint){
