@@ -217,12 +217,21 @@ body.embedded.in-combat #playfield:not(.expanded) #bpPause{right:58px;top:4px;mi
 body.embedded.in-combat #playfield:not(.expanded) #sceneHeading{min-height:50px}
 #playfield.expanded #bpBossHud{width:min(28%,260px);pointer-events:none}
 #playfield.expanded #sceneHeading{pointer-events:none}
+/* Keep touch targets in an interactive stacking layer. WebKit can lose
+   hit-testing for descendants of pointer-events:none in an expanded iframe. */
+#playfield #controls,#playfield #controls :is(.move,.actions){pointer-events:auto!important}
+#playfield #controls button,#playfield .bp-potion{pointer-events:auto;touch-action:none!important}
+#playfield #controls button::before,#playfield #controls button::after,.bp-potion::before,.bp-potion::after{pointer-events:none}
+#playfield #stage canvas{pointer-events:none}
+body.embedded.play-expanded #playfield.expanded{position:absolute!important}
+body.play-expanded{touch-action:none;overscroll-behavior:none}
 body.bp-counting #controls button,body.bp-counting .bp-potion,body.bp-counting #devSkip{opacity:.45;pointer-events:none!important}
 </style><script>(()=>{const root=document.documentElement,m=matchMedia('(prefers-color-scheme: dark)');function sync(){let theme;try{if(parent!==window)theme=parent.document.documentElement.dataset.theme}catch{}root.dataset.theme=theme==='dark'||(!theme&&m.matches)?'dark':'light'}sync();m.addEventListener('change',sync);try{if(parent!==window)new MutationObserver(sync).observe(parent.document.documentElement,{attributes:true,attributeFilter:['data-theme']})}catch{}})();</script></head><body><script>if(parent!==window&&new URLSearchParams(location.search).has('game')||new URLSearchParams(location.search).get('practice')==='1')document.body.classList.add('loading-trial')</script><style>.loading-trial main{visibility:hidden}</style><main><small>Battle Points · Dragonbound</small><h1>Battle Point Encounters</h1><div id="playfield"><div id="sceneHeading" style="padding:6px 8px;font-weight:700;font-size:13px"></div><div id="combatHud"><div><span id="hpText">HP</span><progress id="hpBar" max="100" value="100"></progress></div><div><span id="mpText">MP</span><progress id="mpBar" max="100" value="100"></progress></div><span id="combatCount"></span></div><div id="stage" role="img" aria-label="Wizard and dragon travelling through Frozen Clock Tower"></div>
 <div id="sceneMessage"></div><button type="button" id="devSkip" hidden style="position:absolute;top:8px;right:8px;z-index:20;pointer-events:auto;touch-action:manipulation;margin:0;padding:6px 9px;font-size:11px;background:#172638dd;color:white;">DEV: Skip stage →</button><div id="mechanismHint" role="status"></div><section id="battleJournal" aria-label="Battle log"><div class="journalTitle">Battle log <span id="battleTotals"></span></div><div id="battleEntries" role="log" aria-live="off"></div></section><nav id="controls"><div class="move"><button type="button" id="left" data-label="Left" aria-label="Left"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="right" data-label="Right" aria-label="Right"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="actions"><button type="button" id="jump" data-label="Jump" aria-label="Jump"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l7-7 7 7M12 4v16"/></svg></button><button type="button" id="attack" data-label="Cast" aria-label="Staff attack"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 10-12h-8z"/></svg></button><button type="button" id="melee" data-label="Strike" aria-label="Staff strike">⚔</button><button type="button" id="summon" data-label="Dragon" aria-label="Summon dragon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19l4-8 5 3 4-9 5 4-3 4 3 5-8-2-4 5zM16 5l-2-3"/></svg></button></div></nav><button type="button" id="full" aria-label="Toggle fullscreen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button></div>
 <div class="settings"><label>Encounter environment <select id="version"><option value="0">Frostveil</option><option value="1">Tidal Observatory</option><option value="2">Brass Foundry</option></select></label><label hidden><input id="reduced" type="checkbox"> Reduced motion</label></div>
 <div id="loadout"></div><p id="wallet">Demo balance: 2100 BP · Entry: 100 BP</p><p id="encounterName">Next: Frostveil</p><p id="rewardResult" role="status"></p><button id="startGame" type="button" style="width:100%;margin-top:12px;background:#405f56;color:white">Enter encounter · 100 BP</button><p id="status" role="status">Loading original game sprites…</p><p>Hold Left or Right to explore. Jump and attack together. Summon calls your dragon for one attack. Keyboard: ←/→ move, ↑ jump, ↓ or swipe down on the scene to drop through a ledge, A cast/interact, S melee, D dragon, 1 HP potion, 2 MP potion.</p><p><a href="./">Effects Lab</a> · <a href="../dragonbound/">Dragonbound</a></p></main><dialog id="defeatDialog"><h2>Defeated</h2><p>As your strength fades, an ancient protection spell transports you safely back to camp.</p><p id="defeatSummary"></p><button id="defeatReturn">Return to camp</button></dialog><dialog id="victoryDialog"><h2>Victory!</h2><p>Guardian pacified. The corruption is suppressed for now.</p><div class="victoryArt"><canvas id="victoryClosed"></canvas><canvas id="victoryOpen"></canvas><canvas id="victoryPrize"></canvas></div><p id="victoryLabel"></p><button id="victoryAction">Open victory chest</button></dialog>
 <script src="../dragonbound/vendor/phaser.min.js"></script><script type="module">
+import {bindGameHold,bindGameTap,bindMenuTap} from '../dragonbound/bp-input.mjs';
 import {combatStats,strike,incoming,enemyProfile,enemyHealth} from '../dragonbound/encounter-stats.mjs?v=rpgscale17';
 import {walkingAction,walkingCastTip,config,growthNames,elements,costumeNames,staffNames,bookNames,motion,texturesReady,lootPortrait,eggPortrait} from '../dragonbound/effects.mjs?v=combat15';
 import {gravity, jumpSpeed, springSpeed, standingOn, landingSurface, canDrop, JumpWindow} from '../dragonbound/platform-physics.mjs';
@@ -1060,7 +1069,7 @@ function usePotion(k){if(entryCountdown||bpPaused||rotationBlocked||!playing||de
 const potionBar=document.createElement('div');
 potionBar.id='bpPotionBar';
 potionBar.style.cssText='display:flex;gap:8px;justify-content:center;padding:4px';
-for(const k of ['hp','mp']){const b=document.createElement('button');b.id='potion-'+k;b.className='bp-potion';b.type='button';b.style.cssText='min-height:32px;padding:4px 12px;touch-action:manipulation';b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();usePotion(k);});b.addEventListener('click',e=>{if(e.detail===0)usePotion(k);});potionBar.append(b);}
+for(const k of ['hp','mp']){const b=document.createElement('button');b.id='potion-'+k;b.className='bp-potion';b.type='button';b.style.cssText='min-height:32px;padding:4px 12px;touch-action:manipulation';bindGameTap(b,()=>usePotion(k));potionBar.append(b);}
 document.getElementById('controls').before(potionBar);
 function potionHud(){potionBar.hidden=!playing;potionBar.style.display=playing?'flex':'none';for(const k of ['hp','mp']){const b=document.getElementById('potion-'+k);b.dataset.count=potionStock[k];b.textContent=(k==='hp'?'HP Potion':'MP Potion')+' '+potionStock[k]+'/3';b.disabled=!playing||!potionStock[k];b.setAttribute('aria-label',k.toUpperCase()+' potion, '+potionStock[k]+' remaining');}}
 const damageLabels=[];
@@ -2631,7 +2640,10 @@ function render(c, now) {
 }
 const choices=[['growth','Dragon growth',growthNames,1],['element','Dragon type',elements.map(e=>e[0]),0],['gender','Character',['Male','Female'],0],['costume','Costume',costumeNames,0],['staff','Staff',staffNames,0],['book','Rune book',bookNames,0]];
 for(const [key,name,opts,offset] of choices){const label=document.createElement('label');label.textContent=name;const select=document.createElement('select');if(key==='book'){const o=new Option('None','-1');select.add(o)}opts.forEach((v,i)=>select.add(new Option(v,String(i+offset))));select.value=String(loadout[key]);select.onchange=()=>{loadout[key]=Number(select.value)};label.append(select);document.querySelector('#loadout').append(label)}
-for(const key of ['left','right']){const b=document.querySelector('#'+key);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!entryCountdown&&!bpPaused&&!rotationBlocked)held.add(key)};for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>held.delete(key));}
+let dropGesture=null;
+const resetMovement=['left','right'].map(key=>bindGameHold(document.getElementById(key),
+ down=>down?held.add(key):held.delete(key),()=>!entryCountdown&&!bpPaused&&!rotationBlocked));
+function clearInput(){resetMovement.forEach(reset=>reset());held.clear();dropGesture=null;}
 function canTraverse(){
   return playing && !entryCountdown && !bpPaused && !rotationBlocked && !death && !fade && !bossIntro && !won;
 }
@@ -2690,15 +2702,17 @@ if(practice){
 }
 const exitPrompt=practice?'End practice and return to stage selection?':
  singleRoom!==null?'End battle and use this attempt?':'End encounter? Your entry fee will not be refunded.';
-function pauseBP(value){bpPausePanel.querySelector('small').hidden=!(platformMode()||studioFlat);dropGesture=null;bpPaused=value;bpTimingLast=null;held.clear();bpPausePanel.hidden=!value;bpPause.setAttribute('aria-pressed',String(value));reportBPTime();}
-bpPause.onclick=e=>{e.preventDefault();e.stopPropagation();if(playing&&!rotationBlocked)pauseBP(true)};
-bpPausePanel.querySelector('[data-resume]').onclick=()=>pauseBP(false);
-bpPausePanel.querySelector('[data-exit]').onclick=()=>{if(!playing)return;if(!confirm(exitPrompt))return;entryCountdown=false;countdownOverlay.hidden=true;document.body.classList.remove('bp-counting');pauseBP(false);expand(false);finishEncounter(false);};
-const rotatePanel=document.createElement('div');rotatePanel.id='bpRotate';rotatePanel.hidden=true;rotatePanel.innerHTML='<div><div style="font-size:48px">↻</div><h2>Rotate your device</h2><p>Fullscreen battles are played in landscape.</p><button type="button">Return to normal view</button></div>';field.append(rotatePanel);rotatePanel.querySelector('button').onclick=()=>expand(false);
-function syncRotation(){const blocked=iosLandscapeOnly&&expanded&&matchMedia('(orientation: portrait)').matches;if(blocked!==rotationBlocked){countdownRevision++;rotationBlocked=blocked;held.clear();bpTimingLast=null;reportBPTime();}rotatePanel.hidden=!blocked;}
-matchMedia('(orientation: portrait)').addEventListener('change',syncRotation);window.addEventListener('resize',syncRotation);
-function expand(value){if(value===expanded)return;countdownRevision++;expanded=value;const hud=document.getElementById('combatHud');if(value)hud.append(potionBar);else document.getElementById('controls').before(potionBar);try{const frame=window.frameElement;if(frame){if(value){frame.dataset.bpExpanded='true';frame.dataset.bpOriginalStyle=frame.getAttribute('style')||'';frame.style.cssText='position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;border:0!important;z-index:2147483647!important;background:#080f19!important';}else if(frame.dataset.bpOriginalStyle!==undefined){frame.setAttribute('style',frame.dataset.bpOriginalStyle);delete frame.dataset.bpOriginalStyle;delete frame.dataset.bpExpanded;}}}catch{}field.classList.toggle('expanded',value);document.body.classList.toggle('play-expanded',value);full.setAttribute('aria-label',value?'Exit fullscreen':'Enter fullscreen');held.clear();syncRotation();if(value){if(!iosLandscapeOnly&&field.requestFullscreen)field.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape')?.catch(()=>{})).catch(()=>{});}else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
-full.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();expand(!expanded)});
+function pauseBP(value){bpPausePanel.querySelector('small').hidden=!(platformMode()||studioFlat);dropGesture=null;bpPaused=value;bpTimingLast=null;clearInput();bpPausePanel.hidden=!value;bpPause.setAttribute('aria-pressed',String(value));reportBPTime();}
+bindMenuTap(bpPause,e=>{e.preventDefault();e.stopPropagation();if(playing&&!rotationBlocked)pauseBP(true)});
+bindMenuTap(bpPausePanel.querySelector('[data-resume]'),()=>pauseBP(false));
+bindMenuTap(bpPausePanel.querySelector('[data-exit]'),()=>{if(!playing)return;if(!confirm(exitPrompt))return;entryCountdown=false;countdownOverlay.hidden=true;document.body.classList.remove('bp-counting');pauseBP(false);expand(false);finishEncounter(false);});
+const rotatePanel=document.createElement('div');rotatePanel.id='bpRotate';rotatePanel.hidden=true;rotatePanel.innerHTML='<div><div style="font-size:48px">↻</div><h2>Rotate your device</h2><p>Fullscreen battles are played in landscape.</p><button type="button">Return to normal view</button></div>';field.append(rotatePanel);bindMenuTap(rotatePanel.querySelector('button'),()=>expand(false));
+const portraitMedia=(()=>{try{return parent.matchMedia('(orientation: portrait)')}catch{return matchMedia('(orientation: portrait)')}})();
+function syncRotation(){const blocked=iosLandscapeOnly&&expanded&&portraitMedia.matches;if(blocked!==rotationBlocked){countdownRevision++;rotationBlocked=blocked;clearInput();bpTimingLast=null;reportBPTime();}rotatePanel.hidden=!blocked;}
+if(portraitMedia.addEventListener)portraitMedia.addEventListener('change',syncRotation);else portraitMedia.addListener(syncRotation);
+window.addEventListener('resize',syncRotation);window.addEventListener('orientationchange',syncRotation);
+function expand(value){if(value===expanded)return;countdownRevision++;expanded=value;const hud=document.getElementById('combatHud');if(value)hud.append(potionBar);else document.getElementById('controls').before(potionBar);try{const frame=window.frameElement;if(frame){if(value){frame.dataset.bpExpanded='true';frame.dataset.bpOriginalStyle=frame.getAttribute('style')||'';frame.style.cssText='position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;border:0!important;touch-action:none!important;z-index:2147483647!important;background:#080f19!important';}else if(frame.dataset.bpOriginalStyle!==undefined){frame.setAttribute('style',frame.dataset.bpOriginalStyle);delete frame.dataset.bpOriginalStyle;delete frame.dataset.bpExpanded;}}}catch{}field.classList.toggle('expanded',value);document.body.classList.toggle('play-expanded',value);full.setAttribute('aria-label',value?'Exit fullscreen':'Enter fullscreen');clearInput();syncRotation();if(value){if(!iosLandscapeOnly&&field.requestFullscreen)field.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape')?.catch(()=>{})).catch(()=>{});}else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
+bindMenuTap(full,e=>{e.preventDefault();e.stopPropagation();expand(!expanded)});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&expanded)expand(false)});
 for(const event of ['contextmenu','selectstart','dragstart','gesturestart'])field.addEventListener(event,e=>e.preventDefault());
 // Preserve native button taps on iOS; only suppress gestures on the game surface.
@@ -2707,7 +2721,7 @@ field.addEventListener('touchstart',gameTouch,{passive:false});
 field.addEventListener('touchmove',gameTouch,{passive:false});
 const startGame=document.querySelector('#startGame');
 const kit=document.querySelector('#loadout');
-function setPlaying(value){jumpWindow.reset();potionDrops.length=0;potionPuffs.length=0;fallOrigin=null;fallPeak=null;fanSafeHeight=null;fallDust=[];fanAscent=false;fanCooldown=0;clearAttacks();damageLabels.length=0;playerBolts.length=0;state.dragonLife=0;playing=value;if(value){bpActiveSeconds=0;bpReportedSeconds=0;bpTimingLast=null;}bossHud.hidden=true;death=null;document.body.classList.toggle('in-combat',value);bossIntro=0;held.clear();kit.querySelectorAll('select').forEach(el=>el.disabled=value);version.disabled=value;startGame.textContent=value?'End encounter':'Enter encounter · '+entryFee+' BP';if(value){clearedStages=0;totalDealt=0;document.getElementById('battleEntries').replaceChildren();battleLog('Your expedition begins.','neutral');state.walkDistance=0;room=0;fade=0;switched=false;selectRoom();stats=combatStats(loadout);hp=stats.hp;mp=stats.mp;damageTaken=0;score=0;recoil=0;hitCooldown=0;world=154;camera=0;cameraY=0;groundedPlatform=true;state.x=154;state.face=1;state.jump=0;vy=0;state.attack=null;state.target=null;state.targetDistance=null;state.moving=false;enemies.length=0;shots.length=0;bossSpawned=false;won=false;spawn=2;spawned=0;placed=false;mobileQueue=[];sparks.length=0;}else{state.attack=null;state.jump=0;state.moving=false;state.x=154;camera=0;cameraY=0;}}
+function setPlaying(value){jumpWindow.reset();potionDrops.length=0;potionPuffs.length=0;fallOrigin=null;fallPeak=null;fanSafeHeight=null;fallDust=[];fanAscent=false;fanCooldown=0;clearAttacks();damageLabels.length=0;playerBolts.length=0;state.dragonLife=0;playing=value;if(value){bpActiveSeconds=0;bpReportedSeconds=0;bpTimingLast=null;}bossHud.hidden=true;death=null;document.body.classList.toggle('in-combat',value);bossIntro=0;clearInput();kit.querySelectorAll('select').forEach(el=>el.disabled=value);version.disabled=value;startGame.textContent=value?'End encounter':'Enter encounter · '+entryFee+' BP';if(value){clearedStages=0;totalDealt=0;document.getElementById('battleEntries').replaceChildren();battleLog('Your expedition begins.','neutral');state.walkDistance=0;room=0;fade=0;switched=false;selectRoom();stats=combatStats(loadout);hp=stats.hp;mp=stats.mp;damageTaken=0;score=0;recoil=0;hitCooldown=0;world=154;camera=0;cameraY=0;groundedPlatform=true;state.x=154;state.face=1;state.jump=0;vy=0;state.attack=null;state.target=null;state.targetDistance=null;state.moving=false;enemies.length=0;shots.length=0;bossSpawned=false;won=false;spawn=2;spawned=0;placed=false;mobileQueue=[];sparks.length=0;}else{state.attack=null;state.jump=0;state.moving=false;state.x=154;camera=0;cameraY=0;}}
 const wallet=document.querySelector('#wallet'),encounterName=document.querySelector('#encounterName'),rewardResult=document.querySelector('#rewardResult');
 function updateWallet(){const skip=document.getElementById('devSkip');skip.hidden=!(singleRoom===null&&gameInfo?.freeEntry&&playing&&room<lastRoom);skip.style.display=skip.hidden?'none':'block';
  if(practice){
@@ -2742,8 +2756,7 @@ function finishEncounter(success,defeated=false){
  reportBPTime();let victoryItem=null,recovered=0;result=success?'Victory':'Defeat';if(gameInfo){const receipt=bridge.finish(success,defeated?clearedStages:0,defeated);if(receipt){bp=receipt.bp;victoryItem=receipt.item;recovered=receipt.recovered||0;rewardResult.textContent=success&&receipt.item?'Victory! '+receipt.item.rarity+' · '+receipt.item.name+(receipt.item.duplicate?' · Duplicate converted to 15 BP':' · Added to collection'):(entryFee?'Defeat — entry fee spent.':'Defeat — free developer entry.');}else rewardResult.textContent='Encounter settlement unavailable.';}else if(success){const roll=Math.random()*100;reward=roll<40?'Common':roll<70?'Uncommon':roll<90?'Rare':roll<98?'Epic':'Legendary';rewardResult.textContent='Victory! Special chest: '+reward+' reward (demo).';}else rewardResult.textContent=(entryFee?'Defeat — entry fee spent.':'Defeat — free developer entry.');setPlaying(false);if(expanded)expand(false);updateWallet();if(success&&stormPreview&&!gameInfo){rewardResult.textContent='Stormreach cleared! Preview complete — no BP or loot awarded.';alert('Stormreach stages 1–4 cleared!');bridge?.returnToAtlas();}else if(success)victoryPopup(victoryItem);else if(defeated)defeatPopup(recovered);else if(gameInfo)bridge.returnToAtlas();}
 const devSkip=document.getElementById('devSkip');
 function skipStage(){if(entryCountdown||bpPaused||rotationBlocked||singleRoom!==null||!gameInfo?.freeEntry||!playing||room>=lastRoom||death||won)return;held.clear();state.moving=false;state.attack=null;state.summoned=false;fade=0;switched=false;room++;selectRoom();resetRoom();bossIntro=0;hitCooldown=0;battleLog('DEV: Entered '+(atlasMode?realmStage.title:encounter.prefix==='tower'?frostNames[room]:'stage '+(room+1))+'.','neutral');updateWallet();}
-devSkip.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();skipStage();});
-devSkip.addEventListener('click',e=>{if(e.detail===0)skipStage();});
+bindGameTap(devSkip,skipStage);
 startGame.onclick=()=>{if(playing){if(!gameInfo||confirm(exitPrompt))finishEncounter(false);return;}if(bp<entryFee)return;if(gameInfo){const remaining=bridge.enter();if(remaining===null)return;bp=remaining;}else bp-=entryFee;encounter=encounters[Number(version.value)];run++;room=0;selectRoom();rewardResult.textContent='';setPlaying(true);if(quest)resetRoom();if(singleRoom!==null){room=singleRoom;selectRoom();resetRoom()}updateWallet();};
 version.onchange=()=>{if(!playing){encounter=encounters[Number(version.value)];room=0;selectRoom();updateWallet();}};
 if(gameInfo){document.body.classList.add('embedded');kit.hidden=true;kit.style.display='none';version.closest('label').hidden=true;document.querySelectorAll('main > p a').forEach(a=>a.hidden=true);}
@@ -2753,24 +2766,37 @@ updateCombatHud();
 updateWallet();
 const controls=document.querySelector('#controls');
 for(const event of ['contextmenu','selectstart','dragstart'])controls.addEventListener(event,e=>e.preventDefault());
-for(const [id,fn] of [['jump',jump],['attack',()=>attack('staff')],['melee',()=>attack('melee')],['summon',summon]]){const b=document.querySelector('#'+id);b.addEventListener('pointerdown',e=>{e.preventDefault();if(!b.disabled)fn()});b.addEventListener('click',e=>{if(e.detail===0&&!b.disabled)fn()});}
+for(const [id,fn] of [['jump',jump],['attack',()=>attack('staff')],['melee',()=>attack('melee')],['summon',summon]]){const b=document.querySelector('#'+id);bindGameTap(b,fn);}
 for(const [id,key] of Object.entries({left:'←',right:'→',jump:'↑',attack:'A',melee:'S',summon:'D','potion-hp':'1','potion-mp':'2'})){const b=document.getElementById(id);if(b){b.dataset.key=key;b.title=(b.getAttribute('aria-label')||id)+' ('+key+')';}}
 // Swipe the scene itself so a thumb sliding off a control cannot cause a fall.
-let dropGesture=null;
-stage.addEventListener('pointerdown',e=>{
-  if(canTraverse()&&e.pointerType!=='mouse')dropGesture={id:e.pointerId,x:e.clientX,y:e.clientY};
+stage.addEventListener('touchstart',e=>{
+  if(canTraverse()&&e.touches.length===1){const t=e.changedTouches[0];dropGesture={touch:true,id:t.identifier,x:t.clientX,y:t.clientY}}
+},{passive:true});
+stage.addEventListener('touchcancel',()=>{dropGesture=null});
+stage.addEventListener('touchend',e=>{
+  if(!dropGesture?.touch)return;
+  const t=Array.from(e.changedTouches).find(t=>t.identifier===dropGesture.id);
+  if(!t)return;
+  const dy=t.clientY-dropGesture.y;
+  if(dy>32&&dy>Math.abs(t.clientX-dropGesture.x)*1.5)dropThrough();
+  dropGesture=null;
 });
-stage.addEventListener('pointercancel',()=>{dropGesture=null});
+stage.addEventListener('pointerdown',e=>{
+  if(canTraverse()&&e.pointerType!=='mouse'&&(!dropGesture?.touch))dropGesture={id:e.pointerId,x:e.clientX,y:e.clientY};
+});
+stage.addEventListener('pointercancel',()=>{if(!dropGesture?.touch)dropGesture=null});
 stage.addEventListener('pointerup',e=>{
-  if(dropGesture?.id!==e.pointerId)return;
+  if(dropGesture?.touch||dropGesture?.id!==e.pointerId)return;
   const dy=e.clientY-dropGesture.y;
   if(dy>32&&dy>Math.abs(e.clientX-dropGesture.x)*1.5)dropThrough();
   dropGesture=null;
 });
 const keys={ArrowLeft:'left',ArrowRight:'right'};
-window.addEventListener('keydown',e=>{if(entryCountdown||bpPaused||rotationBlocked||/SELECT|INPUT|BUTTON/.test(e.target.tagName))return;const k=keys[e.key];if(k){e.preventDefault();held.add(k)}else if(!e.repeat){if(e.key==='ArrowUp'){e.preventDefault();jump()}else if(e.key==='ArrowDown'){e.preventDefault();dropThrough()}else if(e.key.toLowerCase()==='a')attack('staff');else if(e.key.toLowerCase()==='s')attack('melee');else if(e.key.toLowerCase()==='d')summon();else if(e.key==='1')usePotion('hp');else if(e.key==='2')usePotion('mp');}});
+window.addEventListener('keydown',e=>{if(entryCountdown||bpPaused||rotationBlocked||/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)||e.target.isContentEditable)return;const k=keys[e.key];if(k){e.preventDefault();held.add(k)}else if(!e.repeat){if(e.key==='ArrowUp'){e.preventDefault();jump()}else if(e.key==='ArrowDown'){e.preventDefault();dropThrough()}else if(e.key.toLowerCase()==='a')attack('staff');else if(e.key.toLowerCase()==='s')attack('melee');else if(e.key.toLowerCase()==='d')summon();else if(e.key==='1')usePotion('hp');else if(e.key==='2')usePotion('mp');}});
 window.addEventListener('keyup',e=>{if(keys[e.key])held.delete(keys[e.key])});
-window.addEventListener('blur',()=>held.clear());
+window.addEventListener('blur',clearInput);
+window.addEventListener('pagehide',clearInput);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput()});
 reduced.onchange=()=>motion(reduced.checked);
 // iPadOS desktop browsing can advertise Macintosh rather than iPad.
 const ipadDevice=typeof navigator!=='undefined'&&(/iPad/i.test(navigator.userAgent)||(/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
@@ -2821,7 +2847,7 @@ if(gameInfo){
    remaining-=Math.min(100,performance.now()-before);
    if(remaining<=0){step++;remaining=step===3?400:1000}
   }
-  held.clear();last=null;entryCountdown=false;countdownOverlay.hidden=true;
+  clearInput();last=null;entryCountdown=false;countdownOverlay.hidden=true;
   document.body.classList.remove('bp-counting');
   if(playing)window.focus();
  }
